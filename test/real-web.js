@@ -1,0 +1,103 @@
+/**
+ * Jellyfins echte Weboberfläche mit erfundenen Daten: nur die Dateien unter /web/ kommen vom Server, jede Abfrage
+ * beantwortet der Testserver. So lassen sich Jellyfins eigene Seiten (Einstellungen, Metadaten-Manager) ohne
+ * Anmeldung und ohne Zugriff auf echte Daten gestalten.
+ *
+ *   node test/real-web.js http://server:8096 [port]   ->   http://localhost:8098/web/#/mypreferencesmenu
+ */
+const http = require("http");
+const path = require("path");
+const { fork } = require("child_process");
+
+const TARGET = new URL(process.argv[2] || "http://localhost:8096");
+const PORT = Number(process.argv[3] || 8098);
+const MOCK = PORT + 1000;
+const child = fork(path.join(__dirname, "mock-server.js"), { env: { ...process.env, PORT: String(MOCK) } });
+process.on("exit", () => child.kill());
+
+const policy = { IsAdministrator: true, EnableUserPreferenceAccess: true, EnableMediaPlayback: true, EnableAllFolders: true, EnableContentDeletion: true, EnableContentDownloading: true, EnableAudioPlaybackTranscoding: true, EnableVideoPlaybackTranscoding: true, EnableCollectionManagement: true, EnableSubtitleManagement: true, AuthenticationProviderId: "x", PasswordResetProviderId: "x", SyncPlayAccess: "CreateAndJoinGroups" };
+const configuration = { AudioLanguagePreference: "ger", PlayDefaultAudioTrack: true, SubtitleLanguagePreference: "", SubtitleMode: "Default", HidePlayedInLatest: true, EnableNextEpisodeAutoPlay: true, OrderedViews: [], LatestItemsExcludes: [], MyMediaExcludes: [], GroupedFolders: [] };
+const user = { Id: "u1", Name: "Alex", ServerId: "srv", HasPassword: true, HasConfiguredPassword: true, Policy: policy, Configuration: configuration };
+const info = { Id: "srv", ServerName: "Skyfin", Version: "12.1.0", ProductName: "Jellyfin Server", StartupWizardCompleted: true, CastReceiverApplications: [{ Id: "c1", Name: "Stable" }], LocalAddress: `http://localhost:${PORT}` };
+const cultures = [["German", "de", "ger"], ["English", "en", "eng"], ["French", "fr", "fre"]].map(([Name, two, three]) => ({ Name, DisplayName: Name, TwoLetterISOLanguageName: two, ThreeLetterISOLanguageName: three, ThreeLetterISOLanguageNames: [three] }));
+const folder = (Id, Name, extra) => ({ Id, Name, ServerId: "srv", Type: "Folder", IsFolder: true, LockedFields: [], Genres: [], Tags: [], Studios: [], People: [], ProviderIds: {}, ImageTags: {}, BackdropImageTags: [], UserData: {}, ...extra });
+const libraries = [["lib1", "Filme", "movies"], ["lib2", "Serien", "tvshows"], ["lib3", "Playlists", "playlists"]].map(([id, name, CollectionType]) => folder(id, name, { Type: "CollectionFolder", CollectionType }));
+const editable = {
+  ...folder("f1", "A"), Id: "f1", Path: "/medien/A", DateCreated: "2026-06-14T10:00:00Z", CanDelete: true,
+  Overview: "", Genres: ["Abenteuer", "Komödie"], Tags: ["Familie"], People: [{ Id: "p1", Name: "Anna Berg", Type: "Actor", Role: "Mara" }, { Id: "p2", Name: "Jonas Feld", Type: "Director" }],
+};
+
+const answers = {
+  "/system/info/public": info, "/system/info": info, "/system/endpoint": { IsLocal: true, IsInNetwork: true },
+  "/users/me": user, "/users/u1": user, "/users/public": [], "/users": [user],
+  "/branding/configuration": { LoginDisclaimer: "", CustomCss: "", SplashscreenEnabled: false }, "/quickconnect/enabled": false,
+  "/localization/cultures": cultures, "/localization/countries": [{ Name: "DE", DisplayName: "Deutschland", TwoLetterISORegionName: "DE" }],
+  "/localization/parentalratings": [{ Name: "FSK-6", Value: 6 }, { Name: "FSK-12", Value: 12 }],
+  "/library/mediafolders": { Items: libraries, TotalRecordCount: 3 }, "/userviews": { Items: libraries, TotalRecordCount: 3 }, "/userviews/groupingoptions": [],
+  "/playback/bitratetest": {}, "/sessions": [], "/plugins": [], "/web/configurationpages": [], "/livetv/channels": { Items: [], TotalRecordCount: 0 },
+  "/system/configuration": {}, "/syncplay/list": [], "/users/u1/groupingoptions": [{ Id: "lib1", Name: "Filme" }, { Id: "lib2", Name: "Serien" }],
+  "/items/f1/ancestors": [libraries[0]],
+};
+
+const send = (res, data, status = 200) => {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(JSON.stringify(data));
+};
+const pass = (req, res, host, port, change) => {
+  const up = http.request({ hostname: host, port, method: req.method, path: req.url, headers: { accept: req.headers.accept || "*/*", host: `${host}:${port}` } }, (from) => {
+    if (!change) {
+      res.writeHead(from.statusCode, from.headers);
+      return from.pipe(res);
+    }
+    const chunks = [];
+    from.on("data", (chunk) => chunks.push(chunk));
+    from.on("end", () => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      res.end(change(Buffer.concat(chunks).toString("utf8")));
+    });
+  });
+  up.on("error", (error) => {
+    if (!res.headersSent) res.writeHead(502);
+    res.end(error.message);
+  });
+  if (change) up.end();
+  else req.pipe(up);
+};
+
+const servers = { Servers: [{ Id: "srv", Name: "Skyfin", ManualAddress: `http://localhost:${PORT}`, LastConnectionMode: 2, DateLastAccessed: 1, AccessToken: "nur-test", UserId: "u1" }] };
+const head = `<script>localStorage.setItem("jellyfin_credentials",${JSON.stringify(JSON.stringify(servers))});localStorage.setItem("enableAutoLogin","true");</script>
+<link rel="stylesheet" id="skyfin-theme" href="/Skyfin/theme.css"><link rel="stylesheet" id="skyfin-style" href="/Skyfin/skyfin.css"><script defer src="/Skyfin/skyfin.js"></script></head>`;
+
+http
+  .createServer((req, res) => {
+    const p = req.url.split("?")[0].toLowerCase().replace(/\/$/, "") || "/";
+    if (answers[p] !== undefined) return send(res, answers[p]);
+    if (p === "/") {
+      res.writeHead(302, { location: "/web/" });
+      return res.end();
+    }
+    if (p === "/web" || p === "/web/index.html") {
+      return pass(req, res, TARGET.hostname, TARGET.port || 80, (html) =>
+        html.replace(/<(link|script|style)[^>]*data-skyfin[^>]*>(?:[\s\S]*?<\/\1>)?/gi, (hit, tag) => (tag.toLowerCase() === "link" ? "" : "")).replace("</head>", head)
+      );
+    }
+    if (p.startsWith("/web/")) return req.method === "GET" ? pass(req, res, TARGET.hostname, TARGET.port || 80) : send(res, {}, 405);
+    if (p === "/skyfin/config") {
+      return http.get(`http://localhost:${MOCK}/Skyfin/config`, (from) => {
+        let text = "";
+        from.on("data", (chunk) => (text += chunk));
+        from.on("end", () => send(res, { ...JSON.parse(text), themeMode: "Bundled", homeEnabled: true, ...JSON.parse(process.env.SKYFIN_CONFIG || "{}") }));
+      });
+    }
+    if (p.startsWith("/displaypreferences/") && !/client=skyfin/i.test(req.url)) return req.method === "POST" ? send(res, {}, 204) : send(res, { Id: "usersettings", Client: "emby", CustomPrefs: {} });
+    if (/^\/items\/[^/]+\/metadataeditor$/.test(p)) return send(res, { ParentalRatingOptions: answers["/localization/parentalratings"], Countries: answers["/localization/countries"], Cultures: cultures, ExternalIdInfos: [{ Name: "TheMovieDb", Key: "Tmdb", Type: "Movie" }], ContentTypeOptions: [] });
+    if (/^\/(users\/u1\/)?items\/f\d+$/.test(p)) return send(res, { ...editable, Id: p.split("/").pop(), Name: "ABCDEFGHIJ"[Number(p.slice(-1)) - 1] || "A" });
+    if (/^\/(users\/u1\/)?items\/lib\d$/.test(p)) return send(res, libraries[Number(p.slice(-1)) - 1]);
+    if (/^\/(users\/u1\/)?items$/.test(p) && /parentid=lib1/i.test(req.url)) return send(res, { Items: [..."ABCDEFGHIJ"].map((name, i) => folder(`f${i + 1}`, name)), TotalRecordCount: 10 });
+    if (req.method === "POST" && !p.startsWith("/displaypreferences/")) {
+      res.writeHead(204);
+      return res.end();
+    }
+    return pass(req, res, "localhost", MOCK);
+  })
+  .listen(PORT, () => console.log(`Echte Oberfläche mit Testdaten: http://localhost:${PORT}/web/`));

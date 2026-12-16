@@ -1,0 +1,13 @@
+# Erzeugtes
+bin/
+obj/
+dist/
+
+# Persönliches: Adressen im eigenen Netz, eigene Schriften, Testdaten vom eigenen Server
+.claude/
+depot.json
+schriften/
+test/fonts-mock/
+test/*-mock.json
+test/*-mock.jpg
+test/dev-config.json

@@ -7,8 +7,9 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.Skyfin.Injection;
 
 /// <summary>
-/// Rückfallebene: trägt das Script-Tag direkt in die index.html ein, falls die Datei beschreibbar
-/// ist (z. B. Docker). Der Eintrag wird laufend mit dem Zustand des Plugins abgeglichen: wird Skyfin
+/// Rückfallebene: trägt das Script-Tag direkt in die index.html ein, aber nur, wenn die Middleware nicht läuft und die
+/// Datei beschreibbar ist. Wird der Plugin-Ordner von Hand gelöscht, bliebe ein Eintrag in der Datei sonst für immer
+/// stehen; mit laufender Middleware bleibt die Datei deshalb unberührt und alte Einträge werden entfernt. Der Eintrag wird laufend mit dem Zustand des Plugins abgeglichen: wird Skyfin
 /// deaktiviert, deinstalliert oder die Rückfallebene ausgeschaltet, verschwindet er wieder – sonst
 /// bliebe er nach dem Neustart ohne Plugin in der Datei zurück.
 /// </summary>
@@ -54,6 +55,12 @@ public class IndexFilePatcher : IHostedService
         try
         {
             for (var i = 0; i < 60 && Plugin.Instance is null; i++)
+            {
+                await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+            }
+
+            // Der Webserver baut seine Anfragekette erst beim Start auf: abwarten, bevor die Datei angefasst wird.
+            for (var i = 0; i < 60 && !InjectionStatus.MiddlewareReady; i++)
             {
                 await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
             }
@@ -104,6 +111,7 @@ public class IndexFilePatcher : IHostedService
         var config = Plugin.Instance?.Configuration;
         var fallback = config?.PatchIndexFileFallback == true;
         var wanted = fallback
+            && !InjectionStatus.MiddlewareReady
             && SkyfinTag.IsActive(config)
             && SkyfinState.IsEnabled(_pluginManager);
 
@@ -131,7 +139,7 @@ public class IndexFilePatcher : IHostedService
                 : SkyfinTag.Remove(html);
             if (result == html)
             {
-                InjectionStatus.FilePatch = wanted ? "bereits vorhanden" : "deaktiviert";
+                InjectionStatus.FilePatch = wanted ? "bereits vorhanden" : InjectionStatus.MiddlewareReady ? "nicht nötig" : "deaktiviert";
                 return;
             }
 

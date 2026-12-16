@@ -220,5 +220,8 @@ internal static class InjectionStatus
 {
     public static DateTimeOffset? LastMiddlewareInjection { get; set; }
 
+    /// <summary>Die Middleware hängt in der Anfragekette und bindet Skyfin beim Ausliefern ein.</summary>
+    public static bool MiddlewareReady { get; set; }
+
     public static string FilePatch { get; set; } = "nicht ausgeführt";
 }

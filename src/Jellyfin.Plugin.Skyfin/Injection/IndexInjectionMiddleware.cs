@@ -21,6 +21,7 @@ public class IndexInjectionMiddleware
         _next = next;
         _pluginManager = pluginManager;
         _logger = logger;
+        InjectionStatus.MiddlewareReady = true;
     }
 
     public async Task InvokeAsync(HttpContext context)

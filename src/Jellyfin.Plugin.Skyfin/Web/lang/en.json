@@ -728,8 +728,6 @@
     "Einbindung": "Integration",
     "Server beim Aktivieren oder Deaktivieren von Skyfin automatisch neu starten": "Restart the server automatically when Skyfin is enabled or disabled",
     "Jellyfin lädt und entlädt Plugins nur beim Start. Laufende Wiedergaben werden dabei unterbrochen. Frühestens eine Minute nach dem letzten Start, damit sich Neustarts nicht häufen.": "Jellyfin only loads and unloads plugins at startup. Active playback is interrupted. At the earliest one minute after the last start, to avoid repeated restarts.",
-    "Zusätzlich index.html patchen, wenn beschreibbar": "Also patch index.html if it is writable",
-    "Rückfallebene. Normalerweise bindet Skyfin sich beim Ausliefern ein, ohne Dateien zu ändern.": "Fallback. Normally Skyfin adds itself while the page is delivered, without changing any files.",
     "Keine ungespeicherten Änderungen.": "No unsaved changes.",
     "Weniger": "Less",
     "-Schlüssel fehlt": " key missing",
@@ -838,7 +836,10 @@
     "Tritt in Skyfin ein Programmfehler auf, erscheint unten ein Hinweis mit einem Bericht zum Kopieren. Von selbst wird nichts verschickt.": "If a program error occurs in Skyfin, a notice appears at the bottom with a report to copy. Nothing is sent automatically.",
     "Problem melden": "Report a problem",
     "Bericht erstellen": "Create report",
-    "Auch ohne Fehlermeldung, zum Beispiel wenn etwas falsch aussieht. Jeder Nutzer findet den Knopf auch unter „Skyfin anpassen“.": "Also without an error message, for example if something looks wrong. Every user can also find this button under “Customize Skyfin”."
+    "Auch ohne Fehlermeldung, zum Beispiel wenn etwas falsch aussieht. Jeder Nutzer findet den Knopf auch unter „Skyfin anpassen“.": "Also without an error message, for example if something looks wrong. Every user can also find this button under “Customize Skyfin”.",
+    "Notfalls die index.html ändern": "Change index.html if necessary",
+    "Rückfallebene: nur, wenn Skyfin sich nicht beim Ausliefern einbinden kann. Sonst bleibt die Datei unverändert.": "Fallback: only if Skyfin cannot add itself while the page is delivered. Otherwise the file stays unchanged.",
+    "nicht nötig": "not needed"
   },
   "genres": {
     "Abenteuer": "Adventure",

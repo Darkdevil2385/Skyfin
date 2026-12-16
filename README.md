@@ -164,12 +164,16 @@ node test/mock-server.js
 
 The test server runs at `http://localhost:8097`. With `node test/dev-proxy.js http://<server>:8096` you can try Skyfin on a real server without installing anything there. The images on this page are created by `python tools/bilder.py` (German) and `python tools/bilder.py en` (English). Comments in the source code are in German.
 
+## Use of AI
+
+Skyfin was developed with extensive help from AI. The code, the documentation and the English translation were largely written with Claude (Claude Code). The ideas, design decisions and feedback come from the maintainer, who runs Skyfin on their own Jellyfin server. The logo and the background image of the login page were also created with AI.
+
+The full source code is public. Bug reports and code reviews are welcome.
+
 ## License
 
 Skyfin is licensed under the [GNU General Public License, version 3](LICENSE).
 
 The theme for the remaining Jellyfin pages (`skyfin-theme.css`) is a modified version of [ElegantFin](https://github.com/lscambo13/ElegantFin) by lscambo13 and is licensed under the [GPL, version 2](LICENSES/GPL-2.0.txt).
-
-The background image included for the login page was created with AI.
 
 Skyfin is an independent project and is not affiliated with Jellyfin.

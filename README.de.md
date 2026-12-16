@@ -166,12 +166,16 @@ node test/mock-server.js
 
 Der Testserver läuft unter `http://localhost:8097`. Mit `node test/dev-proxy.js http://<server>:8096` lässt sich Skyfin an einem echten Server ausprobieren, ohne dort etwas zu installieren. Die Bilder dieser Seite erzeugt `python tools/bilder.py` (deutsch) und `python tools/bilder.py en` (englisch).
 
+## Einsatz von KI
+
+Skyfin ist mit umfangreicher Hilfe von KI entstanden. Code, Dokumentation und die englische Übersetzung wurden größtenteils mit Claude (Claude Code) geschrieben. Ideen, Gestaltung und Rückmeldungen kommen vom Betreiber des Projekts, der Skyfin auf dem eigenen Jellyfin-Server nutzt. Auch das Logo und das Hintergrundbild der Anmeldeseite wurden mit KI erstellt.
+
+Der gesamte Quellcode ist öffentlich. Fehlermeldungen und Code-Reviews sind willkommen.
+
 ## Lizenz
 
 Skyfin steht unter der [GNU General Public License, Version 3](LICENSE).
 
 Das Theme für die übrigen Jellyfin-Seiten (`skyfin-theme.css`) ist eine veränderte Fassung von [ElegantFin](https://github.com/lscambo13/ElegantFin) von lscambo13 und steht unter der [GPL, Version 2](LICENSES/GPL-2.0.txt).
-
-Das mitgelieferte Hintergrundbild der Anmeldeseite wurde mit KI erstellt.
 
 Skyfin ist ein unabhängiges Projekt und gehört nicht zu Jellyfin.

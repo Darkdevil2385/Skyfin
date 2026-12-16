@@ -123,6 +123,7 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Fehlersuche
 
+- **Einen Fehler melden:** Bei einem Programmfehler zeigt Skyfin einen Hinweis mit einem fertigen Bericht zum Kopieren. Ohne Hinweis geht es unter „Skyfin anpassen“ mit „Problem melden“. Den Bericht dann [hier als Issue](https://github.com/Darkdevil2385/Skyfin/issues/new) einfügen. Von selbst wird nichts verschickt.
 - **Es erscheint die normale Jellyfin-Oberfläche:** Seite mit Strg+F5 neu laden. Auf der Einstellungsseite zeigt der Status, ob Skyfin eingebunden ist.
 - **Skyfin-Dateien liefern den Fehler 503:** Unter Linux gehören die Plugin-Dateien meist nicht dem Benutzer `jellyfin`, siehe oben. Steht ein Proxy mit Zwischenspeicher davor, auch dessen Speicher leeren.
 - **Mehr Informationen:** Die Browser-Konsole zeigt Meldungen mit `[Skyfin]`.

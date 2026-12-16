@@ -1190,6 +1190,7 @@ public class SkyfinController : ControllerBase
             ["showClock"] = config.ShowClock,
             ["showDate"] = config.ShowDate,
             ["dateTimeFormat"] = string.IsNullOrEmpty(config.DateTimeFormat) ? "EU" : config.DateTimeFormat,
+            ["errorReports"] = config.ErrorReports is "Admins" or "Off" ? config.ErrorReports : "All",
             ["showLogos"] = config.ShowLogos,
             ["showOfficialRating"] = config.ShowOfficialRating,
             ["showCommunityRating"] = config.ShowCommunityRating,

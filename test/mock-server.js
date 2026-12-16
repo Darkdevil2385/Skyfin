@@ -374,7 +374,7 @@ http
     if (p === "/mock/last-play") return json(res, lastPlayCommand);
     if (p === "/UserViews") return json(res, { Items: views });
     if (p === "/Users/Me") return json(res, { Name: "Alex", Policy: { IsAdministrator: true } });
-    if (p === "/System/Info/Public") return json(res, { ServerName: "Skyfin" });
+    if (p === "/System/Info/Public") return json(res, { ServerName: "Skyfin", Version: "12.1.0" });
     if (p.startsWith("/DisplayPreferences") && url.searchParams.get("client") === "Skyfin") {
       global.skyfinPrefs = global.skyfinPrefs || { Id: "skyfin", Client: "Skyfin", CustomPrefs: {} };
       if (req.method === "POST") {

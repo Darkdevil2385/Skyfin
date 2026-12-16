@@ -989,6 +989,25 @@
                                 </div>
                             </section>
                             <section class="sfc-section">
+                                <h3>Fehlerberichte</h3>
+                                <div class="sfc-list">
+                                    <div class="sfc-field" data-keywords="fehler bericht melden problem github bug popup hinweis">
+                                        <label for="ErrorReports">Hinweis bei Fehlern</label>
+                                        <select id="ErrorReports">
+                                            <option value="All">Allen Nutzern zeigen</option>
+                                            <option value="Admins">Nur Administratoren zeigen</option>
+                                            <option value="Off">Aus</option>
+                                        </select>
+                                        <div class="sfc-hint">Tritt in Skyfin ein Programmfehler auf, erscheint unten ein Hinweis mit einem Bericht zum Kopieren. Von selbst wird nichts verschickt.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="fehler bericht melden problem github bug">
+                                        <label>Problem melden</label>
+                                        <div class="sfc-control"><button type="button" class="sfc-check-export" id="skyfinReport"><span class="material-icons">bug_report</span>Bericht erstellen</button></div>
+                                        <div class="sfc-hint">Auch ohne Fehlermeldung, zum Beispiel wenn etwas falsch aussieht. Jeder Nutzer findet den Knopf auch unter „Skyfin anpassen“.</div>
+                                    </div>
+                                </div>
+                            </section>
+                            <section class="sfc-section">
                                 <h3>Einbindung</h3>
                                 <div class="sfc-list">
                                     <label class="sfc-toggle" data-keywords="restart neustart aktivieren deaktivieren"><input type="checkbox" id="AutoRestartOnToggle" /><span>Server beim Aktivieren oder Deaktivieren von Skyfin automatisch neu starten<small>Jellyfin lädt und entlädt Plugins nur beim Start. Laufende Wiedergaben werden dabei unterbrochen. Frühestens eine Minute nach dem letzten Start, damit sich Neustarts nicht häufen.</small></span></label>
@@ -1071,7 +1090,7 @@
                     'ShowOfficialRating', 'ShowCommunityRating', 'ShowCriticRating', 'ShowTechBadges', 'DetailEnhancements',
                     'PatchIndexFileFallback', 'AutoRestartOnToggle', 'TrailersEnabled', 'MovieCollections', 'GroupRemakes', 'CollectionNextUp', 'ReduceMotion', 'BackdropZoom', 'HeroTrailer', 'RandomPicker', 'CinemaStreaming', 'NewEpisodeBadge', 'CardPreview', 'KeyboardShortcuts', 'YearReview', 'PlayerNextEpisodes'];
                 var numbers = ['LoginDimPercent', 'RowItemLimit', 'SliderIntervalSeconds', 'SliderItemCount', 'HoverResumeSeconds', 'MaxDaysNextUp', 'UiScalePercent', 'LogoScalePercent', 'CardRadius', 'CardSizePercent', 'CardGapPercent', 'BackdropDimPercent', 'BackdropBlur', 'HeroTrailerDelaySeconds', 'ResumeMinMinutes', 'ResumeMinPercent', 'ResumeMaxPercent', 'ResumeMaxDays', 'NewBadgeDays', 'KidsMaxAge'];
-                var texts = ['LoginBackground', 'LoginColor', 'UiLanguage', 'TitleTranslation', 'DateTimeFormat', 'HeaderMode', 'ThemeColors', 'BackdropStyle', 'ThemeMode', 'ThemeUrl', 'CustomCss', 'HomeRowsMode', 'TmdbApiKey', 'HeroSize', 'FontFamily', 'FontHeading', 'FontMenu', 'CardTitles', 'HomeLayout', 'NavStyle', 'BrandName', 'CinemaRow', 'CinemaRegion', 'HeroTrailerMode', 'ImageQuality', 'ResumeTypes', 'MyListRow', 'KidsMode', 'UpcomingEpisodesRow', 'OmdbApiKey', 'RatingsSource', 'NightMode', 'NightTheme', 'NightFrom', 'NightTo'];
+                var texts = ['LoginBackground', 'LoginColor', 'UiLanguage', 'TitleTranslation', 'DateTimeFormat', 'ErrorReports', 'HeaderMode', 'ThemeColors', 'BackdropStyle', 'ThemeMode', 'ThemeUrl', 'CustomCss', 'HomeRowsMode', 'TmdbApiKey', 'HeroSize', 'FontFamily', 'FontHeading', 'FontMenu', 'CardTitles', 'HomeLayout', 'NavStyle', 'BrandName', 'CinemaRow', 'CinemaRegion', 'HeroTrailerMode', 'ImageQuality', 'ResumeTypes', 'MyListRow', 'KidsMode', 'UpcomingEpisodesRow', 'OmdbApiKey', 'RatingsSource', 'NightMode', 'NightTheme', 'NightFrom', 'NightTo'];
                 var colors = { CustomAccentColor: '#741bf8', CustomBackgroundColor: '#15121c', CustomTextColor: '#e8dff0' };
                 var rowTypes = [
                     ['ContinueWatchingCombined', T('Weiterschauen & Als nächstes (kombiniert)'), false],
@@ -1302,6 +1321,10 @@
                 page.querySelector('#OmdbApiKey').addEventListener('input', syncRatingsSource);
 
                 /* Gespeicherte Wertungen: Zahl anzeigen, auf Wunsch sofort aus Jellyfins Daten übernehmen. */
+                page.querySelector('#skyfinReport').addEventListener('click', function () {
+                    if (window.__skyfin && window.__skyfin.report) window.__skyfin.report();
+                });
+
                 var ratingsImport = page.querySelector('#skyfinRatingsImport');
                 var ratingsCount = page.querySelector('[data-ratings-count]');
                 function showRatings(info, imported) {

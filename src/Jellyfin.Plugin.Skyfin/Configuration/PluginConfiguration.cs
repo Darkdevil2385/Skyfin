@@ -137,6 +137,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>EU, US, UK oder ISO.</summary>
     public string DateTimeFormat { get; set; } = "EU";
 
+    /// <summary>Wer bei einem Programmfehler den Hinweis mit dem Fehlerbericht sieht: All, Admins oder Off.</summary>
+    public string ErrorReports { get; set; } = "All";
+
     public bool ShowLogos { get; set; } = true;
 
     public bool ShowOfficialRating { get; set; } = true;

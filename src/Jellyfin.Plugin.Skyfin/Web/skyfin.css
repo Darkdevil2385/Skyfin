@@ -8172,3 +8172,184 @@ html.skyfin-themed .metadataEditorPage .metadataFormFields div:has(> .formDialog
     box-shadow: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Fehlerbericht (hängt direkt an <body>)                              */
+/* ------------------------------------------------------------------ */
+.skyfin-report-card,
+.skyfin-report {
+  box-sizing: border-box;
+  border: 1px solid rgba(var(--skyfin-g-fg-rgb, 232, 223, 240), 0.14);
+  background: rgb(var(--skyfin-g-bg-rgb, 21, 18, 28));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  color: rgb(var(--skyfin-g-fg-rgb, 232, 223, 240));
+}
+
+.skyfin-report-card {
+  position: fixed;
+  right: 1.2rem;
+  bottom: 1.2rem;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  font-size: 0.92rem;
+}
+
+.skyfin-report-card > .skyfin-icon {
+  color: var(--skyfin-g-light, #a071f8);
+  font-size: 1.6rem;
+}
+
+.skyfin-report-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.skyfin-report-text span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.84rem;
+  opacity: 0.72;
+}
+
+.skyfin-report-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.skyfin-report {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: min(50rem, 100%);
+  max-height: 100%;
+  padding: 1.4rem 1.5rem 1.2rem;
+  overflow-y: auto;
+  border-radius: 16px;
+  font-size: 0.95rem;
+}
+
+.skyfin-report h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.skyfin-report p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  opacity: 0.78;
+}
+
+.skyfin-report textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: min(26rem, 48vh);
+  min-height: 8rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid rgba(var(--skyfin-g-fg-rgb, 232, 223, 240), 0.14);
+  border-radius: 10px;
+  outline: none;
+  background: rgba(var(--skyfin-g-fg-rgb, 232, 223, 240), 0.06);
+  color: inherit;
+  color-scheme: dark;
+  font-family: Consolas, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.skyfin-report textarea:focus {
+  border-color: rgb(var(--skyfin-g-accent-rgb, 116, 27, 248));
+}
+
+.skyfin-report-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.skyfin-report-status {
+  flex: 1;
+  min-width: 8rem;
+  font-size: 0.86rem;
+  opacity: 0.8;
+}
+
+.skyfin-report-main,
+.skyfin-report-ghost,
+.skyfin-report-close {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.skyfin-report-main,
+.skyfin-report-ghost {
+  padding: 0.6rem 1.1rem;
+}
+
+.skyfin-report-main {
+  background: rgb(var(--skyfin-g-accent-rgb, 116, 27, 248));
+  color: var(--skyfin-g-on-accent, #fff);
+  font-weight: 650;
+}
+
+.skyfin-report-ghost {
+  border-color: rgba(var(--skyfin-g-fg-rgb, 232, 223, 240), 0.14);
+  background: rgba(var(--skyfin-g-fg-rgb, 232, 223, 240), 0.06);
+  color: inherit;
+}
+
+.skyfin-report-close {
+  display: grid;
+  padding: 0.35rem;
+  background: none;
+  color: inherit;
+}
+
+:is(.skyfin-report-main, .skyfin-report-ghost, .skyfin-report-close):hover {
+  filter: brightness(1.15);
+}
+
+:is(.skyfin-report-main, .skyfin-report-ghost, .skyfin-report-close):focus-visible {
+  outline: 2px solid rgb(var(--skyfin-g-fg-rgb, 232, 223, 240));
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .skyfin-report-card {
+    right: 1rem;
+    bottom: 5.5rem;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .skyfin-report-card .skyfin-report-main {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .skyfin-report-status {
+    flex-basis: 100%;
+  }
+}
+
+html.skyfin-light .skyfin-report textarea {
+  color-scheme: light;
+}

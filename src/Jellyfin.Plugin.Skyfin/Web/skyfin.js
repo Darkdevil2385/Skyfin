@@ -18,6 +18,43 @@
     return location.origin + location.pathname.replace(/\/web\/.*$/i, "") + "/Skyfin/";
   })();
 
+  /**
+   * Alles, was Skyfin in die Browser-Konsole schreibt, läuft hier durch und steht später im Fehlerbericht.
+   * Muss vor allem anderen stehen, damit auch Fehler beim Start dabei sind. Anzeige: ErrorReport.
+   */
+  const problems = { log: [], onSevere: null, waiting: [] };
+  const noteProblem = (level, args) => {
+    try {
+      const error = args.find((arg) => arg instanceof Error) || null;
+      const text = args
+        .map((arg) => (arg instanceof Error ? `${arg.name}: ${arg.message}` : typeof arg === "object" && arg ? JSON.stringify(arg) : String(arg)))
+        .join(" ")
+        .slice(0, 400);
+      const entry = { at: new Date(), level, text, stack: (error && error.stack) || "" };
+      problems.log.push(entry);
+      if (problems.log.length > 40) problems.log.shift();
+      // Netzaussetzer und Antworten wie 404 sind keine Programmfehler: nur merken, nicht aufspringen.
+      const network = error && /failed to fetch|networkerror|load failed|aborted|not logged in/i.test(`${error.name} ${error.message}`);
+      const code = error && !network && !error.status && ["TypeError", "ReferenceError", "RangeError", "SyntaxError"].includes(error.name);
+      const server = error && error.status === 500 && /\bSkyfin\//.test(error.message);
+      if (!code && !server && !(level === "uncaught" && !network)) return;
+      if (problems.onSevere) problems.onSevere(entry);
+      else problems.waiting.push(entry);
+    } catch {}
+  };
+  const console = Object.create(window.console, {
+    warn: { value: (...args) => (window.console.warn(...args), noteProblem("warn", args)) },
+    error: { value: (...args) => (window.console.error(...args), noteProblem("error", args)) },
+  });
+  // Nicht abgefangene Fehler: nur die aus Skyfins eigener Datei, nicht die von Jellyfin oder anderen Plugins.
+  const ours = (text) => /\/Skyfin\/skyfin\.js/i.test(String(text || "").split("\n").slice(0, 3).join("\n"));
+  window.addEventListener("error", (event) => {
+    if (event.error instanceof Error && (ours(event.error.stack) || ours(event.filename))) noteProblem("uncaught", [event.error]);
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    if (event.reason instanceof Error && ours(event.reason.stack)) noteProblem("uncaught", [event.reason]);
+  });
+
   // Login-Hintergrund parallel zu Jellyfin laden statt erst nach theme.css (URL muss der aus dem Theme entsprechen).
   try {
     const loggedIn = /"AccessToken":"[^"]/.test(localStorage.getItem("jellyfin_credentials") || "");
@@ -114,6 +151,7 @@
     newBadgeDays: 14,
     cardPreview: true,
     keyboardShortcuts: true,
+    errorReports: "All",
     yearReview: true,
     kidsMode: "Auto",
     kidsMaxAge: 6,
@@ -5700,6 +5738,190 @@
   /** Sichtbarer Skyfin-Bereich für Fenster: dort gelten die Design-Variablen (Farben, Größen). */
   const uiHost = () => (Home.root && Home.root.isConnected ? Home.root : document.querySelector(".skyfin-home") || document.body);
 
+  /**
+   * Fehlerbericht: Bei einem Programmfehler erscheint unten ein Hinweis. Das Fenster dahinter zeigt einen Bericht zum
+   * Kopieren und öffnet auf Wunsch GitHub. Von selbst wird nichts verschickt. Hängt bewusst direkt an <body> und nutzt
+   * nur Grundbausteine, damit es auch dann erscheint, wenn die Startseite selbst kaputt ist.
+   */
+  const ErrorReport = {
+    ISSUES: "https://github.com/Darkdevil2385/Skyfin/issues/new",
+    card: null,
+    node: null,
+    seen: new Set(),
+    pending: null,
+    server: "",
+
+    /** Jellyfins Version nachtragen, sobald sie da ist; den Rest des Textes nicht anfassen. */
+    async addServer(area) {
+      if (this.server) return;
+      const info = await request("GET", "System/Info/Public").catch(() => null);
+      this.server = (info && info.Version) || "";
+      if (this.server && area.isConnected) area.value = area.value.replace("- Jellyfin: ?", `- Jellyfin: ${this.server}`);
+    },
+
+    install() {
+      problems.onSevere = (entry) => this.queue(entry);
+      problems.waiting.splice(0).forEach((entry) => this.queue(entry));
+      window.__skyfin.report = () => this.open();
+      // Beim Schauen stört kein Hinweis: erst danach zeigen.
+      setInterval(() => this.flush(), 2000);
+    },
+
+    queue(entry) {
+      const key = `${entry.text}|${entry.stack.split("\n")[1] || ""}`;
+      // Jeden Fehler nur einmal melden und höchstens drei Hinweise, bis die Seite neu geladen wird.
+      if (this.seen.has(key) || this.seen.size >= 3) return;
+      this.seen.add(key);
+      this.pending = entry;
+      setTimeout(() => this.flush(), 300);
+    },
+
+    wanted() {
+      if (CONFIG.disabled || CONFIG.errorReports === "Off") return false;
+      return CONFIG.errorReports !== "Admins" || Nav.isAdmin === true;
+    },
+
+    flush() {
+      if (!this.pending || this.card || this.node || document.documentElement.classList.contains("skyfin-playback") || !this.wanted()) return;
+      const entry = this.pending;
+      this.pending = null;
+      this.notice(entry);
+    },
+
+    notice(entry) {
+      const card = el("div", "skyfin-report-card", { role: "alert" });
+      const show = el("button", "skyfin-report-main", { type: "button", text: T("Bericht ansehen") });
+      const close = el("button", "skyfin-report-close", { type: "button", "aria-label": T("Schließen") });
+      close.appendChild(icon("close"));
+      const done = () => {
+        card.remove();
+        this.card = null;
+      };
+      show.addEventListener("click", () => {
+        done();
+        this.open(entry);
+      });
+      close.addEventListener("click", done);
+      const text = el("div", "skyfin-report-text");
+      text.append(el("b", "", { text: T("In Skyfin ist ein Fehler aufgetreten") }), el("span", "", { text: T("Mit einem Bericht lässt er sich schneller finden.") }));
+      card.append(icon("bug_report"), text, show, close);
+      this.card = card;
+      document.body.appendChild(card);
+    },
+
+    /** Adressen, Kennungen, Schlüssel und Suchbegriffe entfernen: Der Bericht landet öffentlich auf GitHub. */
+    clean(text) {
+      const hosts = [location.host, location.hostname];
+      try {
+        hosts.push(new URL(session().server).host, new URL(session().server).hostname);
+      } catch {}
+      let out = String(text || "");
+      out = out.replace(/\bhttps?:\/\/[^\s/"'()]+/gi, (match) => (/\/\/([^/]+\.)?(github\.com|themoviedb\.org|tmdb\.org|googleapis\.com|gstatic\.com|youtube\.com)$/i.test(match) ? match : "<server>"));
+      [...new Set(hosts)].filter((host) => host && host.length > 3).sort((a, b) => b.length - a.length).forEach((host) => (out = out.split(host).join("<server>")));
+      return out
+        .replace(/\?[^\s:)"']*/g, (query) => (query.length > 1 && query.includes("=") ? "?…" : query))
+        .replace(/\b(token|api_?key|password|pw|secret|authorization)\b(["'\s:=]+)[^\s,"'}]+/gi, "$1$2…")
+        .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<mail>")
+        .replace(/(?<![\/\w.])(\d{1,3}\.){3}\d{1,3}(:\d+)?\b/g, (match) => (match === window.__skyfin.version || match === this.server ? match : "<ip>"))
+        .replace(/\b[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}\b/gi, "<id>");
+    },
+
+    text(entry) {
+      const time = (date) => date.toTimeString().slice(0, 8);
+      const html = document.documentElement;
+      const look = ["themeMode", "themeColors", "homeLayout", "headerMode", "navStyle", "nightMode", "uiScalePercent", "kidsMode"].map((key) => `${key}=${CONFIG[key] ?? "-"}`);
+      look.push(`homeEnabled=${CONFIG.homeEnabled}`, `pagesEnabled=${CONFIG.pagesEnabled}`, `customCss=${Boolean(CONFIG.customCss)}`);
+      const fence = "```";
+      const lines = [
+        `### ${T("Was ist passiert?")}`,
+        T("(Bitte kurz beschreiben: Was hast du gemacht, was hast du erwartet?)"),
+        "",
+        `### ${T("Technische Angaben")}`,
+        `- Skyfin: ${window.__skyfin.version}`,
+        `- Jellyfin: ${this.server || "?"}`,
+        `- ${T("Seite")}: ${(location.hash || location.pathname).split("?")[0]}`,
+        `- ${T("Zeit")}: ${new Date().toISOString()}`,
+        `- ${T("Browser")}: ${navigator.userAgent}`,
+        `- ${T("Fenster")}: ${innerWidth} × ${innerHeight} @${devicePixelRatio}`,
+        `- ${T("Sprache")}: ${Lang.current}`,
+        `- ${T("Ansicht")}: ${html.className}`,
+        `- ${T("Einstellungen")}: ${look.join(", ")}`,
+      ];
+      if (entry) lines.push("", `### ${T("Fehler")}`, fence, entry.stack.includes(entry.text) || !entry.stack ? entry.stack || entry.text : `${entry.text}\n${entry.stack}`, fence);
+      const log = problems.log.slice(-15).map((item) => `${time(item.at)} ${item.level}: ${item.text}`);
+      lines.push("", `### ${T("Letzte Meldungen")}`, fence, log.length ? log.join("\n") : T("keine"), fence);
+      return this.clean(lines.join("\n"));
+    },
+
+    /** Über http im Heimnetz gibt es navigator.clipboard nicht, deshalb zuerst der klassische Weg. */
+    async copy(area) {
+      area.focus({ preventScroll: true });
+      area.select();
+      try {
+        if (document.execCommand("copy")) return true;
+      } catch {}
+      try {
+        await navigator.clipboard.writeText(area.value);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    open(entry) {
+      if (this.node) return;
+      const last = entry || [...problems.log].reverse().find((item) => item.stack) || null;
+      const backdrop = el("div", "skyfin-report-backdrop");
+      const box = el("div", "skyfin-report", { role: "dialog", "aria-modal": "true", "aria-label": T("Fehlerbericht") });
+      const area = el("textarea", "", { spellcheck: "false", "aria-label": T("Fehlerbericht") });
+      area.value = this.text(last);
+      const status = el("span", "skyfin-report-status", { role: "status" });
+      const button = (text, className, run) => {
+        const node = el("button", className, { type: "button", text });
+        node.addEventListener("click", run);
+        return node;
+      };
+      const copied = (done) => (status.textContent = done ? T("Kopiert") : T("Kopieren nicht möglich. Bitte den Text von Hand markieren."));
+      const foot = el("div", "skyfin-report-foot");
+      foot.append(
+        status,
+        button(T("Schließen"), "skyfin-report-ghost", () => this.close()),
+        button(T("Kopieren"), "skyfin-report-ghost", async () => copied(await this.copy(area))),
+        button(T("Kopieren und GitHub öffnen"), "skyfin-report-main", () => {
+          // Der Bericht selbst steht nicht in der Adresse: Er bleibt in der Zwischenablage, bis der Nutzer ihn einfügt.
+          this.copy(area).then(copied);
+          const query = new URLSearchParams({ title: `[${window.__skyfin.version}] `, body: T("Bericht hier einfügen (Strg+V)") });
+          window.open(`${this.ISSUES}?${query}`, "_blank", "noopener");
+        })
+      );
+      box.append(
+        el("h2", "", { text: T("Fehlerbericht") }),
+        el("p", "", { text: T("Kopiere den Bericht und füge ihn bei GitHub ein (dort brauchst du ein Konto). Server-Adresse, Kennungen und Schlüssel sind entfernt. Bitte sieh ihn trotzdem kurz durch, er ist dort öffentlich. Du kannst ihn hier noch ändern.") }),
+        area,
+        foot
+      );
+      backdrop.appendChild(box);
+      backdrop.addEventListener("mousedown", (event) => event.target === backdrop && this.close());
+      this.onKey = (event) => {
+        // Jellyfins und Skyfins Tastenkürzel sollen beim Schreiben im Bericht nicht auslösen.
+        if (event.key === "Escape") this.close();
+        if (event.key === "Escape" || box.contains(event.target)) event.stopPropagation();
+      };
+      document.addEventListener("keydown", this.onKey, true);
+      this.node = backdrop;
+      document.body.appendChild(backdrop);
+      this.addServer(area);
+      foot.lastChild.focus({ preventScroll: true });
+    },
+
+    close() {
+      if (!this.node) return;
+      document.removeEventListener("keydown", this.onKey, true);
+      this.node.remove();
+      this.node = null;
+    },
+  };
+
   const Toast = {
     node: null,
     timer: 0,
@@ -9582,7 +9804,12 @@
           save.disabled = false;
         }
       });
-      foot.append(reset, status, cancel, save);
+      const report = el("button", "skyfin-prefs-ghost", { type: "button", text: T("Problem melden") });
+      report.addEventListener("click", () => {
+        this.close(true);
+        ErrorReport.open();
+      });
+      foot.append(reset, report, status, cancel, save);
 
       renderDesign();
       renderRows();
@@ -9847,6 +10074,7 @@
     if (knownUser) UserPrefs.init(knownUser);
     NativeHome.ready = true;
     await Lang.load(knownUser);
+    ErrorReport.install();
     window.__skyfin.language = Lang.current;
     window.__skyfin.texts = Lang.texts;
     window.dispatchEvent(new Event("skyfin-language"));

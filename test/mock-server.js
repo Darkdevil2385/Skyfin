@@ -7,6 +7,8 @@ const path = require("path");
 const PORT = Number(process.env.PORT || 8097);
 // MOCK_SHOTS=1: kleinere Bibliothek ohne doppelte Titel, für die Bilder in docs/bilder.
 const SHOTS = Boolean(process.env.MOCK_SHOTS);
+// MOCK_LANG=en: erfundene Bibliothek und Oberfläche auf Englisch, für die Bilder der englischen README.
+const ENGLISH = process.env.MOCK_LANG === "en";
 const WEB = path.join(__dirname, "..", "src", "Jellyfin.Plugin.Skyfin", "Web");
 
 // Erfundene Titel: Testdaten und Bilder dürfen veröffentlicht werden.
@@ -76,6 +78,23 @@ const plotsEn = [
   "When the lake outside the village vanishes overnight, an old secret comes to light.",
   "A boy builds a kite stronger than any storm and dares to make the flight of his life with it.",
 ];
+if (ENGLISH) {
+  titles.splice(0, titles.length, ...titlesEn);
+  shows.splice(0, shows.length, ...showsEn);
+  plots.splice(0, plots.length, ...plotsEn);
+}
+/** Übrige feste Texte der Testdaten für MOCK_LANG=en. */
+const WORDS_EN = [
+  ["Ein Fund am Strand stellt alles infrage, was die Crew über die Insel zu wissen glaubte.", "Something found on the beach calls into question everything the crew thought they knew about the island."],
+  ["Eine Serie voller Geheimnisse, Freundschaft und unerwarteter Wendungen in einer kleinen Stadt.", "A show full of secrets, friendship and unexpected twists in a small town."],
+  ["Das Abenteuer geht weiter.", "The adventure continues."], ["Alle Teile der Reihe.", "All parts of the series."],
+  ["Hafenlichter", "Harbour Lights"], ["Sturmwarnung", "Storm Warning"], ["Endet um", "Ends at"], ["45 Min.", "45 min"],
+  ["Rolle ", "Role "], ["Staffel ", "Season "], ["Kapitel ", "Chapter "], ["-Sammlung", " Collection"], ["Helden", "Heroes"],
+  ["Ankunft", "Arrival"], ["Der Leuchtturm", "The Lighthouse"], ["Ebbe", "Low Tide"], ["Im Nebel", "In the Fog"], ["Das Logbuch", "The Logbook"],
+  ["Gegenwind", "Headwind"], ["Unter Deck", "Below Deck"], ["Die Bucht", "The Bay"], ["Heimkehr", "Homecoming"], ["Abenteuer", "Adventure"],
+  ["Komödie", "Comedy"], ["Krimi", "Crime"], ['"Filme"', '"Movies"'], ['"Serien"', '"Shows"'], ['"Sammlungen"', '"Collections"'],
+];
+const inEnglish = (text) => (ENGLISH ? WORDS_EN.reduce((all, [de, en]) => all.replaceAll(de, en), text) : text);
 const translated = (id) => {
   const [, kind, number] = /^([a-z])(\d+)/.exec(id) || [];
   const i = Number(number);
@@ -227,7 +246,7 @@ const views = [
 
 const json = (res, data, status = 200) => {
   res.writeHead(status, { "Content-Type": "application/json" });
-  res.end(JSON.stringify(data));
+  res.end(inEnglish(JSON.stringify(data)));
 };
 
 /** Gezeichnete Landschaft je Titel: Himmel, Sonne oder Mond, Sterne, Bergketten oder Skyline. Immer gleich für dieselbe ID. */
@@ -325,7 +344,7 @@ http
       res.writeHead(200, { "Content-Type": asset[1].endsWith(".js") ? "application/javascript" : "text/css", "Cache-Control": "no-store" });
       return res.end(fs.readFileSync(path.join(WEB, asset[1])));
     }
-    if (p === "/Skyfin/status") return json(res, { version: "Vorschau", lastMiddlewareInjection: "gerade eben", filePatch: "nicht nötig" });
+    if (p === "/Skyfin/status") return json(res, { version: /version: "([\d.]+)"/.exec(fs.readFileSync(path.join(WEB, "skyfin.js"), "utf8"))[1], lastMiddlewareInjection: "gerade eben", filePatch: "nicht nötig" });
     if (p === "/mock/config") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       return res.end(require("./config-page")());
@@ -333,7 +352,7 @@ http
     // Nachgebaute Player-Bedienleiste: im Browser mit <script src="/mock/osd.js"> einblenden.
     if (p === "/mock/osd.js") {
       res.writeHead(200, { "Content-Type": "application/javascript", "Cache-Control": "no-store" });
-      return res.end(fs.readFileSync(path.join(__dirname, "osd.js")));
+      return res.end(inEnglish(fs.readFileSync(path.join(__dirname, "osd.js"), "utf8")));
     }
     if (p === "/Skyfin/theme.css") {
       res.writeHead(200, { "Content-Type": "text/css" });
@@ -358,7 +377,7 @@ http
       try {
         overlay = JSON.parse(fs.readFileSync(path.join(__dirname, "dev-config.json"), "utf8"));
       } catch {}
-      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", languages: ["de", "en"], titleTranslation: "All", metadataLanguages: ["de"], ...overlay, version: String(Date.now()) });
+      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], ...overlay, ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
     }
     const img = p.match(/^\/(?:Items|Users)\/([^/]+)\/Images\/(\w+)/);
     if (img) {

@@ -2,15 +2,15 @@
   {
     "guid": "5f6c2a3e-8b1d-4c7a-9e2f-3a6b7c8d9e01",
     "name": "Skyfin",
-    "description": "Startseite, Hero-Slider und Theme für die Jellyfin-Weboberfläche.",
-    "overview": "Startseite mit Hero-Slider und Theme",
+    "description": "New web interface for Jellyfin: home screen with hero slider, movie and series pages, customizable look. Available in English and German.",
+    "overview": "Customizable web interface for Jellyfin",
     "owner": "Darkdevil2385",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/assets/plugin.png",
     "versions": [
       {
         "version": "1.0.1.0",
-        "changelog": "Plugin-Seite: Hinweis, wenn die Anmeldung nicht mehr gültig ist",
+        "changelog": "Plugins page: shows a notice when your login is no longer valid",
         "targetAbi": "12.1.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/plugin/Skyfin_1.0.1.0.zip",
         "checksum": "16d9010a899a3b1bb0abbce3201b14a3",
@@ -18,7 +18,7 @@
       },
       {
         "version": "1.0.0.0",
-        "changelog": "Erste öffentliche Version",
+        "changelog": "First public release",
         "targetAbi": "12.1.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/plugin/Skyfin_1.0.0.0.zip",
         "checksum": "de41f9561ac2c195a6758ed70be30199",

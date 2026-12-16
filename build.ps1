@@ -1,6 +1,7 @@
 param(
     [string]$Version = "1.0.1.0",
     [string]$TargetAbi = "12.1.0.0",
+    # Auf Englisch: Der Text erscheint im Plugin-Katalog und im Release auf GitHub.
     [string]$Changelog = "Skyfin $Version",
     # Adresse, unter der dieses Verzeichnis öffentlich liegt. Wer das Projekt abspaltet, trägt hier seine eigene ein.
     [string]$RepoUrl = "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main"
@@ -33,10 +34,10 @@ Copy-Item (Join-Path $root "LICENSES\GPL-2.0.txt") (Join-Path $out "LICENSE-Them
 $meta = [ordered]@{
     category    = "General"
     changelog   = ""
-    description = "Startseite, Hero-Slider und Theme für die Jellyfin-Weboberfläche."
+    description = "New web interface for Jellyfin: home screen with hero slider, movie and series pages, customizable look. Available in English and German."
     guid        = "5f6c2a3e-8b1d-4c7a-9e2f-3a6b7c8d9e01"
     name        = "Skyfin"
-    overview    = "Startseite mit Hero-Slider und Theme"
+    overview    = "Customizable web interface for Jellyfin"
     owner       = "Darkdevil2385"
     targetAbi   = $TargetAbi
     timestamp   = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")

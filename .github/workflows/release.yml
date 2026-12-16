@@ -1,5 +1,5 @@
 # Legt zu jeder neuen Version in manifest.json ein Release mit der fertigen ZIP an.
-# Gibt es das Release schon, passiert nichts.
+# Gibt es das Release schon, wird nur sein Text angeglichen.
 name: Release
 
 on:
@@ -30,26 +30,28 @@ jobs:
           zip="plugin/Skyfin_${version}.zip"
           tag="v${version%.0}"
 
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "$tag gibt es schon."
-            exit 0
-          fi
           echo "$checksum  $zip" | md5sum --check
 
           cat > "$RUNNER_TEMP/text.md" <<TEXT
-          ## Änderungen
+          ## Changes
 
           ${changelog}
 
-          ## Installieren
+          ## Installation
 
-          **Empfohlen:** über das Repository, dann kommen Updates über Jellyfin. Adresse unter „Plugins“ → „Repositories verwalten“ eintragen:
+          **Recommended:** through the repository, so you get updates in Jellyfin. Add this URL in the dashboard under "Plugins" in the repository management:
 
               https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/manifest.json
 
-          **Von Hand:** \`Skyfin_${version}.zip\` herunterladen, im Plugin-Ordner von Jellyfin in einen neuen Ordner \`Skyfin_${version}\` entpacken, ältere \`Skyfin_…\`-Ordner entfernen und Jellyfin neu starten. Den Ordner \`configurations\` behalten, dort liegen die Einstellungen.
+          **Manually:** download \`Skyfin_${version}.zip\` and extract it into a new folder \`Skyfin_${version}\` in Jellyfin's plugin folder. Remove older \`Skyfin_…\` folders and restart Jellyfin. Keep the \`configurations\` folder, it contains your settings.
 
-          Benötigt Jellyfin ${abi%.0.0} oder neuer.
+          Requires Jellyfin ${abi%.0.0} or later.
+
+          Deutsche Anleitung: [README.de.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/README.de.md#installieren)
           TEXT
 
-          gh release create "$tag" "$zip" --target "$GITHUB_SHA" --title "Skyfin ${version%.0}" --notes-file "$RUNNER_TEMP/text.md"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --notes-file "$RUNNER_TEMP/text.md"
+          else
+            gh release create "$tag" "$zip" --target "$GITHUB_SHA" --title "Skyfin ${version%.0}" --notes-file "$RUNNER_TEMP/text.md"
+          fi

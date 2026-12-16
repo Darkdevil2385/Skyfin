@@ -1,6 +1,7 @@
 """Macht die Bilder für docs/bilder: Testserver mit erfundenen Titeln, aufgenommen mit Microsoft Edge ohne Fenster.
 
-Aufruf:  python tools/bilder.py [Name ...]
+Aufruf:  python tools/bilder.py [en] [Name ...]
+Mit „en“ entstehen die Bilder der englischen README in docs/bilder/en.
 """
 import json, os, subprocess, sys, tempfile, time, urllib.request
 
@@ -31,13 +32,22 @@ SHOTS = {
 
 
 def main():
+    global OUT
+    names = sys.argv[1:]
+    english = names[:1] == ["en"]
+    if english:
+        names = names[1:]
+        OUT = os.path.join(OUT, "en")
     os.makedirs(OUT, exist_ok=True)
-    env = {**os.environ, "PORT": str(PORT), "MOCK_SHOTS": "1"}
+    env = {**os.environ, "PORT": str(PORT), "MOCK_SHOTS": "1", "MOCK_LANG": "en" if english else "de"}
     server = subprocess.Popen(["node", os.path.join(ROOT, "test", "mock-server.js")], env=env, stdout=subprocess.DEVNULL)
     try:
         time.sleep(1)
-        for name in sys.argv[1:] or SHOTS:
+        for name in names or [name for name in SHOTS if not (english and name == "englisch")]:
             settings, url, width, height = SHOTS[name]
+            if english:
+                settings = {**settings, "language": "en"}
+                url = url + "?lang=en" if url.endswith("/mock/config") else url
             body = json.dumps({"Id": "skyfin", "Client": "Skyfin", "CustomPrefs": {"settings": json.dumps(settings)}}).encode()
             urllib.request.urlopen(urllib.request.Request(BASE + "/DisplayPreferences/skyfin?client=Skyfin", body, method="POST"))
             target = os.path.join(OUT, name + ".png")

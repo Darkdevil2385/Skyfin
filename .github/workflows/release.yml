@@ -1,0 +1,55 @@
+# Legt zu jeder neuen Version in manifest.json ein Release mit der fertigen ZIP an.
+# Gibt es das Release schon, passiert nichts.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r '.[0].versions[0].version' manifest.json)
+          changelog=$(jq -r '.[0].versions[0].changelog' manifest.json)
+          checksum=$(jq -r '.[0].versions[0].checksum' manifest.json)
+          abi=$(jq -r '.[0].versions[0].targetAbi' manifest.json)
+          zip="plugin/Skyfin_${version}.zip"
+          tag="v${version%.0}"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag gibt es schon."
+            exit 0
+          fi
+          echo "$checksum  $zip" | md5sum --check
+
+          cat > "$RUNNER_TEMP/text.md" <<TEXT
+          ## Änderungen
+
+          ${changelog}
+
+          ## Installieren
+
+          **Empfohlen:** über das Repository, dann kommen Updates über Jellyfin. Adresse unter „Plugins“ → „Repositories verwalten“ eintragen:
+
+              https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/manifest.json
+
+          **Von Hand:** \`Skyfin_${version}.zip\` herunterladen, im Plugin-Ordner von Jellyfin in einen neuen Ordner \`Skyfin_${version}\` entpacken, ältere \`Skyfin_…\`-Ordner entfernen und Jellyfin neu starten. Den Ordner \`configurations\` behalten, dort liegen die Einstellungen.
+
+          Benötigt Jellyfin ${abi%.0.0} oder neuer.
+          TEXT
+
+          gh release create "$tag" "$zip" --target "$GITHUB_SHA" --title "Skyfin ${version%.0}" --notes-file "$RUNNER_TEMP/text.md"

@@ -86,8 +86,8 @@ Neue Versionen erscheinen danach von selbst im Dashboard.
 
 ### Von Hand
 
-1. Die ZIP-Datei der gewünschten Version aus dem Ordner [`plugin`](plugin) herunterladen.
-2. Im Plugin-Ordner von Jellyfin einen Ordner `Skyfin_<Version>` anlegen und die ZIP-Datei dort entpacken.
+1. Die ZIP-Datei der neuesten Version unter [Releases](https://github.com/Darkdevil2385/Skyfin/releases/latest) herunterladen. Updates kommen auf diesem Weg nicht von selbst.
+2. Im Plugin-Ordner von Jellyfin einen Ordner `Skyfin_<Version>` anlegen und die ZIP-Datei dort entpacken. Ordner älterer Skyfin-Versionen entfernen, `configurations` aber behalten.
 3. Jellyfin neu starten und die Weboberfläche mit Strg+F5 neu laden.
 
 | System | Üblicher Plugin-Ordner |

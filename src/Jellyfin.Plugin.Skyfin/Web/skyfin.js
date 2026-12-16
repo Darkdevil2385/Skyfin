@@ -9,7 +9,7 @@
   "use strict";
 
   if (window.__skyfin) return;
-  window.__skyfin = { version: "1.0.0.0" };
+  window.__skyfin = { version: "1.0.1.0" };
 
   const SCRIPT_BASE = (() => {
     const src = (document.currentScript && document.currentScript.src) || "";
@@ -9889,6 +9889,55 @@
   };
 
   /**
+   * Lehnt der Server die Plugin-Abfragen ab (401, z. B. nach dem Abmelden in einem anderen Tab), merkt sich Jellyfin
+   * eine leere Liste und zeigt „Keine Ergebnisse gefunden“. Dann steht dort stattdessen der wirkliche Grund
+   * (Darstellung: skyfin.css, „skyfin-plugins-denied“).
+   */
+  const PluginList = {
+    ready: false,
+    denied: false,
+    PATTERN: /\/(Packages|Plugins)\/?$/i,
+
+    install() {
+      const proto = window.XMLHttpRequest && window.XMLHttpRequest.prototype;
+      if (!proto || proto.__skyfinPlugins) return;
+      proto.__skyfinPlugins = true;
+      const self = this;
+      const open = proto.open;
+      const send = proto.send;
+      proto.open = function (method, url) {
+        this.__skyfinPluginList = false;
+        try {
+          this.__skyfinPluginList = String(method).toUpperCase() === "GET" && self.PATTERN.test(new URL(String(url), location.href).pathname);
+        } catch {}
+        return open.apply(this, arguments);
+      };
+      proto.send = function () {
+        if (this.__skyfinPluginList) {
+          this.addEventListener("loadend", () => {
+            if (this.status !== 401 && this.status !== 200) return;
+            self.denied = this.status === 401;
+            self.show();
+          }, { once: true });
+        }
+        return send.apply(this, arguments);
+      };
+    },
+
+    start() {
+      this.ready = true;
+      this.show();
+    },
+
+    show() {
+      const root = document.documentElement;
+      const on = this.ready && this.denied;
+      if (on) root.style.setProperty("--skyfin-plugins-text", JSON.stringify(T("Deine Anmeldung ist nicht mehr gültig. Bitte melde dich ab und wieder an.")));
+      root.classList.toggle("skyfin-plugins-denied", on);
+    },
+  };
+
+  /**
    * Ersetzt die Aufklappliste von Auswahlfeldern durch eine eigene im Skyfin-Design. Das Feld selbst
    * bleibt ein normales <select>: nur die Liste des Browsers wird unterdrückt und nachgebaut. Gilt für
    * die Skyfin-Ansichten, den Dialog „Skyfin anpassen“ und die Einstellseite des Plugins.
@@ -10052,6 +10101,7 @@
 
   const start = async () => {
     NativeHome.install();
+    PluginList.install();
     Shortcuts.bind();
     await loadConfig();
     if (!CONFIG.disabled) Fonts.load();
@@ -10074,6 +10124,7 @@
     if (knownUser) UserPrefs.init(knownUser);
     NativeHome.ready = true;
     await Lang.load(knownUser);
+    PluginList.start();
     ErrorReport.install();
     window.__skyfin.language = Lang.current;
     window.__skyfin.texts = Lang.texts;

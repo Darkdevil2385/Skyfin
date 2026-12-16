@@ -34,7 +34,7 @@ const answers = {
   "/localization/cultures": cultures, "/localization/countries": [{ Name: "DE", DisplayName: "Deutschland", TwoLetterISORegionName: "DE" }],
   "/localization/parentalratings": [{ Name: "FSK-6", Value: 6 }, { Name: "FSK-12", Value: 12 }],
   "/library/mediafolders": { Items: libraries, TotalRecordCount: 3 }, "/userviews": { Items: libraries, TotalRecordCount: 3 }, "/userviews/groupingoptions": [],
-  "/playback/bitratetest": {}, "/sessions": [], "/plugins": [], "/web/configurationpages": [], "/livetv/channels": { Items: [], TotalRecordCount: 0 },
+  "/playback/bitratetest": {}, "/sessions": [], "/plugins": [{ Id: "p1", Name: "Skyfin", Version: "1.0.0.0", Status: "Active", CanUninstall: true, HasImage: false }], "/web/configurationpages": [], "/livetv/channels": { Items: [], TotalRecordCount: 0 },
   "/system/configuration": {}, "/syncplay/list": [], "/users/u1/groupingoptions": [{ Id: "lib1", Name: "Filme" }, { Id: "lib2", Name: "Serien" }],
   "/items/f1/ancestors": [libraries[0]],
 };
@@ -68,9 +68,15 @@ const servers = { Servers: [{ Id: "srv", Name: "Skyfin", ManualAddress: `http://
 const head = `<script>localStorage.setItem("jellyfin_credentials",${JSON.stringify(JSON.stringify(servers))});localStorage.setItem("enableAutoLogin","true");</script>
 <link rel="stylesheet" id="skyfin-theme" href="/Skyfin/theme.css"><link rel="stylesheet" id="skyfin-style" href="/Skyfin/skyfin.css"><script defer src="/Skyfin/skyfin.js"></script></head>`;
 
+let denied = false;
+
 http
   .createServer((req, res) => {
     const p = req.url.split("?")[0].toLowerCase().replace(/\/$/, "") || "/";
+    // Ungültige Anmeldung nachstellen: /mock/401 schaltet um, danach lehnt der Server die Plugin-Abfragen ab.
+    if (p === "/mock/401") return send(res, (denied = !denied));
+    if (denied && (p === "/plugins" || p === "/packages")) return send(res, {}, 401);
+    if (p === "/packages") return send(res, [{ guid: "p2", name: "Beispiel", category: "General", versions: [{ version: "2.0.0.0", VersionNumber: "2.0.0.0" }] }]);
     if (answers[p] !== undefined) return send(res, answers[p]);
     if (p === "/") {
       res.writeHead(302, { location: "/web/" });

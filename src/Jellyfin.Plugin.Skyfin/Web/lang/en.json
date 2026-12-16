@@ -463,7 +463,8 @@
     "Kopieren nicht möglich. Bitte den Text von Hand markieren.": "Copying is not possible. Please select the text manually.",
     "Kopieren und GitHub öffnen": "Copy and open GitHub",
     "Bericht hier einfügen (Strg+V)": "Paste the report here (Ctrl+V)",
-    "Kopiere den Bericht und füge ihn bei GitHub ein (dort brauchst du ein Konto). Server-Adresse, Kennungen und Schlüssel sind entfernt. Bitte sieh ihn trotzdem kurz durch, er ist dort öffentlich. Du kannst ihn hier noch ändern.": "Copy the report and paste it on GitHub (you need an account there). Server address, IDs and keys have been removed. Please still check it briefly, as it will be public there. You can edit it here."
+    "Kopiere den Bericht und füge ihn bei GitHub ein (dort brauchst du ein Konto). Server-Adresse, Kennungen und Schlüssel sind entfernt. Bitte sieh ihn trotzdem kurz durch, er ist dort öffentlich. Du kannst ihn hier noch ändern.": "Copy the report and paste it on GitHub (you need an account there). Server address, IDs and keys have been removed. Please still check it briefly, as it will be public there. You can edit it here.",
+    "Deine Anmeldung ist nicht mehr gültig. Bitte melde dich ab und wieder an.": "Your login is no longer valid. Please sign out and sign in again."
   },
   "admin": {
     "Weboberfläche für Jellyfin mit Startseite, Hero-Slider und Theme": "Web interface for Jellyfin with home screen, hero slider and theme",

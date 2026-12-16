@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.0.0.0",
+    [string]$Version = "1.0.1.0",
     [string]$TargetAbi = "12.1.0.0",
     [string]$Changelog = "Skyfin $Version",
     # Adresse, unter der dieses Verzeichnis öffentlich liegt. Wer das Projekt abspaltet, trägt hier seine eigene ein.

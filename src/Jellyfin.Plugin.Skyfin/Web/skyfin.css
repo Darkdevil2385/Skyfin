@@ -8353,3 +8353,16 @@ html.skyfin-themed .metadataEditorPage .metadataFormFields div:has(> .formDialog
 html.skyfin-light .skyfin-report textarea {
   color-scheme: light;
 }
+
+/* Jellyfins Plugin-Seite: wirklicher Grund statt „Keine Ergebnisse gefunden“, wenn der Server die Abfrage abgelehnt hat.
+   Die Liste ist dort immer der letzte Kasten; sobald Karten darin stehen, greift die Regel nicht mehr. */
+html.skyfin-plugins-denied #pluginsPage .content-primary > .MuiStack-root > .MuiBox-root:last-child:not(:has(.MuiGrid-root)) > * {
+  display: none;
+}
+
+html.skyfin-plugins-denied #pluginsPage .content-primary > .MuiStack-root > .MuiBox-root:last-child:not(:has(.MuiGrid-root))::after {
+  content: var(--skyfin-plugins-text);
+  display: block;
+  padding: 2rem 1rem;
+  text-align: center;
+}

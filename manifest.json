@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/assets/plugin.png",
     "versions": [
       {
+        "version": "1.0.1.0",
+        "changelog": "Plugin-Seite: Hinweis, wenn die Anmeldung nicht mehr gültig ist",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/plugin/Skyfin_1.0.1.0.zip",
+        "checksum": "16d9010a899a3b1bb0abbce3201b14a3",
+        "timestamp": "2026-12-16T12:37:24Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "Erste öffentliche Version",
         "targetAbi": "12.1.0.0",

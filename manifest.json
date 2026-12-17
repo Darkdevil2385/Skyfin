@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/assets/plugin.png",
     "versions": [
       {
+        "version": "1.0.2.0",
+        "changelog": "New: watch together with friends (group room, still being tested, off by default). Guests join with a link and PIN, no account needed. Also new: 17 avatars for the group room and as profile pictures, and improved age rating badges. Feedback is welcome on GitHub.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/plugin/Skyfin_1.0.2.0.zip",
+        "checksum": "685466228d947403bc72528094ea6f14",
+        "timestamp": "2026-12-17T18:29:59Z"
+      },
+      {
         "version": "1.0.1.0",
         "changelog": "Plugins page: shows a notice when your login is no longer valid",
         "targetAbi": "12.1.0.0",

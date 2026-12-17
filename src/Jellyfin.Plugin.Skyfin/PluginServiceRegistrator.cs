@@ -12,5 +12,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddTransient<IStartupFilter, IndexInjectionStartupFilter>();
         serviceCollection.AddHostedService<IndexFilePatcher>();
+        serviceCollection.AddSingleton<Rooms.RoomStore>();
+        serviceCollection.AddSingleton<Rooms.IRoomMedia, Rooms.LibraryRoomMedia>();
     }
 }

@@ -41,6 +41,19 @@ While you watch a series, the player controls show which episode comes next. One
 
 ![List of the next episodes in the player](docs/bilder/en/player.png)
 
+### Watch together (new, still being tested)
+Watch a movie or an episode together with friends, each on their own device. Open a room from the movie or episode page and share the link or QR code. Guests need no Jellyfin account, only the link and a six-digit PIN.
+
+- Everyone stays in sync, on a computer or a phone
+- Chat, reactions and avatars
+- The host controls playback and can let guests pause
+- Up to four guests per room; they only see the video of that room
+
+This feature is **off by default**, because the room page can be reached without signing in. You can turn it on in the Skyfin settings under "Watch together". Friends outside your home network need to be able to reach your server, preferably over HTTPS. Your upload speed has to be enough for all guests. [Feedback is very welcome](https://github.com/Darkdevil2385/Skyfin/issues/new).
+
+### Avatars
+17 built-in avatars for the group room and as profile pictures for regular accounts. Choose one in the profile menu or on the profile page.
+
 ### Jellyfin's own pages
 Profile, display, playback, subtitles and the metadata manager take on the look you have chosen. A shared sidebar connects the settings pages.
 
@@ -166,7 +179,7 @@ The test server runs at `http://localhost:8097`. With `node test/dev-proxy.js ht
 
 ## Use of AI
 
-Skyfin was developed with extensive help from AI. The code, the documentation and the English translation were largely written with Claude (Claude Code). The ideas, design decisions and feedback come from the maintainer, who runs Skyfin on their own Jellyfin server. The logo and the background image of the login page were also created with AI.
+Skyfin was developed with extensive help from AI. The code, the documentation and the English translation were largely written with Claude (Claude Code). The ideas, design decisions and feedback come from the maintainer, who runs Skyfin on their own Jellyfin server. The logo, the avatars and the background image of the login page were also created with AI.
 
 The full source code is public. Bug reports and code reviews are welcome.
 
@@ -175,5 +188,7 @@ The full source code is public. Bug reports and code reviews are welcome.
 Skyfin is licensed under the [GNU General Public License, version 3](LICENSE).
 
 The theme for the remaining Jellyfin pages (`skyfin-theme.css`) is a modified version of [ElegantFin](https://github.com/lscambo13/ElegantFin) by lscambo13 and is licensed under the [GPL, version 2](LICENSES/GPL-2.0.txt).
+
+The group room uses [hls.js](https://github.com/video-dev/hls.js), licensed under the [Apache License, version 2.0](LICENSES/hls.js.txt).
 
 Skyfin is an independent project and is not affiliated with Jellyfin.

@@ -11,3 +11,6 @@ test/fonts-mock/
 test/*-mock.json
 test/*-mock.jpg
 test/dev-config.json
+
+# Erzeugt mit test/raum/testvideo.html
+test/raum/video/

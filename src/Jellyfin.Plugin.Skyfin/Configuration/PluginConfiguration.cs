@@ -269,6 +269,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Menüpunkt „Dein Jahr“ (Jahresrückblick).</summary>
     public bool YearReview { get; set; } = true;
 
+    /// <summary>
+    /// Gruppenräume (Prototyp): Angemeldete Nutzer können einen Film mit Gästen ohne Konto schauen.
+    /// Ab Werk aus, weil die Raumseite ohne Anmeldung erreichbar ist.
+    /// </summary>
+    public bool GroupRooms { get; set; }
+
+    /// <summary>Höchste Datenrate je Zuschauer im Gruppenraum in Mbit/s. Darüber wandelt Jellyfin um; unter 4 auf 720p.</summary>
+    public int GroupRoomMegabits { get; set; } = 6;
+
     /// <summary>Kinderansicht: Auto (bei Jugendschutz bis FSK 12 im Konto), On oder Off.</summary>
     public string KidsMode { get; set; } = "Auto";
 

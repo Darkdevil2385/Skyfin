@@ -1,22 +1,25 @@
 param(
-    [string]$Version = "1.0.1.0",
+    [string]$Version = "1.0.2.0",
     [string]$TargetAbi = "12.1.0.0",
     # Auf Englisch: Der Text erscheint im Plugin-Katalog und im Release auf GitHub.
     [string]$Changelog = "Skyfin $Version",
     # Adresse, unter der dieses Verzeichnis öffentlich liegt. Wer das Projekt abspaltet, trägt hier seine eigene ein.
-    [string]$RepoUrl = "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main"
+    [string]$RepoUrl = "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main",
+    # Testpaket: nur die ZIP in dist\Test, ohne Eintrag im Plugin-Katalog.
+    [switch]$Test
 )
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $project = Join-Path $root "src\Jellyfin.Plugin.Skyfin\Jellyfin.Plugin.Skyfin.csproj"
-$out = Join-Path $root "dist\Skyfin_$Version"
+$dist = Join-Path $root ($Test ? "dist\Test" : "dist")
+$out = Join-Path $dist "Skyfin_$Version"
 
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 
 # Im dist-Ordner liegt immer nur die aktuelle Version, ältere wandern nach "Vorgänger".
-$older = Join-Path $root "dist\Vorgänger"
-Get-ChildItem (Join-Path $root "dist") -Filter "Skyfin_*" -ErrorAction SilentlyContinue |
+$older = Join-Path $dist "Vorgänger"
+Get-ChildItem $dist -Filter "Skyfin_*" -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -notin @("Skyfin_$Version", "Skyfin_$Version.zip") } |
     ForEach-Object {
         New-Item -ItemType Directory -Force $older | Out-Null
@@ -30,6 +33,7 @@ Copy-Item (Join-Path $root "dist\publish\Jellyfin.Plugin.Skyfin.dll") $out
 Copy-Item (Join-Path $root "assets\plugin.png") $out
 Copy-Item (Join-Path $root "LICENSE") (Join-Path $out "LICENSE.txt")
 Copy-Item (Join-Path $root "LICENSES\GPL-2.0.txt") (Join-Path $out "LICENSE-Theme.txt")
+Copy-Item (Join-Path $root "LICENSES\hls.js.txt") (Join-Path $out "LICENSE-hls.js.txt")
 
 $meta = [ordered]@{
     category    = "General"
@@ -49,10 +53,15 @@ $meta = [ordered]@{
 }
 $meta | ConvertTo-Json | Set-Content (Join-Path $out "meta.json") -Encoding UTF8
 
-$zip = Join-Path $root "dist\Skyfin_$Version.zip"
+$zip = Join-Path $dist "Skyfin_$Version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $out "*") -DestinationPath $zip
 Remove-Item (Join-Path $root "dist\publish") -Recurse -Force
+
+if ($Test) {
+    Write-Host "Testpaket: $zip"
+    return
+}
 
 # --- Plugin-Verzeichnis -----------------------------------------------------------------------
 # manifest.json und der Ordner "plugin" werden mit eingecheckt. Jellyfin liest das Manifest direkt von GitHub

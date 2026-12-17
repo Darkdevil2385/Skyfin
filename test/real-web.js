@@ -69,6 +69,7 @@ const head = `<script>localStorage.setItem("jellyfin_credentials",${JSON.stringi
 <link rel="stylesheet" id="skyfin-theme" href="/Skyfin/theme.css"><link rel="stylesheet" id="skyfin-style" href="/Skyfin/skyfin.css"><script defer src="/Skyfin/skyfin.js"></script></head>`;
 
 let denied = false;
+let picture = null;
 
 http
   .createServer((req, res) => {
@@ -77,6 +78,21 @@ http
     if (p === "/mock/401") return send(res, (denied = !denied));
     if (denied && (p === "/plugins" || p === "/packages")) return send(res, {}, 401);
     if (p === "/packages") return send(res, [{ guid: "p2", name: "Beispiel", category: "General", versions: [{ version: "2.0.0.0", VersionNumber: "2.0.0.0" }] }]);
+    // Profilbild wie Jellyfin annehmen: Base64 im Text, der Bildtyp steht im Kopf.
+    if (p === "/userimage" && req.method === "POST") {
+      const parts = [];
+      req.on("data", (chunk) => parts.push(chunk));
+      return req.on("end", () => {
+        picture = { type: req.headers["content-type"], data: Buffer.from(Buffer.concat(parts).toString(), "base64") };
+        user.PrimaryImageTag = String(Date.now());
+        res.writeHead(204);
+        res.end();
+      });
+    }
+    if (p === "/users/u1/images/primary" || p === "/userimage") {
+      res.writeHead(picture ? 200 : 404, { "content-type": picture ? picture.type : "text/plain" });
+      return res.end(picture ? picture.data : "");
+    }
     if (answers[p] !== undefined) return send(res, answers[p]);
     if (p === "/") {
       res.writeHead(302, { location: "/web/" });

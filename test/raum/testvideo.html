@@ -1,0 +1,137 @@
+<!doctype html><meta charset="utf-8"><title>Testvideo</title>
+<!-- Erzeugt die Testvideos für den Gruppenraum (10 Minuten, große Zeitanzeige) und legt sie über den Testserver ab:
+     eine WebM-Datei ohne Ton und, wie von Jellyfin umgewandelt, Teilstücke zu 6 Sekunden in H.264 mit AAC-Ton (ein Piepser je Sekunde). -->
+<canvas id="c" width="640" height="360"></canvas><p id="log">…</p>
+<script type="module">
+const SECONDS = 600, FPS = 5, log = document.getElementById("log");
+const canvas = document.getElementById("c"), g = canvas.getContext("2d");
+const join = (parts) => {
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  parts.reduce((at, p) => (all.set(p, at), at + p.length), 0);
+  return all;
+};
+const hex = (h) => Uint8Array.from(h.match(/../g), (b) => parseInt(b, 16));
+const uint = (n, size) => { const out = []; do { out.unshift(n % 256); n = Math.floor(n / 256); } while (n || (size && out.length < size)); return Uint8Array.from(out); };
+// WebM-Element: Kennung, Länge (immer 8 Byte), Inhalt
+const box = (tag, ...content) => { const body = join(content); const size = uint(body.length, 8); size[0] = 1; return join([hex(tag), size, body]); };
+const text = (s) => new TextEncoder().encode(s);
+const float = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, n); return b; };
+
+const clusters = [];
+let failed;
+const encoder = new VideoEncoder({
+  output: (chunk) => {
+    const ms = Math.round(chunk.timestamp / 1000);
+    const data = new Uint8Array(chunk.byteLength);
+    chunk.copyTo(data);
+    if (chunk.type === "key") clusters.push({ ms, blocks: [] });
+    const cluster = clusters.at(-1);
+    cluster.blocks.push(box("a3", hex("81"), uint(ms - cluster.ms, 2), hex(chunk.type === "key" ? "80" : "00"), data));
+  },
+  error: (e) => (failed = e),
+});
+encoder.configure({ codec: "vp8", width: 640, height: 360, bitrate: 150000, framerate: FPS });
+const draw = (s) => {
+  g.fillStyle = `hsl(${(s * 3) % 360} 45% 22%)`;
+  g.fillRect(0, 0, 640, 360);
+  g.fillStyle = "#fff";
+  g.textAlign = "center";
+  g.font = "bold 110px Segoe UI";
+  g.fillText(`${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`, 320, 215);
+  g.fillRect(0, 344, (640 * s) / SECONDS, 16);
+};
+for (let i = 0; i < SECONDS * FPS && !failed; i++) {
+  const s = i / FPS;
+  draw(s);
+  const frame = new VideoFrame(canvas, { timestamp: s * 1e6 });
+  encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
+  frame.close();
+  if (encoder.encodeQueueSize > 20) await new Promise((r) => setTimeout(r, 5));
+}
+await encoder.flush();
+const head = box("1a45dfa3", box("4286", uint(1)), box("42f7", uint(1)), box("42f2", uint(4)), box("42f3", uint(8)), box("4282", text("webm")), box("4287", uint(2)), box("4285", uint(2)));
+const info = box("1549a966", box("2ad7b1", uint(1000000)), box("4489", float(SECONDS * 1000)), box("4d80", text("Skyfin")), box("5741", text("Skyfin")));
+const tracks = box("1654ae6b", box("ae", box("d7", uint(1)), box("73c5", uint(1)), box("83", uint(1)), box("86", text("V_VP8")), box("e0", box("b0", uint(640)), box("ba", uint(360)))));
+const body = clusters.map((c) => box("1f43b675", box("e7", uint(c.ms)), ...c.blocks));
+const cues = (start) => {
+  let at = start;
+  return box("1c53bb6b", ...clusters.map((c, i) => { const cue = box("bb", box("b3", uint(c.ms, 4)), box("b7", box("f7", uint(1)), box("f1", uint(at, 8)))); at += body[i].length; return cue; }));
+};
+const before = info.length + tracks.length;
+const file = join([head, box("18538067", info, tracks, cues(before + cues(0).length), ...body)]);
+const saved = await fetch("/mock/testvideo?name=testvideo.webm", { method: "POST", body: file });
+if (failed || !saved.ok) throw (log.textContent = `Fehler bei WebM: ${failed || saved.status}`);
+
+/* ---- MP4 in Teilstücken ---- */
+const u8 = (...n) => Uint8Array.from(n);
+const u16 = (n) => uint(n, 2);
+const u32 = (n) => uint(n, 4);
+const zero = (n) => new Uint8Array(n);
+const atom = (name, ...content) => { const body = join(content); return join([u32(body.length + 8), text(name), body]); };
+const MATRIX = join([u32(0x10000), zero(12), u32(0x10000), zero(12), u32(0x40000000)]);
+const RATE = 48000;
+const video = { id: 1, scale: 12800, samples: [] };
+const audio = { id: 2, scale: RATE, samples: [] };
+const keep = (track) => (chunk, meta) => {
+  if (meta?.decoderConfig?.description) track.config = new Uint8Array(meta.decoderConfig.description.slice ? meta.decoderConfig.description.slice(0) : meta.decoderConfig.description);
+  const data = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(data);
+  track.samples.push({ at: Math.round((chunk.timestamp * track.scale) / 1e6), key: chunk.type === "key", data });
+};
+const error = (e) => (failed = e);
+const h264 = new VideoEncoder({ output: keep(video), error });
+h264.configure({ codec: "avc1.640029", width: 640, height: 360, bitrate: 200000, framerate: FPS, latencyMode: "realtime", avc: { format: "avc" } });
+const aac = new AudioEncoder({ output: keep(audio), error });
+aac.configure({ codec: "mp4a.40.2", sampleRate: RATE, numberOfChannels: 2, bitrate: 96000 });
+for (let s = 0; s < SECONDS && !failed; s++) {
+  for (let i = 0; i < FPS; i++) {
+    draw(s + i / FPS);
+    const frame = new VideoFrame(canvas, { timestamp: (s + i / FPS) * 1e6 });
+    h264.encode(frame, { keyFrame: s % 6 === 0 && i === 0 });
+    frame.close();
+  }
+  const pcm = new Float32Array(RATE * 2);
+  for (let i = 0; i < RATE * 0.08; i++) pcm[i] = pcm[RATE + i] = 0.2 * Math.sin((2 * Math.PI * 880 * i) / RATE);
+  const sound = new AudioData({ format: "f32-planar", sampleRate: RATE, numberOfFrames: RATE, numberOfChannels: 2, timestamp: s * 1e6, data: pcm });
+  aac.encode(sound);
+  sound.close();
+  while (h264.encodeQueueSize > 20 || aac.encodeQueueSize > 20) await new Promise((r) => setTimeout(r, 5));
+}
+await Promise.all([h264.flush(), aac.flush()]);
+if (failed) throw (log.textContent = `Fehler bei MP4: ${failed}`);
+
+const trak = (track, handler, media, entry) =>
+  atom("trak",
+    atom("tkhd", u32(7), zero(8), u32(track.id), zero(4), zero(4), zero(8), zero(4), u16(handler === "soun" ? 0x100 : 0), zero(2), MATRIX, u32(handler === "vide" ? 640 << 16 : 0), u32(handler === "vide" ? 360 << 16 : 0)),
+    atom("mdia",
+      atom("mdhd", zero(12), u32(track.scale), zero(4), u16(0x55c4), zero(2)),
+      atom("hdlr", zero(8), text(handler), zero(12), text("Skyfin\0")),
+      atom("minf", media, atom("dinf", atom("dref", zero(4), u32(1), atom("url ", u32(1)))),
+        atom("stbl", atom("stsd", zero(4), u32(1), entry), atom("stts", zero(8)), atom("stsc", zero(8)), atom("stsz", zero(12)), atom("stco", zero(8))))));
+const descriptor = (tag, ...content) => { const body = join(content); return join([u8(tag, body.length), body]); };
+const avc1 = atom("avc1", zero(6), u16(1), zero(16), u16(640), u16(360), u32(0x480000), u32(0x480000), zero(4), u16(1), zero(32), u16(24), u16(0xffff), atom("avcC", video.config));
+const mp4a = atom("mp4a", zero(6), u16(1), zero(8), u16(2), u16(16), zero(4), u32(RATE * 65536),
+  atom("esds", zero(4), descriptor(3, u16(2), u8(0), descriptor(4, u8(0x40, 0x15), zero(3), u32(96000), u32(96000), descriptor(5, audio.config)), descriptor(6, u8(2)))));
+const trex = (id) => atom("trex", zero(4), u32(id), u32(1), zero(12));
+const init = join([
+  atom("ftyp", text("iso5"), u32(512), text("iso5iso6mp41")),
+  atom("moov", atom("mvhd", zero(12), u32(1000), zero(4), u32(0x10000), u16(0x100), zero(10), MATRIX, zero(24), u32(3)),
+    trak(video, "vide", atom("vmhd", u32(1), zero(8)), avc1), trak(audio, "soun", atom("smhd", zero(8)), mp4a), atom("mvex", trex(1), trex(2))),
+]);
+const put = (name, body) => fetch(`/mock/testvideo?name=${name}`, { method: "POST", body });
+await put("-1.mp4", init);
+for (let n = 0; n * 6 < SECONDS; n++) {
+  const parts = [video, audio].map((track) => {
+    const all = track.samples;
+    const list = all.filter((s) => s.at >= n * 6 * track.scale && s.at < (n + 1) * 6 * track.scale);
+    const length = (s) => { const i = all.indexOf(s); return i + 1 < all.length ? all[i + 1].at - s.at : s.at - all[i - 1].at; };
+    return { track, list, size: list.reduce((sum, s) => sum + s.data.length, 0), runs: list.map((s) => join([u32(length(s)), u32(s.data.length), u32(track === audio || s.key ? 0x2000000 : 0x1010000)])) };
+  });
+  const moof = (offsets) => atom("moof", atom("mfhd", zero(4), u32(n + 1)), ...parts.map((p, i) =>
+    atom("traf", atom("tfhd", u32(0x20000), u32(p.track.id)), atom("tfdt", u32(0x1000000), uint(p.list[0].at, 8)), atom("trun", u32(0x701), u32(p.list.length), u32(offsets[i]), ...p.runs))));
+  const size = moof([0, 0]).length + 8;
+  await put(`${n}.mp4`, join([moof([size, size + parts[0].size]), atom("mdat", ...parts.flatMap((p) => p.list.map((s) => s.data)))]));
+  log.textContent = `Teilstück ${n}`;
+}
+log.textContent = `Fertig: ${video.samples.length} Bilder, ${audio.samples.length} Tonstücke`;
+</script>

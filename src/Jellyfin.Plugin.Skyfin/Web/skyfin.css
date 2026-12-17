@@ -904,6 +904,14 @@ html.skyfin-home-active .MuiDrawer-docked {
   margin: 0 0.45em;
 }
 
+/* Altersfreigabe in der Infozeile; die Farben je Stufe stehen bei .skyfin-dv-chip */
+.skyfin-fsk[data-fsk] {
+  padding: 0 0.4em;
+  border: 1px solid transparent;
+  border-radius: calc(5 * var(--skyfin-dp));
+  line-height: 1.35;
+}
+
 /* Technik-Abzeichen hinter der Infozeile */
 .skyfin-tech {
   display: inline-flex;
@@ -1669,6 +1677,66 @@ html.skyfin-home-active .MuiDrawer-docked {
 .skyfin-prefs-mini:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+.skyfin-avatar-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+  gap: 1rem 0.6rem;
+  min-height: 12rem;
+  padding: 0.2rem;
+}
+
+.skyfin-avatar-gallery h3 {
+  grid-column: 1 / -1;
+  margin: 0.2rem 0 -0.2rem;
+  color: var(--skyfin-on-surface-variant);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.skyfin-avatar-choice {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 0.2rem 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--skyfin-on-surface-variant);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.skyfin-avatar-choice img {
+  box-sizing: border-box;
+  width: 5.6rem;
+  height: 5.6rem;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  transition: transform 0.12s;
+}
+
+.skyfin-avatar-choice:hover img {
+  transform: scale(1.05);
+}
+
+.skyfin-avatar-choice[aria-pressed="true"] {
+  color: var(--skyfin-on-surface);
+}
+
+.skyfin-avatar-choice[aria-pressed="true"] img {
+  border-color: var(--skyfin-border-solid);
+}
+
+.skyfin-avatars .skyfin-prefs-foot {
+  position: sticky;
+  bottom: -1.2rem;
+  margin: 0 -1.5rem -1.2rem;
+  padding: 0.8rem 1.5rem 1.2rem;
+  background: rgba(var(--skyfin-bg-rgb), 0.98);
 }
 
 .skyfin-prefs-actions,
@@ -3824,23 +3892,23 @@ html.skyfin-native .skyfin-home .skyfin-back {
   color: #f5c518;
 }
 
-.skyfin-dv-chip[data-fsk="0"],
-.skyfin-dv-chip[data-fsk="6"] {
+:is(.skyfin-dv-chip, .skyfin-fsk)[data-fsk="0"],
+:is(.skyfin-dv-chip, .skyfin-fsk)[data-fsk="6"] {
   border-color: rgba(34, 197, 94, 0.6);
   color: #4ade80;
 }
 
-.skyfin-dv-chip[data-fsk="12"] {
+:is(.skyfin-dv-chip, .skyfin-fsk)[data-fsk="12"] {
   border-color: rgba(234, 179, 8, 0.6);
   color: #facc15;
 }
 
-.skyfin-dv-chip[data-fsk="16"] {
+:is(.skyfin-dv-chip, .skyfin-fsk)[data-fsk="16"] {
   border-color: rgba(249, 115, 22, 0.6);
   color: #fb923c;
 }
 
-.skyfin-dv-chip[data-fsk="18"] {
+:is(.skyfin-dv-chip, .skyfin-fsk)[data-fsk="18"] {
   border-color: rgba(239, 68, 68, 0.6);
   color: #f87171;
 }
@@ -6565,19 +6633,19 @@ html.skyfin-themed .upNextContainer .btnStartNow:is(:hover, :focus) {
   --skyfin-nav-color: rgba(var(--skyfin-fg-rgb), 0.5);
 }
 
-.skyfin-home[data-tone="light"] .skyfin-dv-chip:is([data-fsk="0"], [data-fsk="6"]) {
+.skyfin-home[data-tone="light"] :is(.skyfin-dv-chip, .skyfin-fsk):is([data-fsk="0"], [data-fsk="6"]) {
   color: #15803d;
 }
 
-.skyfin-home[data-tone="light"] .skyfin-dv-chip[data-fsk="12"] {
+.skyfin-home[data-tone="light"] :is(.skyfin-dv-chip, .skyfin-fsk)[data-fsk="12"] {
   color: #92600a;
 }
 
-.skyfin-home[data-tone="light"] .skyfin-dv-chip[data-fsk="16"] {
+.skyfin-home[data-tone="light"] :is(.skyfin-dv-chip, .skyfin-fsk)[data-fsk="16"] {
   color: #c2410c;
 }
 
-.skyfin-home[data-tone="light"] .skyfin-dv-chip[data-fsk="18"] {
+.skyfin-home[data-tone="light"] :is(.skyfin-dv-chip, .skyfin-fsk)[data-fsk="18"] {
   color: #b91c1c;
 }
 
@@ -7813,6 +7881,10 @@ html.skyfin-themed .userPasswordPage .username {
 
 html.skyfin-themed .userPasswordPage br {
   display: none;
+}
+
+.userPasswordPage .skyfin-avatar-button {
+  margin-top: 0.6rem !important;
 }
 
 html.skyfin-themed .userPasswordPage .readOnlyContent .raised {

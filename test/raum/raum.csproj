@@ -1,0 +1,17 @@
+<!-- Nur zum Testen: führt den Raum-Code des Plugins ohne Jellyfin aus. -->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Plugin>../../src/Jellyfin.Plugin.Skyfin</Plugin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Plugin)/Rooms/Room.cs;$(Plugin)/Rooms/RoomStream.cs;$(Plugin)/Rooms/RoomController.cs;$(Plugin)/Avatars.cs" />
+    <EmbeddedResource Include="$(Plugin)/Web/hls.js;$(Plugin)/Web/qr.js" LogicalName="Jellyfin.Plugin.Skyfin.Web.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Plugin)/Web/avatars/Mix/*" LogicalName="Jellyfin.Plugin.Skyfin.Web.avatars.Mix.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Plugin)/Web/avatars/Film/*" LogicalName="Jellyfin.Plugin.Skyfin.Web.avatars.Film.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Plugin)/Web/avatars/Games/*" LogicalName="Jellyfin.Plugin.Skyfin.Web.avatars.Games.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Plugin)/Web/room.*" LogicalName="Jellyfin.Plugin.Skyfin.Web.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

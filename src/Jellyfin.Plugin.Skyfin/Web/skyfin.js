@@ -9,7 +9,7 @@
   "use strict";
 
   if (window.__skyfin) return;
-  window.__skyfin = { version: "1.0.1.0" };
+  window.__skyfin = { version: "1.0.2.0" };
 
   const SCRIPT_BASE = (() => {
     const src = (document.currentScript && document.currentScript.src) || "";
@@ -153,6 +153,7 @@
     keyboardShortcuts: true,
     errorReports: "All",
     yearReview: true,
+    groupRooms: false,
     kidsMode: "Auto",
     kidsMaxAge: 6,
     tmdbTrailers: false,
@@ -2918,6 +2919,16 @@
         actions.append(trailer);
       }
       actions.append(fav);
+      if (GroupRoom.available(item)) {
+        const label = T("Gemeinsam schauen");
+        const group = el("button", "skyfin-btn skyfin-btn-icon", { type: "button", title: label, "aria-label": label });
+        group.appendChild(icon("groups"));
+        group.addEventListener("click", (e) => {
+          e.preventDefault();
+          GroupRoom.open(item, session());
+        });
+        actions.append(group);
+      }
 
       const content = root.querySelector(".skyfin-header-content");
       content.classList.remove("is-in");
@@ -2958,7 +2969,14 @@
 
     const parts = [];
     if (basic.length) parts.push(el("span", "skyfin-quick-part", { text: basic.join(" · ") }));
-    if (item.OfficialRating && CONFIG.showOfficialRating) parts.push(el("span", "skyfin-quick-part", { text: item.OfficialRating }));
+    if (item.OfficialRating && CONFIG.showOfficialRating) {
+      const fsk = (String(item.OfficialRating).match(/(\d+)/) || [])[1];
+      const badge = el("span", "skyfin-fsk", { text: item.OfficialRating });
+      if (fsk) badge.dataset.fsk = fsk;
+      const part = el("span", "skyfin-quick-part");
+      part.append(badge);
+      parts.push(part);
+    }
     if (typeof item.CommunityRating === "number" && CONFIG.showCommunityRating) {
       const node = el("span", "skyfin-quick-part skyfin-quick-star");
       node.append(document.createTextNode(item.CommunityRating.toLocaleString(Lang.locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })), icon("star"));
@@ -3539,6 +3557,12 @@
         PrefsDialog.open();
       });
       menu.appendChild(personalize);
+      const picture = this.item({ href: "#", iconName: "face", label: T("Avatar auswählen") });
+      picture.addEventListener("click", (e) => {
+        e.preventDefault();
+        AvatarDialog.open(s.userId);
+      });
+      menu.appendChild(picture);
       const logout = this.item({ href: "#", iconName: "logout", label: T("Abmelden") });
       logout.addEventListener("click", (e) => {
         e.preventDefault();
@@ -6544,6 +6568,20 @@
     },
   };
 
+  /** Gruppenraum: öffnet für einen Film oder eine Folge einen Raum, in den auch Gäste ohne Konto eingeladen werden können. */
+  const GroupRoom = {
+    available: (item) => CONFIG.groupRooms === true && (item.Type === "Movie" || item.Type === "Episode"),
+
+    async open(item, s) {
+      try {
+        const room = await request("POST", "Skyfin/rooms", { itemId: item.Id });
+        location.href = `${s.server}/Skyfin/rooms/${room.id}#host=${room.hostKey}`;
+      } catch (error) {
+        Toast.show(T("Der Raum konnte nicht geöffnet werden"), "error");
+      }
+    },
+  };
+
   const createItemButtons = (item, s, opts = {}) => {
     const bar = el("div", "skyfin-xbtns");
     const data = item.UserData || {};
@@ -6571,6 +6609,7 @@
     } else if (Trailers.available(item)) {
       bar.appendChild(xButton("theaters", TEXT.trailer, () => Trailers.open(item)));
     }
+    if (GroupRoom.available(item)) bar.appendChild(xButton("groups", T("Gemeinsam schauen"), () => GroupRoom.open(item, s)));
     bar.appendChild(xButton("more_horiz", TEXT.more, (b) => NativeMenu.open(item, s, b)));
     const playOptions = opts.play ? createPlayOptions(item) : null;
     if (playOptions) bar.appendChild(playOptions);
@@ -6922,6 +6961,7 @@
         b.title = on ? TEXT.markUnplayed : TEXT.markPlayed;
       }, { square: true, active: data.Played });
       bar.appendChild(played);
+      if (GroupRoom.available(item)) bar.appendChild(this.button("groups", T("Gemeinsam schauen"), () => GroupRoom.open(item, s), { square: true }));
       bar.appendChild(this.button("more_horiz", TEXT.more, (b) => NativeMenu.open(item, s, b), { square: true }));
       return bar;
     },
@@ -8660,6 +8700,7 @@
       const page = [...document.querySelectorAll(".userPreferencesPage:not(.hide)")].find((node) => node.offsetParent !== null || node.getClientRects().length);
       if (!page) return;
       if (menu) this.describe(page);
+      if (route === "userprofile") this.offerAvatars(page);
       let bar = [...page.children].find((node) => node.classList.contains("skyfin-sub"));
       if (bar && bar.dataset.route === route && bar.dataset.lang === Lang.current) return;
       if (bar) bar.remove();
@@ -8695,6 +8736,16 @@
       own.addEventListener("click", () => PrefsDialog.open());
       bar.appendChild(own);
       return bar;
+    },
+
+    /** Auf der Profilseite neben „Bild hinzufügen“: die mitgelieferten Avatare. */
+    offerAvatars(page) {
+      const anchor = page.querySelector("#btnDeleteImage");
+      if (!anchor || page.querySelector(".skyfin-avatar-button")) return;
+      const button = el("button", "raised emby-button skyfin-avatar-button", { type: "button" });
+      button.appendChild(el("span", "", { text: T("Avatar auswählen") }));
+      button.addEventListener("click", () => AvatarDialog.open(new URLSearchParams(location.hash.split("?")[1] || "").get("userId") || session().userId));
+      anchor.after(button);
     },
 
     describe(page) {
@@ -9331,6 +9382,114 @@
   };
 
   /** Dialog "Skyfin anpassen" im Profil-Menü. */
+  /** Mitgelieferte Avatare als Profilbild. Gespeichert wird über Jellyfin selbst, das Bild gilt also in jeder App. */
+  const AvatarDialog = {
+    node: null,
+
+    close() {
+      if (!this.node) return;
+      this.node.remove();
+      this.node = null;
+      document.removeEventListener("keydown", this.onKey, true);
+    },
+
+    async open(userId) {
+      const s = session();
+      if (!s || this.node) return;
+      const url = (id) => `${s.server}/Skyfin/avatars/${id}.webp`;
+      const backdrop = el("div", "skyfin-prefs-backdrop skyfin-avatars");
+      const box = el("div", "skyfin-prefs", { role: "dialog", "aria-modal": "true", "aria-label": T("Avatar auswählen") });
+      const head = el("div", "skyfin-prefs-head");
+      head.append(el("h2", "", { text: T("Avatar auswählen") }), el("p", "", { text: T("Ersetzt dein jetziges Profilbild, auf allen Geräten.") }));
+      const gallery = el("div", "skyfin-avatar-gallery");
+      const status = el("span", "skyfin-prefs-status", { role: "status" });
+      const cancel = el("button", "skyfin-prefs-ghost", { type: "button", text: T("Abbrechen") });
+      const save = el("button", "skyfin-prefs-primary", { type: "button", text: T("Übernehmen") });
+      save.disabled = true;
+      let chosen = "";
+      const foot = el("div", "skyfin-prefs-foot");
+      foot.append(status, cancel, save);
+      box.append(head, gallery, foot);
+      backdrop.appendChild(box);
+      cancel.addEventListener("click", () => this.close());
+      backdrop.addEventListener("mousedown", (e) => e.target === backdrop && this.close());
+      this.onKey = (e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        this.close();
+      };
+      document.addEventListener("keydown", this.onKey, true);
+      this.node = backdrop;
+      (Home.root || document.body).appendChild(backdrop);
+      cancel.focus({ preventScroll: true });
+
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        status.textContent = T("Wird gespeichert …");
+        try {
+          await this.save(s, userId, url(chosen));
+        } catch (error) {
+          status.textContent = error.status === 403 ? T("Dein Konto darf das Profilbild nicht ändern.") : T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
+          save.disabled = false;
+          return;
+        }
+        // Im Gruppenraum ist er dann schon ausgewählt.
+        if (userId === s.userId) localStorage.setItem("skyfin-avatar", chosen);
+        // Jellyfin zeigt das Profilbild an mehreren Stellen und merkt sich das alte, auch über das Neuladen hinweg.
+        await this.forget();
+        location.reload();
+      });
+
+      const all = await request("GET", "Skyfin/avatars").catch(() => []);
+      let group = "";
+      all.forEach((id) => {
+        const [of, file] = id.split("/");
+        if (of !== group) gallery.appendChild(el("h3", "", { text: T((group = of)) }));
+        const button = el("button", "skyfin-avatar-choice", { type: "button", "aria-pressed": "false" });
+        button.append(el("img", "", { src: url(id), alt: "", loading: "lazy" }), el("span", "", { text: T(file.replace(/_/g, " ")) }));
+        button.addEventListener("click", () => {
+          chosen = id;
+          save.disabled = false;
+          gallery.querySelectorAll("button").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+        });
+        gallery.appendChild(button);
+      });
+    },
+
+    /** Den Zwischenspeicher der Jellyfin-Oberfläche leeren; sie füllt ihn beim nächsten Laden neu. */
+    forget: () =>
+      new Promise((resolve) => {
+        const opening = indexedDB.open("keyval-store");
+        opening.onupgradeneeded = () => opening.transaction.abort(); // gab es nicht, also auch nicht anlegen
+        opening.onerror = resolve;
+        opening.onsuccess = () => {
+          const db = opening.result;
+          if (!db.objectStoreNames.contains("keyval")) return resolve();
+          const change = db.transaction("keyval", "readwrite");
+          change.oncomplete = change.onabort = change.onerror = resolve;
+          change.objectStore("keyval").delete("jellyfin-query-cache");
+        };
+        setTimeout(resolve, 1500);
+      }),
+
+    /** Jellyfin erwartet das Bild als Base64-Text mit dem Bildtyp im Kopf. */
+    async save(s, userId, source) {
+      const picture = await fetch(source).then((response) => response.blob());
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(picture);
+      });
+      const response = await fetch(`${s.server}/UserImage${buildQuery({ userId })}`, {
+        method: "POST",
+        headers: { Authorization: authHeader(s), "Content-Type": "image/webp" },
+        body: data,
+      });
+      if (!response.ok) throw Object.assign(new Error(`UserImage: ${response.status}`), { status: response.status });
+    },
+  };
+
   const PrefsDialog = {
     node: null,
     THEMES: L([

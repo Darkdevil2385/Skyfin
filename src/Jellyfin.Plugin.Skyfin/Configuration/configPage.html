@@ -824,6 +824,12 @@
                                     </div>
                                     <label class="sfc-toggle" data-keywords="zufall würfeln was schau ich heute vorschlag filter"><input type="checkbox" id="RandomPicker" /><span>„Was schau ich heute?“ im Menü<small>Würfelt einen Film oder eine Serie aus der Bibliothek, auf Wunsch gefiltert nach Genre, Länge, Altersfreigabe, Bewertung und nur Ungesehenem.</small></span></label>
                                     <label class="sfc-toggle" data-keywords="jahr rückblick statistik stunden genres"><input type="checkbox" id="YearReview" /><span>„Dein Jahr“ im Menü<small>Jahresrückblick mit gesehenen Filmen, Folgen und Stunden, Lieblingsgenres, meistgeschauten Serien und Verlauf über das Jahr.</small></span></label>
+                                    <label class="sfc-toggle" data-keywords="gruppe raum gemeinsam gäste einladen pin link watch party"><input type="checkbox" id="GroupRooms" /><span>Gemeinsam schauen (Prototyp)<small>Knopf auf Film- und Folgenseiten: öffnet einen Raum, in den per Link und PIN auch Gäste ohne Konto eingeladen werden können. Gäste sehen nur das Video des Raums. Die Raumseite ist ohne Anmeldung erreichbar.</small></span></label>
+                                    <div class="sfc-field" data-keywords="gruppe raum gemeinsam gäste datenrate qualität bitrate leitung upload">
+                                        <label for="GroupRoomMegabits">Gruppenraum: Datenrate je Zuschauer (Mbit/s)</label>
+                                        <input type="number" id="GroupRoomMegabits" min="1" max="40" />
+                                        <div class="sfc-hint">Was mehr Daten braucht oder nicht in jedem Browser läuft, wandelt Jellyfin um. Deine Leitung muss diesen Wert je Gast schaffen: 4 Gäste bei 6 Mbit/s sind 24 Mbit/s. Unter 4 Mbit/s wird auf 720p verkleinert. Standard 6.</div>
+                                    </div>
                                 </div>
                             </section>
                             <section class="sfc-section">
@@ -1088,8 +1094,8 @@
                 var checkboxes = ['HomeEnabled', 'PagesEnabled', 'HideNativeHomeSections', 'SliderIncludeMovies',
                     'SliderIncludeSeries', 'SliderOnlyUnplayed', 'RewatchNextUp', 'HomeClickToPlay', 'ShowClock', 'ShowDate', 'ShowLogos',
                     'ShowOfficialRating', 'ShowCommunityRating', 'ShowCriticRating', 'ShowTechBadges', 'DetailEnhancements',
-                    'PatchIndexFileFallback', 'AutoRestartOnToggle', 'TrailersEnabled', 'MovieCollections', 'GroupRemakes', 'CollectionNextUp', 'ReduceMotion', 'BackdropZoom', 'HeroTrailer', 'RandomPicker', 'CinemaStreaming', 'NewEpisodeBadge', 'CardPreview', 'KeyboardShortcuts', 'YearReview', 'PlayerNextEpisodes'];
-                var numbers = ['LoginDimPercent', 'RowItemLimit', 'SliderIntervalSeconds', 'SliderItemCount', 'HoverResumeSeconds', 'MaxDaysNextUp', 'UiScalePercent', 'LogoScalePercent', 'CardRadius', 'CardSizePercent', 'CardGapPercent', 'BackdropDimPercent', 'BackdropBlur', 'HeroTrailerDelaySeconds', 'ResumeMinMinutes', 'ResumeMinPercent', 'ResumeMaxPercent', 'ResumeMaxDays', 'NewBadgeDays', 'KidsMaxAge'];
+                    'PatchIndexFileFallback', 'AutoRestartOnToggle', 'TrailersEnabled', 'MovieCollections', 'GroupRemakes', 'CollectionNextUp', 'ReduceMotion', 'BackdropZoom', 'HeroTrailer', 'RandomPicker', 'CinemaStreaming', 'NewEpisodeBadge', 'CardPreview', 'KeyboardShortcuts', 'YearReview', 'GroupRooms', 'PlayerNextEpisodes'];
+                var numbers = ['LoginDimPercent', 'RowItemLimit', 'SliderIntervalSeconds', 'SliderItemCount', 'HoverResumeSeconds', 'MaxDaysNextUp', 'UiScalePercent', 'LogoScalePercent', 'CardRadius', 'CardSizePercent', 'CardGapPercent', 'BackdropDimPercent', 'BackdropBlur', 'HeroTrailerDelaySeconds', 'ResumeMinMinutes', 'ResumeMinPercent', 'ResumeMaxPercent', 'ResumeMaxDays', 'NewBadgeDays', 'KidsMaxAge', 'GroupRoomMegabits'];
                 var texts = ['LoginBackground', 'LoginColor', 'UiLanguage', 'TitleTranslation', 'DateTimeFormat', 'ErrorReports', 'HeaderMode', 'ThemeColors', 'BackdropStyle', 'ThemeMode', 'ThemeUrl', 'CustomCss', 'HomeRowsMode', 'TmdbApiKey', 'HeroSize', 'FontFamily', 'FontHeading', 'FontMenu', 'CardTitles', 'HomeLayout', 'NavStyle', 'BrandName', 'CinemaRow', 'CinemaRegion', 'HeroTrailerMode', 'ImageQuality', 'ResumeTypes', 'MyListRow', 'KidsMode', 'UpcomingEpisodesRow', 'OmdbApiKey', 'RatingsSource', 'NightMode', 'NightTheme', 'NightFrom', 'NightTo'];
                 var colors = { CustomAccentColor: '#741bf8', CustomBackgroundColor: '#15121c', CustomTextColor: '#e8dff0' };
                 var rowTypes = [

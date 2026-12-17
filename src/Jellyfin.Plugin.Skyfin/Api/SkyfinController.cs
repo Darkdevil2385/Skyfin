@@ -153,6 +153,20 @@ public class SkyfinController : ControllerBase
             .ToArray();
     }
 
+    /// <summary>Mitgelieferte Avatare, auch für Gäste im Gruppenraum, die kein Konto haben.</summary>
+    [HttpGet("avatars")]
+    [AllowAnonymous]
+    public ActionResult GetAvatars()
+    {
+        Response.Headers.CacheControl = "no-cache";
+        return Content(JsonSerializer.Serialize(Avatars.All), "application/json; charset=utf-8");
+    }
+
+    [HttpGet("avatars/{group}/{name}.webp")]
+    [AllowAnonymous]
+    public ActionResult GetAvatar(string group, string name) =>
+        Avatars.Check($"{group}/{name}") is null ? NotFound() : Resource($"avatars.{group}.{name}.webp", "image/webp", ImageCacheControl);
+
     [HttpGet("logo.png")]
     [AllowAnonymous]
     public ActionResult GetLogo() => Resource("logo.png", "image/png", ImageCacheControl);
@@ -1179,6 +1193,7 @@ public class SkyfinController : ControllerBase
             ["playerNextEpisodes"] = config.PlayerNextEpisodes,
             ["navStyle"] = config.NavStyle is "Top" or "Bottom" ? config.NavStyle : "Side",
             ["yearReview"] = config.YearReview,
+            ["groupRooms"] = config.GroupRooms,
             ["kidsMode"] = config.KidsMode is "On" or "Off" ? config.KidsMode : "Auto",
             ["kidsMaxAge"] = config.KidsMaxAge is 0 or 6 or 12 ? config.KidsMaxAge : 6,
             ["tmdbTrailers"] = !string.IsNullOrWhiteSpace(config.TmdbApiKey),

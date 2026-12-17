@@ -329,9 +329,40 @@ http
   .createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     const p = url.pathname;
+    if (p.startsWith("/Videos/") || p.startsWith("/mock/transcode")) return require("./raum/jellyfin")(req, res, url);
+    // Gruppenraum: läuft als echter Plugin-Code in test/raum (Port 8101, „dotnet run --project test/raum“).
+    if (p.startsWith("/Skyfin/rooms")) {
+      const target = p === "/Skyfin/rooms" ? `${p}?itemId=${"0".repeat(31)}${url.searchParams.get("itemId") === "m11" ? 1 : 2}` : req.url;
+      const forward = http.request({ host: "127.0.0.1", port: 8101, path: target, method: req.method, headers: req.headers }, (answer) => {
+        res.writeHead(answer.statusCode, answer.headers);
+        answer.pipe(res);
+        answer.on("error", () => res.destroy());
+      });
+      forward.on("error", () => (res.headersSent ? res.destroy() : json(res, {}, 502)));
+      res.on("close", () => forward.destroy());
+      return req.pipe(forward);
+    }
+    // Ablage für das Testvideo aus test/raum/testvideo.html.
+    if (p === "/mock/testvideo") {
+      if (req.method === "POST") {
+        const name = url.searchParams.get("name");
+        if (!/^(testvideo\.webm|-?\d+\.mp4)$/.test(name)) return json(res, {}, 400);
+        const folder = path.join(__dirname, "raum", "video");
+        fs.mkdirSync(folder, { recursive: true });
+        return req.pipe(fs.createWriteStream(path.join(folder, name))).on("finish", () => json(res, {}));
+      }
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(fs.readFileSync(path.join(__dirname, "raum", "testvideo.html")));
+    }
     if (p === "/" || p === "/web/" || p === "/web/index.html") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       return res.end(indexHtml);
+    }
+    if (p === "/Skyfin/avatars") return json(res, ["Mix", "Film", "Games"].flatMap((group) => fs.readdirSync(path.join(WEB, "avatars", group)).map((name) => `${group}/${name.slice(0, -5)}`)));
+    const avatar = /^\/Skyfin\/avatars\/(\w+)\/([^/\\]+\.webp)$/.exec(decodeURIComponent(p));
+    if (avatar) {
+      res.writeHead(200, { "Content-Type": "image/webp" });
+      return res.end(fs.readFileSync(path.join(WEB, "avatars", avatar[1], avatar[2])));
     }
     if (p === "/Skyfin/logo.png" || p === "/Skyfin/login.jpg") {
       res.writeHead(200, { "Content-Type": p.endsWith("png") ? "image/png" : "image/jpeg" });
@@ -377,7 +408,7 @@ http
       try {
         overlay = JSON.parse(fs.readFileSync(path.join(__dirname, "dev-config.json"), "utf8"));
       } catch {}
-      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], ...overlay, ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
+      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", groupRooms: true, languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], ...overlay, ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
     }
     const img = p.match(/^\/(?:Items|Users)\/([^/]+)\/Images\/(\w+)/);
     if (img) {

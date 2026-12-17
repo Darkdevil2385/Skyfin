@@ -41,6 +41,19 @@ Beim Schauen einer Serie steht in der Bedienleiste, welche Folge als Nächstes k
 
 ![Liste der nächsten Folgen im Player](docs/bilder/player.png)
 
+### Gemeinsam schauen (neu, noch in Erprobung)
+Einen Film oder eine Folge zusammen mit Freunden schauen, jeder an seinem eigenen Gerät. Den Raum auf der Film- oder Folgenseite öffnen und Link oder QR-Code weitergeben. Gäste brauchen kein Jellyfin-Konto, nur den Link und eine sechsstellige PIN.
+
+- Alle bleiben im Gleichtakt, am Computer und am Handy
+- Chat, Reaktionen und Avatare
+- Der Gastgeber steuert die Wiedergabe und kann Gästen das Anhalten erlauben
+- Bis zu vier Gäste je Raum; sie sehen nur das Video dieses Raums
+
+Die Funktion ist **ab Werk aus**, weil die Raumseite ohne Anmeldung erreichbar ist. Einschalten lässt sie sich in den Skyfin-Einstellungen unter „Gemeinsam schauen“. Für Freunde außerhalb des eigenen Netzes muss der Server von außen erreichbar sein, am besten über HTTPS. Der Upload muss für alle Gäste reichen. [Rückmeldungen sind sehr willkommen](https://github.com/Darkdevil2385/Skyfin/issues/new).
+
+### Avatare
+17 mitgelieferte Avatare für den Gruppenraum und als Profilbild für normale Konten. Auswählen lassen sie sich im Profil-Menü oder auf der Profilseite.
+
 ### Jellyfins eigene Seiten
 Profil, Anzeige, Wiedergabe, Untertitel und der Metadaten-Manager übernehmen das gewählte Aussehen. Eine gemeinsame Leiste verbindet die Einstellungsseiten.
 
@@ -168,7 +181,7 @@ Der Testserver läuft unter `http://localhost:8097`. Mit `node test/dev-proxy.js
 
 ## Einsatz von KI
 
-Skyfin ist mit umfangreicher Hilfe von KI entstanden. Code, Dokumentation und die englische Übersetzung wurden größtenteils mit Claude (Claude Code) geschrieben. Ideen, Gestaltung und Rückmeldungen kommen vom Betreiber des Projekts, der Skyfin auf dem eigenen Jellyfin-Server nutzt. Auch das Logo und das Hintergrundbild der Anmeldeseite wurden mit KI erstellt.
+Skyfin ist mit umfangreicher Hilfe von KI entstanden. Code, Dokumentation und die englische Übersetzung wurden größtenteils mit Claude (Claude Code) geschrieben. Ideen, Gestaltung und Rückmeldungen kommen vom Betreiber des Projekts, der Skyfin auf dem eigenen Jellyfin-Server nutzt. Auch das Logo, die Avatare und das Hintergrundbild der Anmeldeseite wurden mit KI erstellt.
 
 Der gesamte Quellcode ist öffentlich. Fehlermeldungen und Code-Reviews sind willkommen.
 
@@ -177,5 +190,7 @@ Der gesamte Quellcode ist öffentlich. Fehlermeldungen und Code-Reviews sind wil
 Skyfin steht unter der [GNU General Public License, Version 3](LICENSE).
 
 Das Theme für die übrigen Jellyfin-Seiten (`skyfin-theme.css`) ist eine veränderte Fassung von [ElegantFin](https://github.com/lscambo13/ElegantFin) von lscambo13 und steht unter der [GPL, Version 2](LICENSES/GPL-2.0.txt).
+
+Der Gruppenraum nutzt [hls.js](https://github.com/video-dev/hls.js), lizenziert unter der [Apache-Lizenz, Version 2.0](LICENSES/hls.js.txt).
 
 Skyfin ist ein unabhängiges Projekt und gehört nicht zu Jellyfin.

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Skyfin</title>
+<link rel="icon" href="../logo.png">
+<link rel="stylesheet" href="assets/room.css">
+<script src="assets/room.js" defer></script>
+</head>
+<body>
+<svg id="icons" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-6.5L4.5 12l6.5 6.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path class="full" d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path class="full" d="M6 4.5h4v15H6zm8 0h4v15h-4z"/></symbol>
+  <symbol id="i-rewind" viewBox="0 0 24 24"><path d="M12 4.5a8.2 8.2 0 1 1-7.7 5.3M12.5 1.5 9.3 4.5l3.2 3"/><text x="12" y="15.8">10</text></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path d="M12 4.5a8.2 8.2 0 1 0 7.7 5.3M11.5 1.5l3.2 3-3.2 3"/><text x="12" y="15.8">10</text></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path class="full" d="M5 5v14l10.5-7zm12 0h2.5v14H17z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path class="full" d="M3 9v6h4l5 4.5v-15L7 9z"/><path d="M15 9a4 4 0 0 1 0 6m2.5-8.8a8 8 0 0 1 0 11.6"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path class="full" d="M3 9v6h4l5 4.5v-15L7 9z"/><path d="m15.5 9.5 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4.5h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-6l-3.5 3.5V17H4a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1zM7 9h10M7 12.5h7"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.2 5.2L10.3 2.2L13.7 2.2L13.8 5.2L15.5 5.9L17.7 3.8L20.2 6.3L18.1 8.5L18.8 10.2L21.8 10.3L21.8 13.7L18.8 13.8L18.1 15.5L20.2 17.7L17.7 20.2L15.5 18.1L13.8 18.8L13.7 21.8L10.3 21.8L10.2 18.8L8.5 18.1L6.3 20.2L3.8 17.7L5.9 15.5L5.2 13.8L2.2 13.7L2.2 10.3L5.2 10.2L5.9 8.5L3.8 6.3L6.3 3.8L8.5 5.9z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4m2 2.8c2.4.8 4 2.8 4 5.5"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path class="full" d="M3 11.2 21 3l-5.5 18-4.2-7.2z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path class="full" d="M3 19h18l1.5-12-6 4.5L12 4l-4.5 7.5-6-4.5z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<main id="door" hidden>
+  <form id="join" class="card">
+    <img src="../logo.png" alt="" width="56" height="56">
+    <h1 data-t>Gemeinsam schauen</h1>
+    <p data-t>Du bist in einen Raum eingeladen. Gib deinen Namen und die PIN ein.</p>
+    <button id="choose" type="button" class="choose"><span class="face"></span><span data-t>Avatar auswählen</span></button>
+    <label><span data-t>Dein Name</span><input id="name" maxlength="30" autocomplete="nickname" required></label>
+    <label><span data-t>PIN</span><input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+    <p id="error" role="alert"></p>
+    <button class="primary" data-t>Beitreten</button>
+  </form>
+</main>
+<main id="notice" hidden><div class="card"><img src="../logo.png" alt="" width="72" height="72"><h1 id="notice-text"></h1><button id="again" class="primary" hidden data-t>Wieder beitreten</button></div></main>
+<main id="room" hidden>
+  <header>
+    <button id="leave" class="icon" data-l="Raum verlassen"><svg><use href="#i-back"/></svg></button>
+    <strong data-t>Gemeinsam schauen</strong>
+    <span id="occasion"></span>
+    <time id="date"></time>
+    <time id="clock"></time>
+    <img src="../logo.png" alt="" width="40" height="40">
+  </header>
+  <section id="stage">
+    <video id="video" playsinline preload="auto"></video>
+    <p id="status" role="status"></p>
+    <div id="reactions" aria-hidden="true"></div>
+    <p id="bubble" hidden></p>
+    <div id="actions">
+      <button id="start" class="primary" hidden data-t>Mitschauen</button>
+      <button id="stay" hidden data-t>Nicht weiterschauen</button>
+    </div>
+    <div id="controls">
+      <h1 id="title"></h1>
+      <p id="subtitle"></p>
+      <input id="seek" type="range" min="0" max="1" step="0.1" value="0" disabled data-l="Stelle im Film">
+      <div id="bar">
+        <button id="rewind" class="icon" hidden data-l="10 Sekunden zurück"><svg><use href="#i-rewind"/></svg></button>
+        <button id="play" class="icon" hidden><svg><use href="#i-play"/></svg></button>
+        <button id="wish" class="icon" hidden><svg><use href="#i-play"/></svg></button>
+        <button id="forward" class="icon" hidden data-l="10 Sekunden vor"><svg><use href="#i-forward"/></svg></button>
+        <button id="next" class="icon" hidden><svg><use href="#i-next"/></svg></button>
+        <button id="mute" class="icon" data-l="Ton aus"><svg><use href="#i-sound"/></svg></button>
+        <input id="volume" type="range" min="0" max="1" step="0.05" value="1" data-l="Lautstärke">
+        <span id="time"></span>
+        <button id="toggle-chat" class="icon" data-l="Chat ein- und ausblenden"><svg><use href="#i-chat"/></svg><span id="unread" hidden></span></button>
+        <button id="open-settings" class="icon" data-l="Einstellungen"><svg><use href="#i-gear"/></svg></button>
+        <button id="fullscreen" class="icon" data-l="Vollbild"><svg><use href="#i-full"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div id="head">
+      <h2 data-t>Filmchat</h2>
+      <button id="open-people" class="icon" data-l="Im Raum"><svg><use href="#i-people"/></svg><span id="people-count"></span></button>
+      <button id="hide-chat" class="icon" data-l="Chat ausblenden"><svg><use href="#i-hide"/></svg></button>
+    </div>
+    <div id="crew">
+      <ul id="faces"></ul>
+      <button id="open-invite" class="icon" hidden data-l="Einladen"><svg><use href="#i-plus"/></svg></button>
+    </div>
+    <p id="trouble" hidden></p>
+    <ol id="chat" aria-live="polite"></ol>
+    <p id="chat-error" role="alert"></p>
+    <div id="emojis"><button>❤️</button><button>😂</button><button>😮</button><button>🔥</button><button>🍿</button></div>
+    <form id="say"><input id="message" maxlength="300" autocomplete="off" enterkeyhint="send" required data-l="Nachricht schreiben …"><button class="icon" data-l="Senden"><svg><use href="#i-send"/></svg></button></form>
+  </aside>
+</main>
+<dialog id="people"><button class="icon close" data-l="Schließen"><svg><use href="#i-close"/></svg></button>
+  <h2 data-t>Im Raum</h2>
+  <ul id="members"></ul>
+</dialog>
+<dialog id="invite"><button class="icon close" data-l="Schließen"><svg><use href="#i-close"/></svg></button>
+  <h2 data-t>Einladen</h2>
+  <div id="qr-code"></div>
+  <p class="hint" data-t>Mit dem Handy scannen und danach die PIN eingeben.</p>
+  <label><span data-t>PIN</span><input id="show-pin" readonly></label>
+  <label><span data-t>Link</span><input id="link" readonly></label>
+  <button id="copy" class="primary" data-t>Einladung kopieren</button>
+</dialog>
+<dialog id="avatars"><button class="icon close" data-l="Schließen"><svg><use href="#i-close"/></svg></button>
+  <h2 data-t>Avatar auswählen</h2>
+  <div id="gallery"></div>
+  <button id="no-avatar" data-t>Ohne Avatar</button>
+</dialog>
+<dialog id="settings"><button class="icon close" data-l="Schließen"><svg><use href="#i-close"/></svg></button>
+  <h2 data-t>Einstellungen</h2>
+  <button id="change" type="button" class="choose"><span class="face"></span><span data-t>Avatar ändern</span></button>
+  <label id="guest-pause-field" class="switch" hidden><span data-t>Gäste dürfen anhalten und weiterschauen</span><input id="guest-pause" type="checkbox" role="switch"></label>
+  <details id="details"><summary data-t>Technische Daten</summary><p id="details-text"></p></details>
+  <button id="end" class="danger" hidden data-t>Raum beenden</button>
+</dialog>
+</body>
+</html>

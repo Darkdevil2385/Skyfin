@@ -14,6 +14,8 @@ Skyfin is available in **English and German**. [Help translate it into your lang
 
 ## What Skyfin can do
 
+**📖 [Skyfin guide](docs/wiki/README.md): all features explained with pictures**
+
 ### Home screen
 - Large header with changing titles. Hovering over a card shows that title in the header.
 - Four layouts: Classic, Banner, Compact and Cinema
@@ -175,7 +177,7 @@ The package ends up in `dist`. To develop without your own server, there is a te
 node test/mock-server.js
 ```
 
-The test server runs at `http://localhost:8097`. With `node test/dev-proxy.js http://<server>:8096` you can try Skyfin on a real server without installing anything there. The images on this page are created by `python tools/bilder.py` (German) and `python tools/bilder.py en` (English). Comments in the source code are in German.
+The test server runs at `http://localhost:8097`. With `node test/dev-proxy.js http://<server>:8096` you can try Skyfin on a real server without installing anything there. The images on this page are created by `python tools/bilder.py` (German) and `python tools/bilder.py en` (English), those of the guide by `node tools/wiki-bilder.js`. Comments in the source code are in German.
 
 ## Use of AI
 

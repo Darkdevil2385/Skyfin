@@ -14,6 +14,8 @@ Skyfin gibt es auf **Deutsch und Englisch**. [Hilf mit, es in deine Sprache zu �
 
 ## Was Skyfin kann
 
+**📖 [Skyfin-Handbuch](docs/wiki/README.md): alle Funktionen mit Bildern erklärt (auf Englisch)**
+
 ### Startseite
 - Großer Kopfbereich mit wechselnden Titeln. Beim Überfahren einer Karte zeigt er diesen Titel.
 - Vier Layouts: Klassisch, Banner, Kompakt und Kino

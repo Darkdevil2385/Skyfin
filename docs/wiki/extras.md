@@ -22,7 +22,7 @@ A look back at your year: movies, episodes and hours, favorite genres, most watc
 
 ## Kids view
 
-A playful design with large, round cards. The home screen, the header and "What to watch?" only show titles up to the chosen age limit, and "Coming soon" is hidden. It turns on by itself for accounts with parental controls up to age 12.
+A playful design with large, round cards. Home screen, library, search, genres and favorites only show titles up to the chosen age limit. Titles without an age rating and "Coming soon" are hidden. It turns on by itself for accounts with parental controls up to age 12.
 
 ![Home screen in the kids view](images/kids.webp)
 

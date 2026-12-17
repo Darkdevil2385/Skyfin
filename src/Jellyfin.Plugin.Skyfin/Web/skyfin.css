@@ -1861,6 +1861,21 @@ html.skyfin-home-active .MuiDrawer-docked {
   font-size: calc(16 * var(--skyfin-dp));
 }
 
+/* Kinderansicht: Titel über der Altersgrenze (muss nach .skyfin-empty stehen) */
+.skyfin-kids-blocked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 18vh;
+  text-align: center;
+}
+
+.skyfin-kids-blocked .skyfin-prefs-primary {
+  padding: 10px 22px;
+  text-decoration: none;
+}
+
 /* Bibliothek, Grids und Listen bleiben fensterhoch (eigener Scrollbereich) */
 .skyfin-home[data-view="page"]:has(.skyfin-gridwrap) .skyfin-bg-image {
   filter: brightness(0.4);

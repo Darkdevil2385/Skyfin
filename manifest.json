@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/assets/plugin.png",
     "versions": [
       {
+        "version": "1.0.4.0",
+        "changelog": "Kids view: the age limit now applies everywhere in Skyfin, including library, search, genres, favorites, similar titles and direct links. Titles without an age rating are hidden in the kids view.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/plugin/Skyfin_1.0.4.0.zip",
+        "checksum": "2f076e63975ed539d5cbaae97822bef3",
+        "timestamp": "2026-12-17T19:46:05Z"
+      },
+      {
         "version": "1.0.3.0",
         "changelog": "Fixed kids view: the age limit now applies from the very first load on a new device, \"Coming soon\" stays hidden, and the home screen updates right after you switch the kids view on or off.",
         "targetAbi": "12.1.0.0",

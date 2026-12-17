@@ -9,7 +9,7 @@
   "use strict";
 
   if (window.__skyfin) return;
-  window.__skyfin = { version: "1.0.3.0" };
+  window.__skyfin = { version: "1.0.4.0" };
 
   const SCRIPT_BASE = (() => {
     const src = (document.currentScript && document.currentScript.src) || "";
@@ -624,17 +624,25 @@
   const API = {
     views: (userId) => getJson(["UserViews", `Users/${userId}/Views`], { userId }),
     item: (userId, id) => getJson([`Items/${id}`, `Users/${userId}/Items/${id}`], { userId }),
-    items: (userId, query) => getJson(["Items", `Users/${userId}/Items`], { userId, ...query }),
-    resume: (userId, query) => getJson(["UserItems/Resume", `Users/${userId}/Items/Resume`], { userId, ...query }),
-    latest: (userId, query) => getJson(["Items/Latest", `Users/${userId}/Items/Latest`], { userId, ...query }),
-    nextUp: (userId, query) => getJson("Shows/NextUp", { userId, ...query }),
+    // Was diese Abfragen liefern, hat die Kinderansicht schon durchgesehen (Kids.screen).
+    items: (userId, query) => Kids.screen(userId, () => getJson(["Items", `Users/${userId}/Items`], { userId, ...query })),
+    resume: (userId, query) => Kids.screen(userId, () => getJson(["UserItems/Resume", `Users/${userId}/Items/Resume`], { userId, ...query })),
+    latest: (userId, query) => Kids.screen(userId, () => getJson(["Items/Latest", `Users/${userId}/Items/Latest`], { userId, ...query })),
+    nextUp: (userId, query) => Kids.screen(userId, () => getJson("Shows/NextUp", { userId, ...query })),
     displayPrefs: (userId, id, client) => getJson(`DisplayPreferences/${encodeURIComponent(id)}`, { userId, client }),
     setFavorite: (userId, id, value) =>
       requestAny(value ? "POST" : "DELETE", [`UserFavoriteItems/${id}`, `Users/${userId}/FavoriteItems/${id}`], { userId }),
     setPlayed: (userId, id, value) =>
       requestAny(value ? "POST" : "DELETE", [`UserPlayedItems/${id}`, `Users/${userId}/PlayedItems/${id}`], { userId }),
-    similar: (userId, id, query) => getJson(`Items/${id}/Similar`, { userId, ...query }),
-    extras: (userId, id) => getJson([`Items/${id}/SpecialFeatures`, `Users/${userId}/Items/${id}/SpecialFeatures`], { userId }),
+    similar: async (userId, id, query) => {
+      const data = await Kids.screen(userId, () => getJson(`Items/${id}/Similar`, { userId, ...query, Limit: Kids.more(query.Limit) }));
+      return { ...data, Items: itemsOf(data).slice(0, query.Limit) };
+    },
+    extras: async (userId, id) => {
+      const data = await getJson([`Items/${id}/SpecialFeatures`, `Users/${userId}/Items/${id}/SpecialFeatures`], { userId });
+      // Bonusmaterial hat meist keine eigene Freigabe, dann gilt die des Titels, zu dem es gehört.
+      return Kids.active() ? itemsOf(data).filter((item) => Picker.age(item.OfficialRating) == null || Kids.allow(item)) : data;
+    },
     trailers: (userId, id) => getJson([`Items/${id}/LocalTrailers`, `Users/${userId}/Items/${id}/LocalTrailers`], { userId }),
     seasons: (userId, seriesId) =>
       getJson(`Shows/${seriesId}/Seasons`, { userId, Fields: ITEM_FIELDS, EnableImageTypes: IMAGE_TYPES, EnableUserData: true }),
@@ -1064,7 +1072,7 @@
   /** Einmal gewähltes Bild bleibt, sonst wechseln die Genre-Karten bei jedem Neuladen. */
   const genreImageCache = new Map();
   const genreImage = (userId, genreId, parentId) => {
-    const key = `${userId}|${genreId}|${parentId || ""}`;
+    const key = `${userId}|${genreId}|${parentId || ""}|${Kids.key()}`;
     if (!genreImageCache.has(key)) {
       genreImageCache.set(
         key,
@@ -1085,7 +1093,7 @@
       IncludeItemTypes: "Movie,Series",
       ImageTypes: "Backdrop",
       SortBy: "Random",
-      Limit: 1,
+      Limit: Kids.active() ? 60 : 1,
       EnableImageTypes: "Backdrop",
       ImageTypeLimit: 1,
       EnableTotalRecordCount: false,
@@ -1220,7 +1228,8 @@
           Limit: limit,
           EnableTotalRecordCount: false,
         });
-        const genres = itemsOf(data).map((genre) => ({
+        const found = await Kids.facets(ctx.userId, itemsOf(data), "Genres", { ParentId: row.parentId });
+        const genres = found.slice(0, CONFIG.rowItemLimit).map((genre) => ({
           ...genre,
           __kind: "genre",
           __href: listHref({ genreId: genre.Id, parentId: row.parentId }),
@@ -1240,7 +1249,8 @@
           Limit: limit,
           EnableTotalRecordCount: false,
         });
-        const studios = itemsOf(data).map((studio) => ({
+        const found = await Kids.facets(ctx.userId, itemsOf(data), "Studios", { ParentId: row.parentId, IncludeItemTypes: "Series" });
+        const studios = found.map((studio) => ({
           ...studio,
           __kind: "genre",
           __image: imageUrl(studio.Id, "Thumb", { maxWidth: 640 }),
@@ -1553,9 +1563,10 @@
       const page = f.maxMinutes ? 300 : limit;
       const items = [];
       for (let start = 0; start < 5 * page; start += page) {
-        const part = itemsOf(await API.items(ctx.userId, { ...query, Limit: page, StartIndex: start || undefined }));
+        const data = await API.items(ctx.userId, { ...query, Limit: page, StartIndex: start || undefined });
+        const part = itemsOf(data);
         items.push(...part.filter((item) => this.matches(item, f)));
-        if (part.length < page || items.length >= limit || f.sort === "Random") break;
+        if ((data.__fetched ?? part.length) < page || items.length >= limit || f.sort === "Random") break;
       }
       return { title: this.title(f), items: items.slice(0, limit) };
     },
@@ -3938,7 +3949,7 @@
       this.root.classList.add("is-loading");
       try {
         // Beides muss vor den Reihen feststehen, sonst zeigt die Kinderansicht Titel über der Altersgrenze.
-        await Promise.all([UserPrefs.ready(s.userId), Kids.load(s).catch(() => {})]);
+        await Kids.ready();
         if (outdated()) return;
         const views = await this.views(s);
         const libraries = new Map(views.map((view) => [normId(view.Id), view]));
@@ -5033,15 +5044,18 @@
     },
 
     async loadGenres(s) {
-      if (this.genres) return this.genres;
+      await Kids.ready();
+      if (this.genres && this.genresFor === Kids.key()) return this.genres;
       const data = await getJson("Genres", { userId: s.userId, IncludeItemTypes: "Movie,Series", Recursive: true, SortBy: "SortName" }).catch(() => null);
-      this.genres = itemsOf(data).map((genre) => ({ id: genre.Id, name: genre.Name })).filter((genre) => genre.id && genre.name);
+      this.genresFor = Kids.key();
+      const genres = await Kids.facets(s.userId, itemsOf(data), "Genres", {}).catch(() => []);
+      this.genres = genres.map((genre) => ({ id: genre.Id, name: genre.Name })).filter((genre) => genre.id && genre.name);
       return this.genres;
     },
 
     async fetch(s, f) {
       const types = f.kind === "Movie" ? "Movie" : f.kind === "Series" ? "Series" : "Movie,Series";
-      const query = { ...baseQuery(), IncludeItemTypes: types, Recursive: true, SortBy: "Random", Limit: 120 };
+      const query = { ...baseQuery(), IncludeItemTypes: types, Recursive: true, SortBy: "Random", Limit: Kids.more(120) };
       if (f.genre) query.GenreIds = f.genre;
       if (f.unseen) query.IsPlayed = false;
       if (f.rating) query.MinCommunityRating = Number(f.rating);
@@ -5594,15 +5608,30 @@
     policyMax: null,
     userId: "",
 
-    async load(s) {
-      if (!s || this.userId === s.userId) return;
+    load(s) {
+      if (!s || this.userId === s.userId) return Promise.resolve();
+      if (!this.loading || this.loadingFor !== s.userId) {
+        this.loadingFor = s.userId;
+        const current = (this.loading = this.fetchPolicy(s).finally(() => {
+          if (this.loading === current) this.loading = null;
+        }));
+      }
+      return this.loading;
+    },
+
+    async fetchPolicy(s) {
       const user = await request("GET", "Users/Me").catch(() => null);
       if (!user) return; // beim nächsten Laden erneut versuchen
-      const policy = user.Policy || {};
-      const max = policy.MaxParentalRating;
+      const max = (user.Policy || {}).MaxParentalRating;
       this.policyMax = typeof max === "number" && max >= 0 ? max : null;
       this.userId = s.userId;
       if (Home.root) Design.apply(Home.root);
+    },
+
+    /** Erst wenn Einstellung und Jugendschutz bekannt sind, steht fest, was gezeigt werden darf. */
+    async ready() {
+      const s = session();
+      if (s) await Promise.all([UserPrefs.ready(s.userId), this.load(s).catch(() => {})]);
     },
 
     active() {
@@ -5622,12 +5651,84 @@
       return Number.isFinite(age) ? age : 6;
     },
 
-    /** Titel ohne bekannte Freigabe fallen heraus; Folgen tragen oft keine eigene und bleiben (die Serie wurde geprüft). */
+    /** Arten mit Altersfreigabe. Alles andere (Ordner, Bibliotheken, Genres, Personen …) bleibt immer sichtbar. */
+    RATED: new Set(["Movie", "Series", "Season", "Episode", "BoxSet", "Video", "MusicVideo", "Trailer", "Program", "Recording", "LiveTvProgram", "TvChannel", "LiveTvChannel"]),
+
+    /** Titel ohne bekannte Freigabe fallen heraus; Folgen und Staffeln tragen oft keine eigene, da zählt die Serie (siehe filter). */
     allow(item) {
-      if (!item || !Kids.active() || item.__kind) return true;
+      if (!item || !Kids.active() || item.__kind || !Kids.RATED.has(item.Type)) return true;
       const age = Picker.age(item.OfficialRating);
       if (age == null) return item.Type === "Episode" || item.Type === "Season";
       return age <= Kids.maxAge();
+    },
+
+    /** Altersfreigaben der Serien, zu denen Folgen und Staffeln gehören. */
+    series: new Map(),
+
+    async filter(userId, items) {
+      if (!this.active()) return items;
+      const ids = new Set();
+      items.forEach((item) => {
+        if (!item) return;
+        if (item.Type === "Series") this.series.set(item.Id, item.OfficialRating || "");
+        else if (item.SeriesId && !this.series.has(item.SeriesId)) ids.add(item.SeriesId);
+      });
+      const missing = [...ids].filter((id) => !this.series.has(id));
+      for (let i = 0; i < missing.length; i += 80) {
+        const part = missing.slice(i, i + 80);
+        const query = { userId, Ids: part.join(","), Limit: part.length, EnableImages: false, EnableUserData: false };
+        const data = await requestAny("GET", ["Items", `Users/${userId}/Items`], query).catch(() => null);
+        itemsOf(data).forEach((series) => this.series.set(series.Id, series.OfficialRating || ""));
+      }
+      return items.filter((item) => {
+        if (!this.allow(item)) return false;
+        if (!item || (item.Type !== "Episode" && item.Type !== "Season")) return true;
+        // Serie unbekannt: lieber weglassen.
+        const age = Picker.age(this.series.get(item.SeriesId));
+        return age != null && age <= this.maxAge();
+      });
+    },
+
+    /** Antwort von Jellyfin durchsehen. __fetched = Anzahl vorher, fürs Weiterblättern. */
+    async screen(userId, load) {
+      await this.ready();
+      const data = await load();
+      if (!this.active() || !data) return data;
+      if (Array.isArray(data)) return this.filter(userId, data);
+      if (!Array.isArray(data.Items)) return data;
+      return { ...data, Items: await this.filter(userId, data.Items), __fetched: data.Items.length };
+    },
+
+    /** Mehr holen, wenn danach gefiltert wird, damit Listen voll bleiben. */
+    more: (limit) => (Kids.active() ? limit * 4 : limit),
+
+    /** Genres und Studios ohne einen einzigen passenden Titel weglassen. */
+    async facets(userId, list, kind, query) {
+      if (!this.active() || !list.length) return list;
+      const data = await API.items(userId, {
+        ParentId: query.ParentId,
+        IncludeItemTypes: query.IncludeItemTypes || "Movie,Series",
+        Recursive: true,
+        Fields: kind,
+        EnableImages: false,
+        EnableUserData: false,
+        EnableTotalRecordCount: false,
+      });
+      const names = new Set(itemsOf(data).flatMap((item) => (item[kind] || []).map((entry) => String(entry.Name || entry).toLowerCase())));
+      return list.filter((entry) => names.has(String(entry.Name || "").toLowerCase()));
+    },
+
+    /** Seite für einen Titel, der in der Kinderansicht nicht gezeigt wird (z. B. über einen alten Link). */
+    blocked(body) {
+      Hero.clearBackdrop();
+      const box = el("div", "skyfin-empty skyfin-kids-blocked", { role: "status" });
+      box.append(
+        el("h1", "skyfin-page-title", { text: T("Nicht in der Kinderansicht") }),
+        el("p", "", { text: T("Dieser Titel liegt über der eingestellten Altersgrenze oder hat keine Altersfreigabe.") }),
+        el("a", "skyfin-prefs-primary", { href: "#/home", text: T("Zur Startseite") })
+      );
+      body.append(box);
+      return true;
     },
   };
 
@@ -6728,7 +6829,7 @@
     cache: new Map(),
 
     load(userId, extra = {}) {
-      const key = JSON.stringify([userId, extra]);
+      const key = JSON.stringify([userId, extra, Kids.key()]);
       const hit = this.cache.get(key);
       if (hit && Date.now() - hit.time < 300000) return hit.promise;
       const promise = API.items(userId, {
@@ -7509,6 +7610,7 @@
   const Details = {
     async render(id, body, alive, s) {
       const [item] = await Promise.all([API.item(s.userId, id), AudioPref.load()]);
+      if (!(await Kids.filter(s.userId, [item])).length) return alive() ? Kids.blocked(body) : true;
       if (!alive()) return true;
       switch (item.Type) {
         case "Movie":
@@ -7955,9 +8057,16 @@
         let data;
         let items;
         let advance = -1;
-        if (state.sortBy === SERIES_SORT) {
+        if (state.sortBy === SERIES_SORT || Kids.active()) {
           // Umsortieren geht nur mit der ganzen Liste: einmal alles laden, dann seitenweise anzeigen.
           // Die Reihenfolge entsteht aus der schlanken Filmliste; volle Daten gibt es nur für die nächste Seite.
+          // In der Kinderansicht ebenso: Nur mit der ganzen Liste stimmen nach dem Filtern Anzahl und Weiterblättern.
+          if (!state.all && state.sortBy !== SERIES_SORT) {
+            const slim = { Fields: "", EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false };
+            const all = itemsOf(await API.items(s.userId, { ...query(), ...slim }));
+            if (mine !== state.token) return;
+            state.all = all.map((item) => item.Id);
+          }
           if (!state.all) {
             const q = query();
             const index = await MovieIndex.load(s.userId, { ParentId: q.ParentId, Filters: q.Filters, ...(opts.query || {}) });
@@ -8010,13 +8119,13 @@
     };
 
     const playAll = async (random) => {
-      const q = { ...query(), Limit: 200, EnableTotalRecordCount: false, Fields: "", EnableImageTypes: "", EnableUserData: false };
+      const q = { ...query(), Limit: Kids.more(200), EnableTotalRecordCount: false, Fields: "", EnableImageTypes: "", EnableUserData: false };
       if (random) {
         q.SortBy = "Random";
         delete q.SortOrder;
       }
       const items = itemsOf(await API.items(s.userId, q));
-      playItems(items.map((i) => i.Id), 0);
+      playItems(items.slice(0, 200).map((i) => i.Id), 0);
     };
 
     sort.addEventListener("change", () => {
@@ -8071,7 +8180,9 @@
     const data = kind === "studios" ? await API.studios(s.userId, query) : await API.genres(s.userId, query);
     if (!alive()) return wrap;
     const param = kind === "studios" ? "studioId" : "genreId";
-    const facets = itemsOf(data).map((f) => ({
+    const list = await Kids.facets(s.userId, itemsOf(data), kind === "studios" ? "Studios" : "Genres", query);
+    if (!alive()) return wrap;
+    const facets = list.map((f) => ({
       ...f,
       __kind: "genre",
       __href: listHref({ [param]: f.Id, parentId: lib.Id }),
@@ -8268,10 +8379,10 @@
           return;
         }
         results.classList.add("is-loading");
-        const base = { ...baseQuery(), SearchTerm: term, Recursive: true, Limit: 30 };
+        const base = { ...baseQuery(), SearchTerm: term, Recursive: true, Limit: Kids.more(30) };
         const translated = Titles.search(term);
         const group = async (type) => {
-          const items = await API.items(s.userId, { ...base, IncludeItemTypes: type }).then(itemsOf).catch(() => []);
+          const items = await API.items(s.userId, { ...base, IncludeItemTypes: type }).then((data) => itemsOf(data).slice(0, 30)).catch(() => []);
           const ids = type === "Movie" || type === "Series" ? (await translated).filter((id) => !items.some((item) => item.Id === id)) : [];
           if (!ids.length) return items;
           return items.concat(await API.items(s.userId, { ...baseQuery(), Ids: ids, IncludeItemTypes: type, Limit: ids.length }).then(itemsOf).catch(() => []));
@@ -8385,6 +8496,7 @@
 
     reset() {
       this.current = "";
+      this.kidsKey = "";
       this.token++;
     },
 
@@ -8414,6 +8526,9 @@
       Home.pageEl.scrollTop = 0;
       const s = session();
       try {
+        await Kids.ready();
+        if (!alive()) return;
+        this.kidsKey = Kids.key();
         const handled = await this.render(route, s, body, alive);
         if (alive() && handled === false) this.giveUp(route);
       } catch (error) {
@@ -9268,6 +9383,7 @@
         Hero.go(Hero.index, false);
       }
       if (Home.kidsKey && Home.kidsKey !== Kids.key()) reloadRows = true;
+      if (Pages.kidsKey && Pages.kidsKey !== Kids.key() && !Home.active) Pages.reload();
       if (reloadRows && Home.root) {
         Home.loadedAt = 0;
         Home.refreshWanted = true;
@@ -9300,8 +9416,9 @@
     /** Auf einem neuen Gerät kurz auf die Einstellungen vom Server warten; sonst genügt der gemerkte Stand. */
     async ready(userId) {
       if (this.userId !== userId) this.init(userId);
-      if (localStorage.getItem(this.cacheKey(userId))) return;
+      if (this.asked === userId || localStorage.getItem(this.cacheKey(userId))) return;
       await Promise.race([this.sync(userId), new Promise((resolve) => setTimeout(resolve, 4000))]);
+      this.asked = userId;
     },
 
     /** Gleichzeitige Aufrufe teilen sich eine Anfrage. */

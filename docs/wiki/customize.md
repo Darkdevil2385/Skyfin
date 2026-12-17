@@ -4,6 +4,9 @@
 
 Each user can give Skyfin their own look. Open the profile menu and choose **Customize Skyfin**. Changes are visible right away. After you save them, they apply to your profile on all devices.
 
+> [!TIP]
+> Choose a color scheme or a preset first. The options for fonts, cards, background and the kids view appear after that.
+
 ![The Customize Skyfin window](images/customize.webp)
 
 ## Colors
@@ -66,7 +69,7 @@ Choose the position, hide items you do not need and change the order.
 
 ## Language
 
-Skyfin is available in English and German. "Automatic" uses the same language as Jellyfin. Would you like to see another language? [Help translate Skyfin.](../../README.md#help-translate-skyfin)
+Skyfin is available in English and German. "Automatic" uses the same language as Jellyfin. Would you like to see another language? [Help translate Skyfin.](contributing.md#translating)
 
 ---
 

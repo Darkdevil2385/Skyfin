@@ -13,6 +13,9 @@ Everything Skyfin can do, with pictures. New here? Start with the [installation]
 | [Customize Skyfin](customize.md) | Colors, presets, fonts, rows, menu and language for each user |
 | [Extras](extras.md) | What to watch?, Your year, avatars, kids view, keyboard shortcuts |
 | [Settings for administrators](admin-settings.md) | Defaults for everyone, TMDb and OMDb keys, library check |
+| [FAQ: Where do I find what?](faq.md) | Every menu item and setting at a glance, common questions, troubleshooting |
+| [Installation](installation.md) | Installing manually, removing Skyfin |
+| [Contributing](contributing.md) | Translating Skyfin, building it yourself |
 
 Something missing or wrong? [Open an issue](https://github.com/Darkdevil2385/Skyfin/issues/new).
 

@@ -52,6 +52,10 @@ Skyfin works without any keys. With them, you get more:
 
 The keys stay on the server and are not sent to browsers.
 
+**Translated titles:** With a TMDb key, titles, descriptions, posters and logos appear in each user's language, even if the library was scanned in a different one. The library itself is not changed. Jellyfin's own pages, the title in the player and alphabetical sorting stay in the language of the library.
+
+Independently of this, the browser loads fonts from Google Fonts, posters for upcoming releases and translated titles from TMDb, and trailers from YouTube.
+
 ![Keys for TMDb and OMDb](images/settings-services.webp)
 
 <sub>This product uses the TMDB API but is not endorsed or certified by TMDB.</sub>
@@ -72,8 +76,8 @@ Shows whether Skyfin is active and how it is loaded into the web interface. If u
 
 ![Status and integration](images/settings-status.webp)
 
-More help: [Troubleshooting](../../README.md#troubleshooting)
+More help: [Something is not working](faq.md#something-is-not-working)
 
 ---
 
-[← Extras](extras.md) · [Overview](README.md)
+[← Extras](extras.md) · [Overview](README.md) · [FAQ →](faq.md)

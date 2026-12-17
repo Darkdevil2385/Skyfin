@@ -9,7 +9,7 @@
   "use strict";
 
   if (window.__skyfin) return;
-  window.__skyfin = { version: "1.0.2.0" };
+  window.__skyfin = { version: "1.0.3.0" };
 
   const SCRIPT_BASE = (() => {
     const src = (document.currentScript && document.currentScript.src) || "";
@@ -3930,21 +3930,33 @@
 
     async load(s) {
       const userChanged = this.loadedFor !== s.userId;
+      // Ein neuerer Durchlauf löst einen laufenden ab, sonst überschreibt der ältere das Ergebnis.
+      const run = (this.loadRun = (this.loadRun || 0) + 1);
+      const outdated = () => run !== this.loadRun;
       this.loadedFor = s.userId;
       this.loadedAt = Date.now();
       this.root.classList.add("is-loading");
       try {
+        // Beides muss vor den Reihen feststehen, sonst zeigt die Kinderansicht Titel über der Altersgrenze.
+        await Promise.all([UserPrefs.ready(s.userId), Kids.load(s).catch(() => {})]);
+        if (outdated()) return;
         const views = await this.views(s);
         const libraries = new Map(views.map((view) => [normId(view.Id), view]));
-        const config = withCinemaRow(await loadRowConfig(s.userId, views));
-        await Promise.all([
-          NewEpisodes.load(s.userId).catch((error) => console.warn("[Skyfin] Neue Folgen nicht abrufbar", error)),
-          Kids.load(s).catch(() => {}),
-        ]);
+        const rowConfig = await loadRowConfig(s.userId, views);
+        if (outdated()) return;
+        const kidsKey = (this.kidsKey = Kids.key());
+        const config = withCinemaRow(rowConfig);
+        await NewEpisodes.load(s.userId).catch((error) => console.warn("[Skyfin] Neue Folgen nicht abrufbar", error));
+        if (outdated()) return;
         const ctx = { userId: s.userId, libraries, removedNextUp: config.removedNextUp };
 
+        const kidsChanged = this.slidesKey !== kidsKey;
+        if (kidsChanged) {
+          this.nextDeck = null;
+          this.upcoming = [];
+        }
         const sliderPromise =
-          CONFIG.sliderEnabled && (userChanged || !Hero.slides.length) ? this.loadSlides(s.userId) : Promise.resolve(null);
+          CONFIG.sliderEnabled && (userChanged || kidsChanged || !Hero.slides.length) ? this.loadSlides(s.userId) : Promise.resolve(null);
 
         const results = await Promise.all(
           config.rows.map((row) =>
@@ -3955,6 +3967,7 @@
           )
         );
 
+        if (outdated()) return;
         const fragment = document.createDocumentFragment();
         let firstItem = null;
         this.rowCtx = ctx;
@@ -3970,6 +3983,11 @@
         this.firstItem = firstItem;
 
         const slides = await sliderPromise;
+        if (outdated()) return;
+        if (slides) {
+          this.slidesKey = kidsKey;
+          if (!slides.length) Hero.slides = [];
+        }
         if (!this.active) {
           if (slides && slides.length) this.pendingSlides = slides;
         } else if (Hero.root) {
@@ -3983,6 +4001,7 @@
         }
         console.info(`[Skyfin] Startseite geladen (${config.source}, ${this.rowsEl.children.length} Reihen)`);
       } catch (error) {
+        if (outdated()) return;
         console.error("[Skyfin] Startseite konnte nicht geladen werden", error);
         this.loadedAt = 0;
         this.hasRows = false;
@@ -3992,7 +4011,7 @@
           this.deactivate();
         }
       } finally {
-        this.root.classList.remove("is-loading");
+        if (!outdated()) this.root.classList.remove("is-loading");
       }
     },
 
@@ -5578,7 +5597,8 @@
     async load(s) {
       if (!s || this.userId === s.userId) return;
       const user = await request("GET", "Users/Me").catch(() => null);
-      const policy = (user && user.Policy) || {};
+      if (!user) return; // beim nächsten Laden erneut versuchen
+      const policy = user.Policy || {};
       const max = policy.MaxParentalRating;
       this.policyMax = typeof max === "number" && max >= 0 ? max : null;
       this.userId = s.userId;
@@ -5589,6 +5609,11 @@
       if (CONFIG.kidsMode === "On") return true;
       if (CONFIG.kidsMode === "Off") return false;
       return this.policyMax != null && this.policyMax <= 12;
+    },
+
+    /** Woran die Startseite erkennt, dass sich Ansicht oder Altersgrenze geändert haben. */
+    key() {
+      return this.active() ? `on:${this.maxAge()}` : "off";
     },
 
     maxAge() {
@@ -9242,6 +9267,7 @@
         Hero.shownId = "";
         Hero.go(Hero.index, false);
       }
+      if (Home.kidsKey && Home.kidsKey !== Kids.key()) reloadRows = true;
       if (reloadRows && Home.root) {
         Home.loadedAt = 0;
         Home.refreshWanted = true;
@@ -9271,16 +9297,35 @@
       return response.json();
     },
 
-    async sync(userId) {
+    /** Auf einem neuen Gerät kurz auf die Einstellungen vom Server warten; sonst genügt der gemerkte Stand. */
+    async ready(userId) {
+      if (this.userId !== userId) this.init(userId);
+      if (localStorage.getItem(this.cacheKey(userId))) return;
+      await Promise.race([this.sync(userId), new Promise((resolve) => setTimeout(resolve, 4000))]);
+    },
+
+    /** Gleichzeitige Aufrufe teilen sich eine Anfrage. */
+    sync(userId) {
+      if (!this.syncing || this.syncingFor !== userId) {
+        this.syncingFor = userId;
+        const current = (this.syncing = this.fetchStored(userId).finally(() => {
+          if (this.syncing === current) this.syncing = null;
+        }));
+      }
+      return this.syncing;
+    },
+
+    async fetchStored(userId) {
       const s = session();
       if (!s || s.userId !== userId) return;
       try {
         const dto = await this.fetchDto(s);
         const stored = this.clean(parseJson((dto.CustomPrefs || {}).settings) || {});
-        if (this.userId !== userId || JSON.stringify(stored) === JSON.stringify(this.data)) return;
+        if (this.userId !== userId) return;
+        localStorage.setItem(this.cacheKey(userId), JSON.stringify(stored));
+        if (JSON.stringify(stored) === JSON.stringify(this.data)) return;
         const rowsChanged = JSON.stringify(stored.rows || null) !== JSON.stringify(this.data.rows || null);
         this.data = stored;
-        localStorage.setItem(this.cacheKey(userId), JSON.stringify(stored));
         this.applyLive(stored, rowsChanged);
       } catch (error) {
         console.info("[Skyfin] Persönliche Einstellungen nicht abrufbar, nutze den letzten Stand", error);

@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/assets/plugin.png",
     "versions": [
       {
+        "version": "1.0.3.0",
+        "changelog": "Fixed kids view: the age limit now applies from the very first load on a new device, \"Coming soon\" stays hidden, and the home screen updates right after you switch the kids view on or off.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/plugin/Skyfin_1.0.3.0.zip",
+        "checksum": "d8a7f7a2f164b93885e92deff1d780a3",
+        "timestamp": "2026-12-17T19:14:54Z"
+      },
+      {
         "version": "1.0.2.0",
         "changelog": "New: watch together with friends (group room, still being tested, off by default). Guests join with a link and PIN, no account needed. Also new: 17 avatars for the group room and as profile pictures, and improved age rating badges. Feedback is welcome on GitHub.",
         "targetAbi": "12.1.0.0",

@@ -9,7 +9,7 @@
   "use strict";
 
   if (window.__skyfin) return;
-  window.__skyfin = { version: "1.0.4.11" };
+  window.__skyfin = { version: "1.0.4.12" };
 
   const SCRIPT_BASE = (() => {
     const src = (document.currentScript && document.currentScript.src) || "";
@@ -639,9 +639,9 @@
     nextUp: (userId, query) => Kids.screen(userId, () => getJson("Shows/NextUp", { userId, ...query })),
     displayPrefs: (userId, id, client) => getJson(`DisplayPreferences/${encodeURIComponent(id)}`, { userId, client }),
     setFavorite: (userId, id, value) =>
-      requestAny(value ? "POST" : "DELETE", [`UserFavoriteItems/${id}`, `Users/${userId}/FavoriteItems/${id}`], { userId }),
+      requestAny(value ? "POST" : "DELETE", [`UserFavoriteItems/${id}`, `Users/${userId}/FavoriteItems/${id}`], { userId }).finally(() => Ahead.clear()),
     setPlayed: (userId, id, value) =>
-      requestAny(value ? "POST" : "DELETE", [`UserPlayedItems/${id}`, `Users/${userId}/PlayedItems/${id}`], { userId }),
+      requestAny(value ? "POST" : "DELETE", [`UserPlayedItems/${id}`, `Users/${userId}/PlayedItems/${id}`], { userId }).finally(() => Ahead.clear()),
     similar: async (userId, id, query) => {
       const data = await Kids.screen(userId, () => getJson(`Items/${id}/Similar`, { userId, ...query, Limit: Kids.more(query.Limit) }));
       return { ...data, Items: itemsOf(data).slice(0, query.Limit) };
@@ -2000,6 +2000,7 @@
   const releasePlayback = () => {
     // Nach der Wiedergabe stimmen "Weiterschauen" und die Fortschritte nicht mehr.
     if (sawPlayer) Home.loadedAt = 0;
+    Ahead.clear();
     sawPlayer = false;
     playerSeenAt = 0;
     stopCoverPoll();
@@ -4405,9 +4406,15 @@
       return early && early.userId === userId ? early.data : this.fetch(userId);
     },
 
-    fetch(userId) {
-      const found = this.run("readonly", (store) => store.get(userId))
-        .then((data) => (data && Date.now() - data.time < this.MAX_AGE && Array.isArray(data.rows) && Array.isArray(data.slides) ? data : null))
+    async fetch(userId) {
+      const data = await this.get(userId);
+      return data && Array.isArray(data.rows) && Array.isArray(data.slides) ? data : null;
+    },
+
+    /** Gemerktes zu einem Schlüssel; null, wenn es fehlt, zu alt ist oder die Datenbank nicht antwortet. */
+    get(key) {
+      const found = this.run("readonly", (store) => store.get(key))
+        .then((data) => (data && Date.now() - data.time < this.MAX_AGE ? data : null))
         .catch(() => null);
       return Promise.race([found, new Promise((resolve) => setTimeout(resolve, 500, null))]);
     },
@@ -4756,18 +4763,7 @@
     placeWaiting(entry) {
       if (entry.section || !this.EXPECTED.has(entry.row.type)) return;
       const view = this.rowView(entry.row.viewOptions, entry.row);
-      const section = el("section", "skyfin-row is-waiting", { "aria-hidden": "true" });
-      section.style.setProperty("--skyfin-card-h", String(view.heightDp || 172));
-      section.style.setProperty("--skyfin-gap", String(view.spacing ?? 16));
-      const scroller = el("div", "skyfin-row-scroller");
-      for (let i = 0; i < 12; i++) {
-        const card = scroller.appendChild(el("div", "skyfin-card"));
-        card.style.setProperty("--skyfin-ratio", String(RATIO[view.aspectRatio] || RATIO.TALL));
-        card.appendChild(el("div", "skyfin-card-frame"));
-      }
-      const viewport = el("div", "skyfin-row-viewport");
-      viewport.appendChild(scroller);
-      section.append(el("h2", "skyfin-row-title", { text: "\u00a0" }), viewport);
+      const section = createWaitingRow(view);
       this.insert(entry, section);
     },
 
@@ -7942,14 +7938,18 @@
     people.length ? createRow({ title, nodes: people.slice(0, 40).map(createPersonCard) }, VIEW_DETAIL_ROW) : null;
 
   /** Darsteller, Kapitel, Extras, Ähnliches (unter Film und Serie). */
+  /** Hält Plätze in fester Reihenfolge frei; jede Reihe erscheint, sobald sie da ist, und keine wartet auf eine andere. */
+  const lateRows = (box, alive) => async (loading, waiting) => {
+    const slot = box.appendChild(waiting || el("div", "", { hidden: true }));
+    const row = await loading.catch(() => null);
+    if (alive() && row) slot.replaceWith(row);
+    else slot.remove();
+  };
+
   const appendDetailRows = async (item, s, rowsEl, alive, extra = []) => {
     const people = (item.People || []).filter((p) => p.Type !== "GuestStar");
-    const [extrasData, similarData] = await Promise.all([
-      API.extras(s.userId, item.Id).catch(() => null),
-      API.similar(s.userId, item.Id, { Limit: 16, Fields: ITEM_FIELDS, EnableImageTypes: IMAGE_TYPES, ImageTypeLimit: 1 }).catch(() => null),
-    ]);
-    if (!alive()) return;
-    extra.forEach((row) => row && rowsEl.appendChild(row));
+    const later = lateRows(rowsEl, alive);
+    const waiting = extra.map((row) => later(Promise.resolve(row)));
     const info = InfoSection.build(item);
     if (info) rowsEl.appendChild(info);
     const cast = castRow(TEXT.castCrew, people);
@@ -7960,10 +7960,12 @@
         createRow({ title: TEXT.chapters, nodes: item.Chapters.map((ch, i) => createChapterCard(item, ch, i)) }, { ...VIEW_DETAIL_ROW, heightDp: 90 })
       );
     }
-    const extras = itemsOf(extrasData);
-    if (extras.length) rowsEl.appendChild(createRow({ title: TEXT.extras, items: extras }, VIEW_EXTRAS));
-    const similar = itemsOf(similarData);
-    if (similar.length) rowsEl.appendChild(createRow({ title: TEXT.similar, items: similar }, VIEW_DETAIL_ROW));
+    const row = (data, title, view) => (itemsOf(data).length ? createRow({ title, items: itemsOf(data) }, view) : null);
+    waiting.push(
+      later(Ahead.extras(s, item.Id).then((data) => row(data, TEXT.extras, VIEW_EXTRAS))),
+      later(Ahead.similar(s, item.Id).then((data) => row(data, TEXT.similar, VIEW_DETAIL_ROW)))
+    );
+    await Promise.all(waiting);
   };
 
   /**
@@ -8088,6 +8090,132 @@
   const resLabel = (video) => {
     const res = Detail.resolution(video.Width, video.Height, video.IsInterlaced);
     return /^(8K|4K|1440|1080|720)/.test(res) ? res : res ? "SD" : "";
+  };
+
+  /** Platzhalter in der Größe einer echten Reihe. */
+  const createWaitingRow = (view) => {
+    const section = el("section", "skyfin-row is-waiting", { "aria-hidden": "true" });
+    section.style.setProperty("--skyfin-card-h", String(view.heightDp || 172));
+    section.style.setProperty("--skyfin-gap", String(view.spacing ?? 16));
+    const scroller = el("div", "skyfin-row-scroller");
+    scroller.append(...waitingCards(12, view));
+    const viewport = el("div", "skyfin-row-viewport");
+    viewport.appendChild(scroller);
+    section.append(el("h2", "skyfin-row-title", { text: "\u00a0" }), viewport);
+    return section;
+  };
+
+  const waitingCards = (count, view) =>
+    Array.from({ length: count }, () => {
+      const card = el("div", "skyfin-card");
+      card.style.setProperty("--skyfin-ratio", String(RATIO[view.aspectRatio] || RATIO.TALL));
+      card.appendChild(el("div", "skyfin-card-frame"));
+      return card;
+    });
+
+  /**
+   * Vorsprung für Detailseiten: Ruht die Maus auf einer Karte, wird die Seite dahinter schon abgefragt, und beim Klick
+   * zeigt sie sofort, was die Karte weiß. Antworten gelten zwei Minuten; sobald sich etwas ändert, sind sie vergessen.
+   */
+  const Ahead = {
+    AGE: 120000,
+    calls: new Map(),
+    hints: new Map(),
+    timer: 0,
+
+    clear() {
+      this.calls.clear();
+    },
+
+    /** Jeder Aufrufer bekommt eine eigene Kopie: Seiten merken sich an den Daten z. B. die gewählte Fassung. */
+    call(s, key, load) {
+      const name = [s.userId, Kids.key(), key].join("|");
+      let hit = this.calls.get(name);
+      if (!hit || Date.now() - hit.time > this.AGE) {
+        hit = { time: Date.now(), done: false, promise: load() };
+        this.calls.set(name, hit);
+        hit.promise.then(
+          () => (hit.done = true),
+          () => this.calls.get(name) === hit && this.calls.delete(name)
+        );
+        if (this.calls.size > 80) this.calls.delete(this.calls.keys().next().value);
+      }
+      return hit.promise.then((data) => structuredClone(data));
+    },
+
+    has(s, id) {
+      const hit = this.calls.get([s.userId, Kids.key(), `item|${id}`].join("|"));
+      return Boolean(hit && hit.done && Date.now() - hit.time <= this.AGE);
+    },
+
+    item: (s, id) => Ahead.call(s, `item|${id}`, () => API.item(s.userId, id)),
+    seasons: (s, id) => Ahead.call(s, `seasons|${id}`, () => API.seasons(s.userId, id)),
+    episodes: (s, id, season) => Ahead.call(s, `episodes|${id}|${season}`, () => API.episodes(s.userId, id, { SeasonId: season })),
+    nextUp: (s, id) =>
+      Ahead.call(s, `next|${id}`, () => API.nextUp(s.userId, { ...baseQuery(), Fields: `${ITEM_FIELDS},MediaSources`, SeriesId: id, Limit: 1, EnableResumable: true })),
+    extras: (s, id) => Ahead.call(s, `extras|${id}`, () => API.extras(s.userId, id)),
+    similar: (s, id) =>
+      Ahead.call(s, `similar|${id}`, () => API.similar(s.userId, id, { Limit: 16, Fields: ITEM_FIELDS, EnableImageTypes: IMAGE_TYPES, ImageTypeLimit: 1 })),
+
+    /** Alles anstoßen, was die Seite zu diesem Titel braucht. deep: Die Seite wird wirklich geöffnet. */
+    prepare(item, s, deep) {
+      const jobs = [this.item(s, item.Id)];
+      const series = item.Type === "Series" ? item.Id : item.Type === "Season" ? item.SeriesId : "";
+      if (series) {
+        jobs.push(this.seasons(s, series), this.nextUp(s, series));
+        if (series !== item.Id) jobs.push(this.item(s, series));
+      }
+      if (deep && item.Type === "Season" && series) jobs.push(this.episodes(s, series, item.Id));
+      if (deep && item.Type === "Episode" && item.SeriesId && item.SeasonId) jobs.push(this.episodes(s, item.SeriesId, item.SeasonId));
+      if (deep && item.Type === "Movie") jobs.push(this.similar(s, item.Id), this.extras(s, item.Id));
+      jobs.forEach((job) => job.catch(noop));
+    },
+
+    /** Was die angeklickte Karte über den Titel weiß. */
+    hint(id) {
+      const item = this.hints.get(id);
+      if (!item || !item.Type || !item.Name || !Kids.allow(item)) return null;
+      // Ohne eigene Freigabe (Folgen, Staffeln) zählt die Serie; das klärt erst die Seite selbst.
+      return Kids.active() && Picker.age(item.OfficialRating) == null ? null : item;
+    },
+
+    target(node) {
+      const link = node instanceof Element && node.closest(".skyfin-home a[href]");
+      if (!link) return null;
+      const info = cardInfo.get(link);
+      if (info) return info.item;
+      const id = (/\/details\?id=([\w-]+)/.exec(link.getAttribute("href")) || [])[1];
+      if (!id) return null;
+      return Hero.shownItem && Hero.shownItem.Id === id ? Hero.shownItem : { Id: id };
+    },
+
+    bind() {
+      const soon = (event, ms) => {
+        clearTimeout(this.timer);
+        const item = this.target(event.target);
+        if (!item || !item.Id || item.__kind || !CONFIG.pagesEnabled || (navigator.connection && navigator.connection.saveData)) return;
+        this.timer = setTimeout(() => {
+          const s = session();
+          if (s && Kids.userId === s.userId) this.prepare(item, s, false);
+        }, ms);
+      };
+      document.addEventListener("pointerover", (event) => event.pointerType === "mouse" && soon(event, 120), { passive: true });
+      document.addEventListener("pointerdown", (event) => soon(event, event.pointerType === "mouse" ? 0 : 60), { capture: true, passive: true });
+      // Mit dem Finger gescrollt statt getippt.
+      document.addEventListener("pointercancel", () => clearTimeout(this.timer), { capture: true, passive: true });
+      document.addEventListener("focusin", (event) => soon(event, 300));
+      document.addEventListener(
+        "click",
+        (event) => {
+          const item = this.target(event.target);
+          if (!item || !item.Name) return;
+          this.hints.delete(item.Id);
+          this.hints.set(item.Id, item);
+          if (this.hints.size > 60) this.hints.delete(this.hints.keys().next().value);
+        },
+        true
+      );
+    },
   };
 
   const DetailView = {
@@ -8246,6 +8374,7 @@
     hero(item, s, opts) {
       const hero = el("section", "skyfin-dv-hero");
       const main = el("div", "skyfin-dv-main");
+      hero.inert = Boolean(opts.preview);
       if (opts.episode && item.SeriesId) {
         const series = el("a", "skyfin-dv-series", { href: detailsHref({ Id: item.SeriesId }), title: item.SeriesName || "" });
         const logo = CONFIG.showLogos && item.ParentLogoItemId && item.ParentLogoImageTag ? logoOf(item) : "";
@@ -8282,7 +8411,7 @@
           ExternalRatings.load(item).then(placeRatings);
         }
       }
-      Upcoming.forSeries(item)
+      (opts.preview ? Promise.resolve(null) : Upcoming.forSeries(item))
         .then((next) => {
           if (!next) return;
           const line = el("div", "skyfin-dv-airing");
@@ -8300,13 +8429,22 @@
       }
       const facts = this.facts(item);
       if (facts) main.appendChild(facts);
+      hero.appendChild(main);
+      if (opts.preview) return hero;
       const actions = this.actions(item, s, opts);
       const playOptions = PLAYABLE.has(item.Type) ? createPlayOptions(item) : null;
       if (playOptions) actions.appendChild(playOptions);
       main.appendChild(actions);
-      hero.appendChild(main);
       if (opts.side) hero.appendChild(opts.side);
       return hero;
+    },
+
+    /** Kopf ohne Knöpfe aus dem, was schon bekannt ist; die fertige Seite ersetzt ihn. */
+    preview(item, body, s) {
+      setBackdrop(item);
+      if (!this.enabled() || !["Movie", "Series", "Episode"].includes(item.Type)) return;
+      body.classList.add("skyfin-details", "skyfin-dv");
+      body.replaceChildren(this.hero(item, s, { preview: true, episode: item.Type === "Episode", genres: item.Type === "Series" }));
     },
 
     /** Bewertungskarte rechts im Kopf (Serien). */
@@ -8391,7 +8529,7 @@
     async movie(item, body, alive, s) {
       setBackdrop(item);
       body.classList.add("skyfin-details", "skyfin-dv");
-      body.appendChild(this.hero(item, s, { play: () => playItem(item) }));
+      body.replaceChildren(this.hero(item, s, { play: () => playItem(item) }));
       const lower = el("div", "skyfin-dv-lower");
       body.appendChild(lower);
 
@@ -8407,22 +8545,30 @@
       if (tech) split.appendChild(tech);
       if (split.childElementCount) lower.appendChild(split);
 
-      const [collection, remakes, extrasData, similarData] = await Promise.all([
-        Promise.race([
-          Collections.row(item, s).catch((error) => (console.warn("[Skyfin] Filmreihe nicht verfügbar", error), null)),
-          new Promise((resolve) => setTimeout(resolve, 3000, null)),
-        ]),
-        Remakes.row(item, s).catch(() => null),
-        API.extras(s.userId, item.Id).catch(() => null),
-        API.similar(s.userId, item.Id, { Limit: 16, Fields: ITEM_FIELDS, EnableImageTypes: IMAGE_TYPES, ImageTypeLimit: 1 }).catch(() => null),
-      ]);
-      if (!alive()) return true;
       const view = { ...VIEW_DETAIL_ROW, heightDp: 190, showTitles: true };
-      [collection, remakes].forEach((row) => row && lower.appendChild(row));
-      const similar = itemsOf(similarData);
-      if (similar.length) lower.appendChild(createRow({ title: T("Das könnte dir auch gefallen"), items: similar }, view));
-      const extras = itemsOf(extrasData);
-      if (extras.length) lower.appendChild(createRow({ title: TEXT.extras, items: extras }, VIEW_EXTRAS));
+      const later = lateRows(lower, alive);
+      const rows = [
+        later(
+          Promise.race([
+            Collections.row(item, s).catch((error) => (console.warn("[Skyfin] Filmreihe nicht verfügbar", error), null)),
+            new Promise((resolve) => setTimeout(resolve, 3000, null)),
+          ])
+        ),
+        later(Remakes.row(item, s)),
+        later(
+          Ahead.similar(s, item.Id).then((data) => {
+            const items = itemsOf(data);
+            return items.length ? createRow({ title: T("Das könnte dir auch gefallen"), items }, view) : null;
+          }),
+          createWaitingRow(view)
+        ),
+        later(
+          Ahead.extras(s, item.Id).then((data) => {
+            const items = itemsOf(data);
+            return items.length ? createRow({ title: TEXT.extras, items }, VIEW_EXTRAS) : null;
+          })
+        ),
+      ];
       const chapters = (item.Chapters || []).filter((ch) => ch.ImageTag);
       if (chapters.length > 1) {
         lower.appendChild(
@@ -8431,16 +8577,15 @@
       }
       const info = InfoSection.build(item);
       if (info) lower.appendChild(info);
+      await Promise.all(rows);
       return true;
     },
 
     async series(item, body, alive, s, seasonId) {
       setBackdrop(item);
       body.classList.add("skyfin-details", "skyfin-dv");
-      const [seasonsData, nextData] = await Promise.all([
-        API.seasons(s.userId, item.Id).catch(() => null),
-        API.nextUp(s.userId, { ...baseQuery(), Fields: `${ITEM_FIELDS},MediaSources`, SeriesId: item.Id, Limit: 1, EnableResumable: true }).catch(() => null),
-      ]);
+      if (!body.childElementCount) this.preview(item, body, s);
+      const [seasonsData, nextData] = await Promise.all([Ahead.seasons(s, item.Id).catch(() => null), Ahead.nextUp(s, item.Id).catch(() => null)]);
       if (!alive()) return true;
       const seasons = itemsOf(seasonsData);
       const next = itemsOf(nextData)[0];
@@ -8460,7 +8605,7 @@
         );
         playItems(episodes.map((e) => e.Id), 0);
       };
-      body.appendChild(
+      body.replaceChildren(
         this.hero(item, s, { play, playLabel, shuffle, restart: false, seasons: seasons.length, genres: true })
       );
 
@@ -8511,10 +8656,7 @@
           };
           similarCache =
             similarCache ||
-            Promise.all([
-              API.extras(s.userId, item.Id).catch(() => null),
-              API.similar(s.userId, item.Id, { Limit: 16, Fields: ITEM_FIELDS, EnableImageTypes: IMAGE_TYPES, ImageTypeLimit: 1 }).catch(() => null),
-            ]);
+            Promise.all([Ahead.extras(s, item.Id).catch(() => null), Ahead.similar(s, item.Id).catch(() => null)]);
           similarCache.then((data) => alive() && fill(data));
           return box;
         },
@@ -8546,8 +8688,7 @@
     async episode(item, body, alive, s) {
       setBackdrop(item);
       body.classList.add("skyfin-details", "skyfin-dv", "skyfin-dv--episode");
-      const hero = this.hero(item, s, { play: () => playItem(item), episode: true });
-      body.appendChild(hero);
+      body.replaceChildren(this.hero(item, s, { play: () => playItem(item), episode: true }));
       const lower = el("div", "skyfin-dv-lower");
       body.appendChild(lower);
 
@@ -8565,7 +8706,7 @@
       if (split.childElementCount) lower.appendChild(split);
 
       if (item.SeriesId && item.SeasonId) {
-        const episodes = itemsOf(await API.episodes(s.userId, item.SeriesId, { SeasonId: item.SeasonId }).catch(() => null));
+        const episodes = itemsOf(await Ahead.episodes(s, item.SeriesId, item.SeasonId).catch(() => null));
         if (!alive()) return true;
         if (episodes.length > 1) {
           const view = {
@@ -8629,7 +8770,7 @@
         }
         const mine = ++token;
         listBox.classList.add("is-loading");
-        const episodes = itemsOf(await API.episodes(s.userId, series.Id, { SeasonId: season.Id }));
+        const episodes = itemsOf(await Ahead.episodes(s, series.Id, season.Id));
         if (!alive() || mine !== token) return;
         listBox.classList.remove("is-loading");
         const head = el("h2", "skyfin-dv-ephead", { text: season.Name || "" });
@@ -8759,9 +8900,22 @@
 
   const Details = {
     async render(id, body, alive, s) {
-      const [item] = await Promise.all([API.item(s.userId, id), AudioPref.load()]);
-      if (!(await Kids.filter(s.userId, [item])).length) return alive() ? Kids.blocked(body) : true;
+      const known = Ahead.hint(id);
+      const ready = Ahead.has(s, id);
+      if (known) {
+        Ahead.prepare(known, s, true);
+        if (!ready) DetailView.preview(known, body, s);
+      }
+      const [item] = await Promise.all([Ahead.item(s, id), AudioPref.load()]);
+      const allowed = (await Kids.filter(s.userId, [item])).length > 0;
       if (!alive()) return true;
+      if (!allowed) {
+        body.className = "skyfin-page-body";
+        body.replaceChildren();
+        return Kids.blocked(body);
+      }
+      // Der Kopf aus der Karte bleibt stehen, bis die Seite ihn selbst ersetzt; die übrigen Seiten fangen leer an.
+      if (!DetailView.enabled() || !["Movie", "Series", "Episode"].includes(item.Type)) body.replaceChildren();
       switch (item.Type) {
         case "Movie":
         case "Video":
@@ -8772,7 +8926,7 @@
           return DetailView.enabled() ? DetailView.series(item, body, alive, s) : this.series(item, body, alive, s);
         case "Season":
           if (DetailView.enabled() && item.SeriesId) {
-            const series = await API.item(s.userId, item.SeriesId);
+            const series = await Ahead.item(s, item.SeriesId);
             if (!alive()) return true;
             return DetailView.series(series, body, alive, s, item.Id);
           }
@@ -8794,16 +8948,12 @@
       body.classList.add("skyfin-details");
       const rows = el("div", "skyfin-drows");
       body.append(createDetailHeader(item), createItemButtons(item, s, { play: () => playItem(item) }), rows);
-      // Die Reihe darf die Seite nicht aufhalten: nach drei Sekunden geht es ohne sie weiter.
-      const [collection, remakes] = await Promise.race([
-        Promise.all([
-          Collections.row(item, s).catch((error) => (console.warn("[Skyfin] Filmreihe nicht verfügbar", error), null)),
-          Remakes.row(item, s).catch(() => null),
-        ]),
-        new Promise((resolve) => setTimeout(resolve, 3000, [null, null])),
+      // Nach drei Sekunden geht es ohne die Filmreihe weiter.
+      const collection = Promise.race([
+        Collections.row(item, s).catch((error) => (console.warn("[Skyfin] Filmreihe nicht verfügbar", error), null)),
+        new Promise((resolve) => setTimeout(resolve, 3000, null)),
       ]);
-      if (!alive()) return true;
-      await appendDetailRows(item, s, rows, alive, [collection, remakes]);
+      await appendDetailRows(item, s, rows, alive, [collection, Remakes.row(item, s)]);
       return true;
     },
 
@@ -8811,8 +8961,8 @@
       setBackdrop(item);
       body.classList.add("skyfin-details");
       const [seasonsData, nextData] = await Promise.all([
-        API.seasons(s.userId, item.Id).catch(() => null),
-        API.nextUp(s.userId, { ...baseQuery(), SeriesId: item.Id, Limit: 1, EnableResumable: true }).catch(() => null),
+        Ahead.seasons(s, item.Id).catch(() => null),
+        Ahead.nextUp(s, item.Id).catch(() => null),
       ]);
       if (!alive()) return true;
       const seasons = itemsOf(seasonsData);
@@ -8922,7 +9072,7 @@
   /* Staffelansicht: Staffel-Tabs, Episodenreihe, Knöpfe der gewählten Episode */
   const Season = {
     async render(s, seriesId, seasonId, episodeId, body, alive) {
-      const [series, seasonsData] = await Promise.all([API.item(s.userId, seriesId), API.seasons(s.userId, seriesId)]);
+      const [series, seasonsData] = await Promise.all([Ahead.item(s, seriesId), Ahead.seasons(s, seriesId)]);
       if (!alive()) return true;
       const seasons = itemsOf(seasonsData);
       if (!seasons.length) return false;
@@ -8945,7 +9095,7 @@
         Pages.current = location.hash;
         const mine = ++token;
         content.classList.add("is-loading");
-        const episodes = itemsOf(await API.episodes(s.userId, seriesId, { SeasonId: id }));
+        const episodes = itemsOf(await Ahead.episodes(s, seriesId, id));
         if (!alive() || mine !== token) return;
         content.classList.remove("is-loading");
         this.fill(s, series, episodes, epId, content);
@@ -9133,7 +9283,10 @@
 
     const wrap = el("div", "skyfin-gridwrap");
     const bar = el("div", "skyfin-gridbar");
-    if (opts.title) bar.appendChild(el("h1", "skyfin-page-title", { text: opts.title }));
+    if (opts.title) {
+      const heading = bar.appendChild(el("h1", "skyfin-page-title"));
+      Promise.resolve(opts.title).then((text) => (heading.textContent = text));
+    }
     const sort = el("select", "skyfin-select", { "aria-label": TEXT.sortBy });
     SORTS.forEach(([value, label]) => sort.appendChild(el("option", "", { value, text: label })));
     // Filmreihen-Sortierung nur dort, wo ausschließlich Filme stehen.
@@ -9197,6 +9350,25 @@
       return q;
     };
 
+    // Die erste Seite vom letzten Mal, damit die Bibliothek sofort gefüllt ist.
+    const memory = opts.remember ? `grid|${s.userId}|${storeKey}` : "";
+    const memoryLook = () => (memory && Kids.policyPrint && !state.letter && state.sortBy !== "Random" ? JSON.stringify([Home.print(), state.sortBy, state.sortOrder, state.filter]) : "");
+    const waiting = (on) => {
+      if (on) grid.replaceChildren(...waitingCards(36, view));
+      else if (grid.classList.contains("is-waiting")) grid.replaceChildren();
+      grid.classList.toggle("is-waiting", on);
+    };
+    const showMemory = async () => {
+      const mine = state.token;
+      const look = memoryLook();
+      const saved = look ? await HomeCache.get(memory) : null;
+      if (mine !== state.token || state.total !== null) return;
+      if (!saved || saved.look !== look || !Array.isArray(saved.items)) return waiting(true);
+      state.shown = saved.items;
+      grid.replaceChildren(...saved.items.map((item) => createCard(item, view)));
+      count.textContent = TEXT.items(saved.total);
+    };
+
     const nearEnd = () => scroller.scrollTop + scroller.clientHeight > scroller.scrollHeight - 800;
 
     const loadMore = async () => {
@@ -9207,6 +9379,7 @@
         let data;
         let items;
         let advance = -1;
+        const first = state.start === 0;
         if (state.sortBy === SERIES_SORT || Kids.active()) {
           // Umsortieren geht nur mit der ganzen Liste: einmal alles laden, dann seitenweise anzeigen.
           // Die Reihenfolge entsteht aus der schlanken Filmliste; volle Daten gibt es nur für die nächste Seite.
@@ -9235,13 +9408,22 @@
         }
         state.start += advance < 0 ? items.length : advance;
         state.total = items.length || advance > 0 ? (data && data.TotalRecordCount) ?? state.start : state.start;
-        const fragment = document.createDocumentFragment();
-        items.forEach((item) => fragment.appendChild(createCard(item, view)));
-        grid.appendChild(fragment);
+        waiting(false);
+        const shown = state.shown;
+        state.shown = null;
+        // Steht die erste Seite schon richtig da, bleibt sie stehen.
+        if (!shown || JSON.stringify(shown) !== JSON.stringify(items)) {
+          if (shown) grid.replaceChildren();
+          grid.append(...items.map((item) => createCard(item, view)));
+        }
+        const look = first && memoryLook();
+        if (look) HomeCache.write(memory, { look, time: Date.now(), items, total: state.total });
         count.textContent = TEXT.items(state.total);
         if (!state.total) grid.replaceChildren(el("div", "skyfin-empty", { text: TEXT.empty }));
       } catch (error) {
         console.warn("[Skyfin] Raster konnte nicht geladen werden", error);
+        if (mine !== state.token) return;
+        waiting(false);
         state.total = state.start;
       } finally {
         if (mine === state.token) state.loading = false;
@@ -9255,6 +9437,8 @@
       state.total = null;
       state.all = null;
       state.loading = false;
+      state.shown = null;
+      waiting(false);
       grid.replaceChildren();
       count.textContent = "";
       scroller.scrollTop = 0;
@@ -9266,6 +9450,7 @@
       letters.querySelectorAll(".skyfin-letter").forEach((b) => b.classList.toggle("is-active", b.textContent === state.letter));
       localStorage.setItem(storeKey, JSON.stringify({ sortBy: state.sortBy, sortOrder: state.sortOrder, filter: state.filter }));
       loadMore();
+      showMemory();
     };
 
     const playAll = async (random) => {
@@ -9374,9 +9559,12 @@
     studios: TEXT.studiosTab,
   });
 
+  /** Die Bibliotheken kennt das Menü schon, dafür braucht es keine eigene Abfrage. */
+  const knownView = async (s, id) => (await Home.views(s).catch(() => [])).find((view) => normId(view.Id) === normId(id)) || null;
+
   const Library = {
     async render(s, libId, params, body, alive) {
-      const lib = await API.item(s.userId, libId);
+      const lib = (await knownView(s, libId)) || (await API.item(s.userId, libId));
       if (!alive()) return true;
       const type = lib.CollectionType || params.get("collectionType") || "";
       if (["music", "books", "photos", "playlists", "livetv"].includes(type)) return false;
@@ -9425,11 +9613,12 @@
             recursive: Boolean(itemType),
             wide,
             storageKey: `lib-${normId(lib.Id)}`,
+            remember: true,
           })
         );
       }
       if (key === "collections") {
-        return tabBody.appendChild(createGridView({ includeTypes: "BoxSet", recursive: true, storageKey: "collections" }));
+        return tabBody.appendChild(createGridView({ includeTypes: "BoxSet", recursive: true, storageKey: "collections", remember: true }));
       }
       const grid = await createFacetGrid(s, lib, itemType, key, alive);
       if (alive()) tabBody.appendChild(grid);
@@ -9443,17 +9632,17 @@
       const studioId = params.get("studioId");
       const parentId = params.get("parentId");
       const facetId = genreId || studioId;
-      const [parent, facet] = await Promise.all([
-        parentId ? API.item(s.userId, parentId).catch(() => null) : null,
-        facetId ? API.item(s.userId, facetId).catch(() => null) : null,
-      ]);
+      const parent = parentId ? (await knownView(s, parentId)) || (await API.item(s.userId, parentId).catch(() => null)) : null;
       if (!alive()) return true;
       if (!facetId && (!parent || ["Playlist", "MusicAlbum", "PhotoAlbum"].includes(parent.Type))) return false;
       const type = parent ? parent.CollectionType || "" : "";
       if (["music", "books", "photos", "playlists", "livetv"].includes(type)) return false;
       const itemType = itemTypeForCollection(type);
       if (parent && parent.Type === "CollectionFolder") Nav.select(normId(parent.Id));
-      const title = facet ? `${facet.Name}${parent ? ` · ${parent.Name}` : ""}` : (parent && parent.Name) || "";
+      const titleOf = (name) => [name, parent && parent.Name].filter(Boolean).join(" · ");
+      const clicked = facetId && Ahead.hints.get(facetId);
+      // Nur für die Überschrift muss das Raster nicht warten.
+      const title = !facetId ? titleOf("") : clicked ? titleOf(clicked.Name) : API.item(s.userId, facetId).then((facet) => titleOf(facet.Name)).catch(() => titleOf(""));
       body.classList.add("skyfin-library");
       body.appendChild(
         createGridView({
@@ -9665,6 +9854,7 @@
     reload() {
       const route = this.parse();
       if (!this.match(route)) return;
+      Ahead.clear();
       this.current = "";
       this.open(route);
     },
@@ -10131,6 +10321,7 @@
       const s = session();
       if (!s || !message || !message.MessageType) return;
       const data = message.Data || {};
+      if (/^(UserData|Library)Changed$/.test(message.MessageType)) Ahead.clear();
       if (message.MessageType === "UserDataChanged") {
         if (data.UserId && normId(data.UserId) !== normId(s.userId)) return;
         (data.UserDataList || []).forEach((entry) => entry && entry.ItemId && this.changed.set(normId(entry.ItemId), entry));
@@ -12336,8 +12527,15 @@
       if (blockForPlayback()) return;
       scheduleTick();
     };
-    window.addEventListener("hashchange", onNavigate);
-    window.addEventListener("popstate", onNavigate);
+    // Von einer Skyfin-Seite zur nächsten gibt es nichts abzuwarten.
+    const onMove = () => {
+      if (blockForPlayback()) return;
+      if (Home.shown && (Pages.match(Pages.parse()) || Home.isHomeRoute())) tick();
+      scheduleTick();
+    };
+    Ahead.bind();
+    window.addEventListener("hashchange", onMove);
+    window.addEventListener("popstate", onMove);
     document.addEventListener("viewshow", onNavigate, true);
     new MutationObserver((mutations) => {
       if (blockForPlayback()) return;

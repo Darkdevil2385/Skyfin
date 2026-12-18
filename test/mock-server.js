@@ -360,7 +360,7 @@ http
     const p = url.pathname;
     // Cookie „traege=100“: Antwortzeiten wie bei einem echten Server, schwere Abfragen dauern ein Mehrfaches (siehe test/start-test.js).
     const lag = !res.lagged && /traege=(\d+)/.exec(req.headers.cookie || "");
-    if (lag && /^\/(Users|UserViews|UserItems|Items|Shows|Genres|Studios|DisplayPreferences|Persons|LiveTv|Skyfin\/(config|top|cinema|upcoming|titles))/i.test(p) && !/\/Images\//.test(p)) {
+    if (lag && /^\/(Users|UserViews|UserItems|Items|Shows|Genres|Studios|DisplayPreferences|Persons|LiveTv|Skyfin\/(config|top|collection|cinema|upcoming|titles))/i.test(p) && !/\/Images\//.test(p)) {
       res.lagged = true;
       const query = url.searchParams;
       const heavy = /Episode/.test(query.get("IncludeItemTypes") || "") || /NextUp/.test(p) ? 4 : /Random/.test(query.get("SortBy") || "") ? 3 : /Latest|Resume|Genres|Studios/.test(p) ? 2 : 1;
@@ -449,7 +449,7 @@ http
       try {
         overlay = JSON.parse(fs.readFileSync(path.join(__dirname, "dev-config.json"), "utf8"));
       } catch {}
-      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", groupRooms: true, topRow: "Top", wishes: true, profiles: PROFILES, languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], ...overlay, ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
+      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", groupRooms: true, topRow: "Top", wishes: true, profiles: PROFILES, languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], ...overlay, ...(/klassisch=1/.test(req.headers.cookie || "") && { detailLayout: "Classic" }), ...(/kinder=1/.test(req.headers.cookie || "") && { kidsMode: "On", kidsMaxAge: 6 }), ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
     }
     // Avatar eines Profils: Das Kennzeichen ist sein Name, siehe TestAccounts.
     const face = /^\/Users\/\w+\/Images\/Primary$/.test(p) && /^(\w+)\/([^/\\]+)$/.exec(url.searchParams.get("tag") || "");
@@ -470,7 +470,7 @@ http
       return res.end();
     }
     // Bildschirmzeit: darf vor der Sperre nie die Seite zeigen. Braucht „skyfin-profile“ und „skyfin-raum“; Ergebnis in window.__out.
-    if (p === "/mock/frueh-test.js" || p === "/mock/start-test.js") {
+    if (p === "/mock/frueh-test.js" || p === "/mock/start-test.js" || p === "/mock/seiten-test.js") {
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(fs.readFileSync(path.join(__dirname, path.basename(p))));
     }

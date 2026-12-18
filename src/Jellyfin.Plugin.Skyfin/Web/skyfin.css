@@ -9271,10 +9271,11 @@ html.skyfin-plugins-denied #pluginsPage .content-primary > .MuiStack-root > .Mui
 }
 
 /* ------------------------------------------------------------------ */
-/* Platzhalter, solange eine Reihe zum ersten Mal lädt                  */
+/* Platzhalter, solange eine Reihe oder ein Raster zum ersten Mal lädt  */
 /* ------------------------------------------------------------------ */
 
-.skyfin-row.is-waiting {
+.skyfin-row.is-waiting,
+.skyfin-grid.is-waiting {
   pointer-events: none;
 }
 
@@ -9288,6 +9289,7 @@ html.skyfin-plugins-denied #pluginsPage .content-primary > .MuiStack-root > .Mui
 }
 
 .skyfin-row.is-waiting .skyfin-card,
+.skyfin-grid.is-waiting .skyfin-card,
 .skyfin-row.is-waiting .skyfin-row-title {
   animation: skyfin-waiting 1.4s ease-in-out infinite alternate;
 }

@@ -216,6 +216,8 @@ const itemById = (id) => {
   return fullMovie(0);
 };
 
+const numberedMovie = (i) => ({ ...movie(i), Name: `${titles[i % titles.length]}${i >= titles.length ? ` ${Math.floor(i / titles.length) + 1}` : ""}` });
+
 const listItems = (q) => {
   const types = (q.get("IncludeItemTypes") || "Movie").split(",");
   const parent = q.get("ParentId");
@@ -225,7 +227,7 @@ const listItems = (q) => {
   } else if (types.includes("Episode")) pool = Array.from({ length: 12 }, (_, i) => episode(i));
   else if (types.includes("Series") && !types.includes("Movie")) pool = Array.from({ length: SHOTS ? shows.length : 23 }, (_, i) => series(i));
   else if (types.includes("BoxSet")) pool = [itemById("bs1"), { ...itemById("bs1"), Id: "bs1", Name: "Helden-Sammlung" }];
-  else pool = Array.from({ length: SHOTS ? titles.length : 137 }, (_, i) => ({ ...movie(i), Name: `${titles[i % titles.length]}${i >= titles.length ? ` ${Math.floor(i / titles.length) + 1}` : ""}` }));
+  else pool = Array.from({ length: SHOTS ? titles.length : 137 }, (_, i) => numberedMovie(i));
   const letter = q.get("NameStartsWith");
   if (letter) pool = pool.filter((x) => x.Name.toUpperCase().startsWith(letter));
   if (q.get("NameLessThan")) pool = pool.filter((x) => !/^[A-Za-z]/.test(x.Name));
@@ -302,6 +304,31 @@ const svg = (id, type) => {
     <rect width="100%" height="100%" fill="url(#d)"/>${title}</svg>`;
 };
 
+// Der Aufruf mit „profile“ schaltet „Wer schaut?“ ein (dazu test/raum starten). Angemeldet wird dann über den Browserspeicher wie bei Jellyfin.
+const PROFILES = process.argv.includes("profile");
+const signIn = `<script>
+  if (${PROFILES}) {
+    if (!localStorage.getItem("jellyfin_credentials") && !/abgemeldet/.test(location.search)) localStorage.setItem("jellyfin_credentials", JSON.stringify({ Servers: [{ Id: "srv", UserId: "1".repeat(32), AccessToken: "admin", DateLastAccessed: 1 }] }));
+    let own = (JSON.parse(localStorage.getItem("jellyfin_credentials") || "{}").Servers || [{}])[0];
+    // Mit „?abgemeldet“: Anmelden wie Jellyfin, ohne Neuladen.
+    window.mockLogin = (UserId, AccessToken) => {
+      own = { Id: "srv", UserId, AccessToken, DateLastAccessed: 1 };
+      localStorage.setItem("jellyfin_credentials", JSON.stringify({ Servers: [own] }));
+      history.pushState(null, "", "#/home");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    };
+    ApiClient.accessToken = () => own.AccessToken;
+    ApiClient.getCurrentUserId = () => own.UserId;
+    ApiClient.logout = async () => localStorage.removeItem("jellyfin_credentials");
+  }
+</script>`;
+
+/** Ladebildschirm im Seitenkopf, direkt aus SkyfinTag.cs: Die Verkettung dort ist auch gültiges JavaScript. */
+const bootHead = () => {
+  const source = fs.readFileSync(path.join(__dirname, "../src/Jellyfin.Plugin.Skyfin/Injection/SkyfinTag.cs"), "utf8");
+  const part = /return head\s*\+ ("<style data-skyfin-boot=\\"home[\s\S]*?)\+ script;/.exec(source)[1];
+  return new Function("basePath", "login", `return (${part});`)("/Skyfin", "");
+};
 const indexHtml = `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><title>Skyfin Test</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
@@ -314,6 +341,8 @@ ${SHOTS ? "<style>*,*::before,*::after{transition:none!important;animation-durat
     serverId: () => "srv", deviceId: () => "dev", deviceName: () => "Test", appName: () => "Test", appVersion: () => "1",
   };
 </script>
+${PROFILES ? bootHead() : ""}
+${signIn}
 <script defer src="/Skyfin/skyfin.js"></script>
 <script>
   // ?osd zeigt die nachgebaute Player-Leiste, ?osd=liste öffnet dazu „Als Nächstes“.
@@ -326,12 +355,20 @@ ${SHOTS ? "<style>*,*::before,*::after{transition:none!important;animation-durat
 </head><body><div class="skinHeader">Jellyfin-Kopfleiste</div><div class="skinBody" style="min-height:200vh"><div style="border:2px solid red;height:190vh">Jellyfin-Seite</div></div><header class="MuiAppBar-root" style="position:fixed;top:0;left:0;right:0;height:48px;background:#333;z-index:1100">MUI-Leiste</header><div id="indexPage"><div id="homeTab"></div></div></body></html>`;
 
 http
-  .createServer((req, res) => {
+  .createServer(function handle(req, res) {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     const p = url.pathname;
+    // Cookie „traege=100“: Antwortzeiten wie bei einem echten Server, schwere Abfragen dauern ein Mehrfaches (siehe test/start-test.js).
+    const lag = !res.lagged && /traege=(\d+)/.exec(req.headers.cookie || "");
+    if (lag && /^\/(Users|UserViews|UserItems|Items|Shows|Genres|Studios|DisplayPreferences|Persons|LiveTv|Skyfin\/(config|top|cinema|upcoming|titles))/i.test(p) && !/\/Images\//.test(p)) {
+      res.lagged = true;
+      const query = url.searchParams;
+      const heavy = /Episode/.test(query.get("IncludeItemTypes") || "") || /NextUp/.test(p) ? 4 : /Random/.test(query.get("SortBy") || "") ? 3 : /Latest|Resume|Genres|Studios/.test(p) ? 2 : 1;
+      return void setTimeout(() => handle(req, res), Number(lag[1]) * heavy);
+    }
     if (p.startsWith("/Videos/") || p.startsWith("/mock/transcode")) return require("./raum/jellyfin")(req, res, url);
     // Gruppenraum: läuft als echter Plugin-Code in test/raum (Port 8101, „dotnet run --project test/raum“).
-    if (p.startsWith("/Skyfin/rooms")) {
+    if (/^\/Skyfin\/(rooms|profiles|wishes)/.test(p) || p === "/mock/wunsch-da") {
       const target = p === "/Skyfin/rooms" ? `${p}?itemId=${"0".repeat(31)}${url.searchParams.get("itemId") === "m11" ? 1 : 2}` : req.url;
       const forward = http.request({ host: "127.0.0.1", port: 8101, path: target, method: req.method, headers: req.headers }, (answer) => {
         res.writeHead(answer.statusCode, answer.headers);
@@ -340,6 +377,9 @@ http
       });
       forward.on("error", () => (res.headersSent ? res.destroy() : json(res, {}, 502)));
       res.on("close", () => forward.destroy());
+      // Cookie „langsam=1500“: Die Bildschirmzeit antwortet so viel später (bleibt der Ladebildschirm solange stehen?).
+      const slow = /^\/Skyfin\/profiles(\/screen)?$/.test(p) && req.method === "GET" && /langsam=(\d+)/.exec(req.headers.cookie || "");
+      if (slow) return void setTimeout(() => req.pipe(forward), Number(slow[1]));
       return req.pipe(forward);
     }
     // Ablage für das Testvideo aus test/raum/testvideo.html.
@@ -369,6 +409,7 @@ http
       return res.end(fs.readFileSync(path.join(WEB, p.slice(8))));
     }
     if (p === "/Skyfin/cinema" || p === "/Skyfin/streaming" || p === "/Skyfin/upcoming-episodes") return json(res, []);
+    if (p === "/Skyfin/top") return json(res, { movies: ["m5", "m1", "m38", "m12", "m7", "m20", "m3", "m44", "m9", "m15", "m30"], series: ["s1", "s0", "s3", "s2"] });
     if (p === "/Skyfin/ratings") return json(res, { imdb: 7.8, votes: 48211, tomatoes: 91, metacritic: 74 });
     const asset = p.match(/^\/Skyfin\/(skyfin\.js|skyfin\.css)$/);
     if (asset) {
@@ -408,11 +449,18 @@ http
       try {
         overlay = JSON.parse(fs.readFileSync(path.join(__dirname, "dev-config.json"), "utf8"));
       } catch {}
-      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", groupRooms: true, languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], ...overlay, ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
+      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", groupRooms: true, topRow: "Top", wishes: true, profiles: PROFILES, languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], ...overlay, ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
+    }
+    // Avatar eines Profils: Das Kennzeichen ist sein Name, siehe TestAccounts.
+    const face = /^\/Users\/\w+\/Images\/Primary$/.test(p) && /^(\w+)\/([^/\\]+)$/.exec(url.searchParams.get("tag") || "");
+    if (face) {
+      res.writeHead(200, { "Content-Type": "image/webp" });
+      return res.end(fs.readFileSync(path.join(WEB, "avatars", face[1], `${face[2]}.webp`)));
     }
     const img = p.match(/^\/(?:Items|Users)\/([^/]+)\/Images\/(\w+)/);
     if (img) {
-      res.writeHead(200, { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*" });
+      // Wie Jellyfin: mit „tag“ darf der Browser das Bild behalten.
+      res.writeHead(200, { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*", ...(url.searchParams.get("tag") && { "Cache-Control": "public, max-age=31536000" }) });
       return res.end(svg(img[1], img[2]));
     }
     if (p === "/Sessions") return json(res, [{ Id: "sess1" }]);
@@ -420,6 +468,11 @@ http
       lastPlayCommand = Object.fromEntries(url.searchParams);
       res.writeHead(204);
       return res.end();
+    }
+    // Bildschirmzeit: darf vor der Sperre nie die Seite zeigen. Braucht „skyfin-profile“ und „skyfin-raum“; Ergebnis in window.__out.
+    if (p === "/mock/frueh-test.js" || p === "/mock/start-test.js") {
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(fs.readFileSync(path.join(__dirname, path.basename(p))));
     }
     if (p === "/mock/last-play") return json(res, lastPlayCommand);
     if (p === "/UserViews") return json(res, { Items: views });
@@ -451,8 +504,15 @@ http
       return json(res, parent === "lib2" ? shows.map((_, i) => episode(i)) : Array.from({ length: 14 }, (_, i) => movie(i + 2)));
     }
     if (p === "/Items" && url.searchParams.get("Ids")) {
-      const items = url.searchParams.get("Ids").split(",").map(itemById);
+      // Wie in Jellyfin: dieselben Angaben wie in den Listen.
+      const items = url.searchParams.get("Ids").split(",").map((id) => (/^m\d+$/.test(id) ? numberedMovie(Number(id.slice(1))) : itemById(id))).filter((item) => item && item.Name);
       return json(res, { Items: items, TotalRecordCount: items.length });
+    }
+    // Cookie „genrelangsam=600“: Genre-Abfragen dauern so lange wie bei einer großen Bibliothek.
+    const slowGenres = (p === "/Genres" || url.searchParams.get("GenreIds")) && /genrelangsam=(\d+)/.exec(req.headers.cookie || "");
+    if (slowGenres) {
+      const answer = p === "/Genres" ? { Items: genreNames.map((Name, i) => ({ Id: `g${i}`, Name, Type: "Genre" })) } : listItems(url.searchParams);
+      return void setTimeout(() => json(res, answer), Number(slowGenres[1]));
     }
     if (p === "/Items") return json(res, listItems(url.searchParams));
     const showMatch = p.match(/^\/Shows\/s(\d+)\/(Seasons|Episodes)$/);

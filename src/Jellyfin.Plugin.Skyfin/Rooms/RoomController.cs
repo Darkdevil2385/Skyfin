@@ -55,6 +55,13 @@ public class RoomController : ControllerBase
 
     public sealed record NextRequest([property: JsonPropertyName("episode")] int Episode);
 
+    public sealed record KickRequest([property: JsonPropertyName("id")] int Id);
+
+    public sealed record TracksRequest(
+        [property: JsonPropertyName("episode")] int Episode,
+        [property: JsonPropertyName("audio")] int? Audio,
+        [property: JsonPropertyName("burned")] int? Burned);
+
     public sealed record SettingsRequest([property: JsonPropertyName("guestPause")] bool GuestPause);
 
     public sealed record WishRequest([property: JsonPropertyName("playing")] bool Playing);
@@ -216,7 +223,7 @@ public class RoomController : ControllerBase
         Response.Headers.CacheControl = "no-store";
         Response.Headers["X-Accel-Buffering"] = "no";
 
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted, room.Ended);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted, room.Ended, member.Removed.Token);
         var channel = room.Connect(member);
         try
         {
@@ -244,9 +251,10 @@ public class RoomController : ControllerBase
         }
         catch (OperationCanceledException)
         {
-            if (room.Ended.IsCancellationRequested && !HttpContext.RequestAborted.IsCancellationRequested)
+            if (!HttpContext.RequestAborted.IsCancellationRequested)
             {
-                await Response.WriteAsync("event: ended\ndata: {}\n\n", CancellationToken.None).ConfigureAwait(false);
+                var reason = room.Ended.IsCancellationRequested ? "ended" : "removed";
+                await Response.WriteAsync($"event: {reason}\ndata: {{}}\n\n", CancellationToken.None).ConfigureAwait(false);
             }
         }
         finally
@@ -345,6 +353,25 @@ public class RoomController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Gastgeber: einen Gast aus dem Raum entfernen.</summary>
+    [HttpPost("{id}/kick")]
+    [AllowAnonymous]
+    public ActionResult Kick([FromRoute] string id, [FromBody] KickRequest request)
+    {
+        var room = Find(id);
+        if (room is null || Member(room) is not { } member)
+        {
+            return NotFound();
+        }
+
+        if (!member.IsHost)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        return room.Remove(request.Id) ? Json(new { pin = room.Pin }) : NotFound();
+    }
+
     /// <summary>Eigenen Avatar wechseln; ohne Angabe bleibt der Anfangsbuchstabe.</summary>
     [HttpPost("{id}/avatar")]
     [AllowAnonymous]
@@ -393,7 +420,49 @@ public class RoomController : ControllerBase
     /// <summary>Gastgeber: im selben Raum mit der nächsten Folge weitermachen. Welche das ist, bestimmt der Server.</summary>
     [HttpPost("{id}/next")]
     [AllowAnonymous]
-    public async Task<ActionResult> Next([FromRoute] string id, [FromBody] NextRequest request)
+    public Task<ActionResult> Next([FromRoute] string id, [FromBody] NextRequest request) =>
+        ChangeAsync(id, request.Episode, room => room.Next is { } next ? (next.ItemId, room.Video.Audio, room.Video.Burned) : null);
+
+    /// <summary>Gastgeber: andere Tonspur oder Untertitel fest im Bild, für alle und an derselben Stelle.</summary>
+    [HttpPost("{id}/tracks")]
+    [AllowAnonymous]
+    public Task<ActionResult> Tracks([FromRoute] string id, [FromBody] TracksRequest request) =>
+        ChangeAsync(id, request.Episode, room =>
+        {
+            RoomTrack? Track(string kind, int? index) => room.Video.Tracks.FirstOrDefault(t => t.Kind == kind && t.Index == index);
+            var audio = request.Audio is null ? room.Video.Audio : Track("audio", request.Audio);
+            var burned = Track("image", request.Burned);
+            return (audio is null && request.Audio is not null) || (burned is null && request.Burned is not null) ? null : (room.Video.ItemId, audio, burned);
+        });
+
+    /// <summary>Untertitel als Text. Jeder im Raum wählt seine eigenen; 202 heißt: Jellyfin holt sie noch aus der Datei.</summary>
+    [HttpGet("{id}/subtitles/{index:int}.vtt")]
+    [AllowAnonymous]
+    public async Task<ActionResult> Subtitles([FromRoute] string id, [FromRoute] int index)
+    {
+        var room = Find(id);
+        if (room is null || Member(room) is null || room.Video is not { Subtitles: not null } video || !video.Tracks.Any(t => t.Kind == "text" && t.Index == index))
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        var text = room.Subtitles.Get(_clients, video, index, room.OwnerToken, room.Ended);
+        try
+        {
+            // Kürzer, als Proxys üblicherweise auf eine Antwort warten.
+            return await Task.WhenAny(text, Task.Delay(TimeSpan.FromSeconds(15), HttpContext.RequestAborted)).ConfigureAwait(false) == text
+                ? Content(await text.ConfigureAwait(false), "text/vtt; charset=utf-8")
+                : Accepted();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Skyfin: Untertitel für den Gruppenraum nicht abrufbar");
+            return StatusCode(StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private async Task<ActionResult> ChangeAsync(string id, int episode, Func<Room, (Guid ItemId, RoomTrack? Audio, RoomTrack? Burned)?> choose)
     {
         var room = Find(id);
         if (room is null || Member(room) is not { } member)
@@ -406,7 +475,7 @@ public class RoomController : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        if (room.Next is not { } next || !room.BeginChange(request.Episode))
+        if (choose(room) is not { } next || !room.BeginChange(episode))
         {
             return StatusCode(StatusCodes.Status409Conflict);
         }
@@ -416,17 +485,17 @@ public class RoomController : ControllerBase
         var old = room.Video;
         try
         {
-            video = _media.Find(next.ItemId, room.OwnerId);
+            video = _media.Find(next.ItemId, room.OwnerId, next.Audio, next.Burned);
             stream = video is null ? null : await LoadAsync(video, room.OwnerToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or FormatException or OperationCanceledException)
         {
-            _logger.LogWarning(ex, "Skyfin: Nächste Folge für den Gruppenraum nicht abrufbar");
+            _logger.LogWarning(ex, "Skyfin: Anderes Video für den Gruppenraum nicht abrufbar");
             video = null;
         }
         finally
         {
-            room.EndChange(video, stream, video is null ? null : _media.Next(next.ItemId, room.OwnerId));
+            room.EndChange(video, stream, video is null ? null : _media.Next(next.ItemId, room.OwnerId), next.ItemId == old.ItemId);
         }
 
         if (video is null)
@@ -499,7 +568,7 @@ public class RoomController : ControllerBase
         }
 
         Response.Headers.CacheControl = "no-store";
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted, room.Ended);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted, room.Ended, member.Removed.Token);
         try
         {
             if (number < 0)
@@ -538,12 +607,13 @@ public class RoomController : ControllerBase
     public ActionResult Video([FromRoute] string id)
     {
         var room = Find(id);
-        if (room is null || room.Stream is not null || Member(room) is null)
+        if (room is null || room.Stream is not null || Member(room) is not { } member)
         {
             return NotFound();
         }
 
         Response.RegisterForDispose(room.Ended.Register(HttpContext.Abort));
+        Response.RegisterForDispose(member.Removed.Token.Register(HttpContext.Abort));
         Response.Headers.CacheControl = "no-store";
         return PhysicalFile(room.Video.Path, room.Video.ContentType, enableRangeProcessing: true);
     }

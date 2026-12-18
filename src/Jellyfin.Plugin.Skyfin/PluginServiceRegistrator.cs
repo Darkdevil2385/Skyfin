@@ -14,5 +14,11 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService<IndexFilePatcher>();
         serviceCollection.AddSingleton<Rooms.RoomStore>();
         serviceCollection.AddSingleton<Rooms.IRoomMedia, Rooms.LibraryRoomMedia>();
+        serviceCollection.AddSingleton(_ => new Profiles.ProfileStore(Path.Combine(Plugin.Instance!.DataPath, "profiles.json")));
+        serviceCollection.AddSingleton<Profiles.IProfileAccounts, Profiles.JellyfinAccounts>();
+        serviceCollection.AddSingleton<Profiles.IScreenSessions, Profiles.JellyfinScreenSessions>();
+        serviceCollection.AddHostedService<Profiles.ScreenWatcher>();
+        serviceCollection.AddSingleton(_ => new Wishes.WishStore(Path.Combine(Plugin.Instance!.DataPath, "wishes.json")));
+        serviceCollection.AddSingleton<Wishes.IWishWorld, Wishes.JellyfinWishes>();
     }
 }

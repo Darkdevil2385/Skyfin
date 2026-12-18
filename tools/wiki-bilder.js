@@ -120,7 +120,7 @@ const SHOTS = {
   "settings-rows": settings("rows"),
   "settings-services": settings("services"),
   "settings-extras": settings("extras"),
-  "settings-check": settings("check", { run: [tab("check"), `${byText("button", "Start check")}.click()`], pause: 4000 }),
+  "settings-check": settings("check", { run: [tab("system"), `${byText("button", "Start check")}.click()`], pause: 4000 }),
   "settings-status": settings("system"),
   "report": { run: [menu("Customize Skyfin"), `${byText(".skyfin-prefs button", "Report a problem")}.click()`] },
   "room-button": { url: `${PAGE}#/details?id=m11&serverId=srv`, run: [`document.querySelector('[title="Watch together"]').focus()`], hover: `(() => { const r = document.querySelector('[title="Watch together"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()` },

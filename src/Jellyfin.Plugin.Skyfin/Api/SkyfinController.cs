@@ -47,7 +47,10 @@ public class SkyfinController : ControllerBase
 
     [HttpGet("skyfin.js")]
     [AllowAnonymous]
-    public ActionResult GetScript() => Resource("skyfin.js", "application/javascript; charset=utf-8");
+    public ActionResult GetScript() => Resource("skyfin.js", "application/javascript; charset=utf-8", KeyedCacheControl);
+
+    /// <summary>Der Schlüssel in der Adresse wechselt mit jedem Serverstart; mit dem aktuellen darf der Browser die Datei behalten.</summary>
+    private string KeyedCacheControl => Request.Query["v"] == SkyfinTag.CacheKey ? ImageCacheControl : "no-cache";
 
     /// <summary>Eigene Schriften aus dem Schriften-Ordner: Liste der Familien für die Auswahl.</summary>
     [HttpGet("fonts")]
@@ -126,11 +129,11 @@ public class SkyfinController : ControllerBase
 
     [HttpGet("skyfin.css")]
     [AllowAnonymous]
-    public ActionResult GetStyle() => Resource("skyfin.css", "text/css; charset=utf-8");
+    public ActionResult GetStyle() => Resource("skyfin.css", "text/css; charset=utf-8", KeyedCacheControl);
 
     [HttpGet("theme.css")]
     [AllowAnonymous]
-    public ActionResult GetTheme() => Resource("skyfin-theme.css", "text/css; charset=utf-8");
+    public ActionResult GetTheme() => Resource("skyfin-theme.css", "text/css; charset=utf-8", KeyedCacheControl);
 
     /// <summary>Sprachdatei der Oberfläche. Jede Datei in Web/lang ist ohne weiteren Code eine wählbare Sprache.</summary>
     [HttpGet("lang/{code}.json")]
@@ -1087,32 +1090,8 @@ public class SkyfinController : ControllerBase
         }
     }
 
-    /// <summary>Antwort von TMDb; bei einem Fehlerstatus ist <c>Document</c> leer.</summary>
-    private sealed record TmdbResult(int Status, JsonDocument? Document) : IDisposable
-    {
-        public void Dispose() => Document?.Dispose();
-    }
-
-    private async Task<TmdbResult> TmdbGetAsync(string key, string pathAndQuery)
-    {
-        // 32 Hex-Zeichen = klassischer v3-Schlüssel, alles andere ist ein v4-Token.
-        var isV3 = key.Length == 32 && key.All(char.IsAsciiHexDigit);
-        var url = "https://api.themoviedb.org/3/" + pathAndQuery + (isV3 ? "&api_key=" + key : string.Empty);
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        if (!isV3)
-        {
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
-        }
-
-        using var response = await _httpClientFactory.CreateClient().SendAsync(request, HttpContext.RequestAborted).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            return new TmdbResult((int)response.StatusCode, null);
-        }
-
-        var body = await response.Content.ReadAsStringAsync(HttpContext.RequestAborted).ConfigureAwait(false);
-        return new TmdbResult(200, JsonDocument.Parse(body));
-    }
+    private Task<TmdbResult> TmdbGetAsync(string key, string pathAndQuery) =>
+        Tmdb.GetAsync(_httpClientFactory, key, pathAndQuery, HttpContext.RequestAborted);
 
     [HttpGet("config")]
     [AllowAnonymous]
@@ -1167,6 +1146,7 @@ public class SkyfinController : ControllerBase
             ["fontFamily"] = FontValue(config.FontFamily, "Default"),
             ["fontHeading"] = FontValue(config.FontHeading, "Inherit"),
             ["fontMenu"] = FontValue(config.FontMenu, "Inherit"),
+            ["genreCards"] = config.GenreCards is "Slices" or "CoverFlow" or "PosterFlow" or "PosterSlices" or "PosterWall" or "CoverWall" ? config.GenreCards : "Single",
             ["cardTitles"] = config.CardTitles is "Always" or "Never" ? config.CardTitles : "Auto",
             ["homeLayout"] = config.HomeLayout is "Banner" or "Compact" or "Cinema" ? config.HomeLayout : "Classic",
             ["nightMode"] = config.NightMode is "Time" or "System" ? config.NightMode : "Off",
@@ -1194,6 +1174,10 @@ public class SkyfinController : ControllerBase
             ["navStyle"] = config.NavStyle is "Top" or "Bottom" ? config.NavStyle : "Side",
             ["yearReview"] = config.YearReview,
             ["groupRooms"] = config.GroupRooms,
+            ["profiles"] = config.Profiles is "Admins" or "All",
+            ["topRow"] = config.TopRow is "Top" or "Bottom" ? config.TopRow : "Off",
+            ["sleepTimer"] = config.SleepTimer,
+            ["wishes"] = config.Wishes && !string.IsNullOrWhiteSpace(config.TmdbApiKey),
             ["kidsMode"] = config.KidsMode is "On" or "Off" ? config.KidsMode : "Auto",
             ["kidsMaxAge"] = config.KidsMaxAge is 0 or 6 or 12 ? config.KidsMaxAge : 6,
             ["tmdbTrailers"] = !string.IsNullOrWhiteSpace(config.TmdbApiKey),

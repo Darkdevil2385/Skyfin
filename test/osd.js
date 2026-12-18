@@ -16,6 +16,6 @@
   p.querySelector(".btnUserRating").dataset.id = window.__osdItem || "x0_1_9";
   p.querySelector(".btnNextTrack").addEventListener("click", () => (window.__next = (window.__next || 0) + 1));
   const css = document.createElement("style");
-  css.textContent = ".paper-icon-button-light{background:none;border:0;color:#fff;font-size:1.6em;padding:.4em}.video_library::before{content:'video_library'}";
+  css.textContent = ".paper-icon-button-light{background:none;border:0;color:#fff;font-size:1.6em;padding:.4em}.video_library::before{content:'video_library'}.bedtime::before{content:'bedtime'}";
   document.body.append(css, v, p);
 })();

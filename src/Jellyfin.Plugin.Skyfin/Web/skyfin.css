@@ -1571,6 +1571,12 @@ html.skyfin-home-active .MuiDrawer-docked {
   grid-template-columns: 1fr;
 }
 
+.skyfin-prefs-hint {
+  grid-column: 1 / -1;
+  color: var(--skyfin-on-surface-variant);
+  font-size: 0.85rem;
+}
+
 .skyfin-prefs-field {
   display: flex;
   flex-direction: column;
@@ -1789,6 +1795,289 @@ html.skyfin-home-active .MuiDrawer-docked {
   .skyfin-prefs-tools {
     grid-column: 1 / -1;
     justify-content: flex-end;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* „Wer schaut?“: Profile unter einem Login                            */
+/* ------------------------------------------------------------------ */
+
+html.skyfin-who-open {
+  overflow: hidden;
+}
+
+.skyfin-who {
+  --skyfin-background: #15121c;
+  --skyfin-on-surface: #e8dff0;
+  --skyfin-on-surface-variant: #ccc3d9;
+  --skyfin-tertiary: #a071f8;
+  --skyfin-border-solid: #741bf8;
+  --skyfin-bg-rgb: 21, 18, 28;
+  --skyfin-fg-rgb: 232, 223, 240;
+  --skyfin-accent-rgb: 116, 27, 248;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4rem;
+  box-sizing: border-box;
+  padding: 2rem 1.2rem;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 0, #2c1a52, #15121c 62%);
+  scrollbar-color: rgba(var(--skyfin-fg-rgb), 0.3) transparent;
+  color: var(--skyfin-on-surface);
+  font-size: 1rem;
+}
+
+/* Mittig, solange es passt, sonst von oben scrollbar. */
+.skyfin-who > :first-child {
+  margin-top: auto;
+}
+
+.skyfin-who > :last-child {
+  margin-bottom: auto;
+}
+
+.skyfin-who h1 {
+  margin-bottom: 0;
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-weight: 600;
+  text-align: center;
+}
+
+.skyfin-who h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.skyfin-who-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.6rem 2rem;
+  max-width: 62rem;
+}
+
+.skyfin-who-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: clamp(7.2rem, 17vw, 10rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--skyfin-on-surface-variant);
+  font: inherit;
+  cursor: pointer;
+}
+
+.skyfin-who-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #741bf8, #1b6cf8);
+  color: #fff;
+  font-size: 3.4rem;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.skyfin-who-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.skyfin-who-face .skyfin-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  background: rgba(0, 0, 0, 0.5);
+  font-size: 2.6rem;
+}
+
+.skyfin-who-tile.is-add .skyfin-who-face {
+  background: rgba(var(--skyfin-fg-rgb), 0.1);
+}
+
+.skyfin-who-tile.is-add .skyfin-icon {
+  background: none;
+}
+
+.skyfin-who-tile:hover,
+.skyfin-who-tile:focus-visible {
+  outline: none;
+  color: #fff;
+}
+
+.skyfin-who-tile:hover .skyfin-who-face,
+.skyfin-who-tile:focus-visible .skyfin-who-face {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.skyfin-who-name {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.skyfin-who-name .skyfin-icon {
+  font-size: 1rem;
+  opacity: 0.75;
+}
+
+.skyfin-who-age {
+  margin-top: -0.3rem;
+  font-size: 0.85rem;
+}
+
+.skyfin-who-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+}
+
+.skyfin-who-error {
+  min-height: 1.3em;
+  color: #ffb4ab;
+  text-align: center;
+}
+
+.skyfin-who-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  max-width: 28rem;
+  text-align: center;
+}
+
+.skyfin-who-pin p {
+  margin: 0;
+}
+
+.skyfin-who-pin .skyfin-who-face {
+  width: 7rem;
+}
+
+.skyfin-who-pin input {
+  box-sizing: border-box;
+  width: 11rem;
+  height: 3.6rem;
+  padding: 0 0 0 0.6rem;
+  border: 2px solid rgba(var(--skyfin-fg-rgb), 0.3);
+  border-radius: 12px;
+  background: rgba(var(--skyfin-fg-rgb), 0.08);
+  color: #fff;
+  font-size: 2rem;
+  letter-spacing: 0.6rem;
+  text-align: center;
+}
+
+.skyfin-who-pin input:focus {
+  border-color: #fff;
+  outline: none;
+}
+
+.skyfin-who-edit {
+  flex: none;
+  width: min(40rem, 100%);
+  max-height: none;
+  overflow: visible;
+}
+
+.skyfin-who-edit small {
+  color: var(--skyfin-on-surface-variant);
+  font-size: 0.8rem;
+}
+
+.skyfin-who-edit .skyfin-who-warning {
+  display: flex;
+  gap: 0.4rem;
+  color: #ffcf70;
+}
+
+.skyfin-who-warning:empty {
+  display: none !important;
+}
+
+.skyfin-who-warning .skyfin-icon {
+  flex: none;
+  font-size: 1.1rem;
+}
+
+.skyfin-who-edit .skyfin-avatar-gallery {
+  grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+  gap: 0.4rem;
+  min-height: 5rem;
+}
+
+.skyfin-who-edit .skyfin-avatar-choice img {
+  width: 4.4rem;
+  height: 4.4rem;
+}
+
+.skyfin-who-digits {
+  width: 8rem;
+  letter-spacing: 0.3rem;
+}
+
+.skyfin-who-ages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.skyfin-who-edit .skyfin-prefs-field > .skyfin-prefs-ghost {
+  align-self: flex-start;
+}
+
+.skyfin-who .skyfin-prefs-ghost[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--skyfin-border-solid);
+  color: #fff;
+}
+
+.skyfin-who .skyfin-who-delete {
+  border-color: #b3261e;
+}
+
+.skyfin-who .skyfin-prefs-primary.skyfin-who-delete {
+  background: #b3261e;
+}
+
+.skyfin-who button:focus-visible:not(.skyfin-who-tile) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.skyfin-who-spinner {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border: 4px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: skyfin-who-turn 0.9s linear infinite;
+}
+
+@keyframes skyfin-who-turn {
+  to {
+    transform: rotate(1turn);
   }
 }
 
@@ -2644,6 +2933,13 @@ html.skyfin-home-active .alphaPicker .alphaPickerButton:is(:hover, :focus, .alph
 
   .skyfin-xbtn-label {
     display: none;
+  }
+}
+
+/* Die Punkte des Sliders lagen am Handy auf der ersten Überschrift. */
+@media (max-width: 600px) {
+  .skyfin-home:not([data-layout="Banner"]) .skyfin-header {
+    margin-bottom: 18px;
   }
 }
 
@@ -8452,4 +8748,555 @@ html.skyfin-plugins-denied #pluginsPage .content-primary > .MuiStack-root > .Mui
   display: block;
   padding: 2rem 1rem;
   text-align: center;
+}
+
+/* ------------------------------------------------------------------ */
+/* Top 10: große Platznummer neben dem Plakat                          */
+/* ------------------------------------------------------------------ */
+
+.skyfin-card.is-ranked {
+  --skyfin-rank-h: calc(var(--skyfin-card-h, 172) * var(--skyfin-card-scale, 1) * var(--skyfin-dp));
+  --skyfin-rank-w: calc(var(--skyfin-rank-h) * 0.4);
+  box-sizing: content-box;
+  padding-left: var(--skyfin-rank-w);
+}
+
+.skyfin-card.is-ranked[data-rank="10"] {
+  --skyfin-rank-w: calc(var(--skyfin-rank-h) * 0.74);
+}
+
+.skyfin-rank {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: calc(var(--skyfin-rank-w) + var(--skyfin-rank-h) * 0.07);
+  height: var(--skyfin-rank-h);
+  color: rgb(var(--skyfin-bg-rgb));
+  font-size: calc(var(--skyfin-rank-h) * 0.86);
+  font-variant-numeric: lining-nums;
+  font-weight: 900;
+  letter-spacing: -0.07em;
+  line-height: 0.8;
+  -webkit-text-stroke: calc(4 * var(--skyfin-dp)) rgba(var(--skyfin-fg-rgb), 0.6);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.skyfin-card.is-ranked:is(:hover, :focus-visible) .skyfin-rank {
+  -webkit-text-stroke-color: var(--skyfin-border);
+}
+
+/* ------------------------------------------------------------------ */
+/* Einschlaf-Timer im Player                                           */
+/* ------------------------------------------------------------------ */
+
+.skyfin-sleep-button {
+  position: relative;
+}
+
+.skyfin-sleep-button b {
+  position: absolute;
+  top: 0;
+  right: 0;
+  box-sizing: border-box;
+  min-width: 1.5em;
+  padding: 0.1em 0.4em;
+  border-radius: 999px;
+  background: rgb(var(--skyfin-g-accent-rgb, 116, 27, 248));
+  color: #fff;
+  font: 700 0.72rem/1.35 system-ui, sans-serif;
+  text-align: center;
+}
+
+.skyfin-sleep-button b[hidden] {
+  display: none;
+}
+
+.skyfin-sleep-menu,
+.skyfin-sleep-ask {
+  position: fixed;
+  z-index: 100000;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(16, 14, 22, 0.94);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: default;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+.skyfin-sleep-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 15rem;
+  max-height: calc(100vh - 8rem);
+  padding: 0.5rem;
+  overflow-y: auto;
+}
+
+.skyfin-sleep-menu h2 {
+  margin: 0.4rem 0.8rem 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.skyfin-sleep-menu button,
+.skyfin-sleep-ask button {
+  flex: none;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.98rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skyfin-sleep-menu button:is(:hover, :focus-visible, .is-active) {
+  outline: none;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.skyfin-sleep-ask {
+  bottom: 14vh;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.9rem 1.1rem;
+  transform: translateX(-50%);
+}
+
+.skyfin-sleep-ask > .skyfin-icon {
+  font-size: 1.8rem;
+}
+
+.skyfin-sleep-ask > div {
+  display: flex;
+  flex: 1 1 17rem;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.skyfin-sleep-ask button {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.skyfin-sleep-ask button.is-primary {
+  background: rgb(var(--skyfin-g-accent-rgb, 116, 27, 248));
+  font-weight: 700;
+}
+
+.skyfin-sleep-ask button:is(:hover, :focus-visible) {
+  outline: 2px solid #fff;
+}
+
+/* ------------------------------------------------------------------ */
+/* Filmwünsche                                                         */
+/* ------------------------------------------------------------------ */
+
+.skyfin-nav-icon {
+  position: relative;
+}
+
+.skyfin-nav-badge {
+  position: absolute;
+  top: -0.35em;
+  right: -0.45em;
+  box-sizing: border-box;
+  min-width: 1.55em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: calc(11 * var(--skyfin-dp));
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.skyfin-wish {
+  box-sizing: border-box;
+  width: min(calc(860 * var(--skyfin-dp)), 100%);
+  height: min(calc(760 * var(--skyfin-dp)), 100%);
+  overflow: hidden;
+}
+
+.skyfin-wish-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(10 * var(--skyfin-dp));
+  margin: 0;
+  padding: 0 calc(16 * var(--skyfin-dp));
+  border: 1px solid rgba(var(--skyfin-fg-rgb), 0.16);
+  border-radius: calc(14 * var(--skyfin-dp));
+  background: rgba(var(--skyfin-fg-rgb), 0.06);
+}
+
+.skyfin-wish-search:focus-within {
+  border-color: rgb(var(--skyfin-accent-rgb));
+}
+
+.skyfin-wish-search input {
+  flex: 1;
+  min-width: 0;
+  padding: calc(13 * var(--skyfin-dp)) 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, calc(16 * var(--skyfin-dp)));
+}
+
+.skyfin-wish-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-right: calc(6 * var(--skyfin-dp));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  transition: opacity 0.15s ease;
+}
+
+.skyfin-wish-body.is-loading {
+  opacity: 0.5;
+}
+
+.skyfin-wish-body h3 {
+  margin: calc(14 * var(--skyfin-dp)) 0 calc(6 * var(--skyfin-dp));
+  font-size: calc(16 * var(--skyfin-dp));
+  font-weight: 700;
+}
+
+.skyfin-wish-hint {
+  margin: calc(36 * var(--skyfin-dp)) 0;
+  color: var(--skyfin-on-surface-variant);
+  text-align: center;
+}
+
+.skyfin-wish-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: calc(14 * var(--skyfin-dp));
+  align-items: center;
+  padding: calc(10 * var(--skyfin-dp)) calc(6 * var(--skyfin-dp));
+  border-top: 1px solid rgba(var(--skyfin-fg-rgb), 0.1);
+}
+
+.skyfin-wish-entry.is-news .skyfin-wish-text > b::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: #e5484d;
+}
+
+.skyfin-wish-poster {
+  display: grid;
+  place-items: center;
+  width: calc(58 * var(--skyfin-dp));
+  height: calc(87 * var(--skyfin-dp));
+  overflow: hidden;
+  border-radius: calc(8 * var(--skyfin-dp));
+  background: var(--skyfin-surface-variant);
+}
+
+.skyfin-wish-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.skyfin-wish-text > b {
+  display: block;
+  font-size: calc(16 * var(--skyfin-dp));
+  overflow-wrap: anywhere;
+}
+
+.skyfin-wish-text > :is(small, p) {
+  color: var(--skyfin-on-surface-variant);
+  font-size: calc(13 * var(--skyfin-dp));
+}
+
+.skyfin-wish-text > p {
+  display: -webkit-box;
+  margin: calc(4 * var(--skyfin-dp)) 0 0;
+  overflow: hidden;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.skyfin-wish-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(8 * var(--skyfin-dp));
+}
+
+.skyfin-wish-state {
+  padding: 0.25em 0.8em;
+  border-radius: 999px;
+  background: rgba(var(--skyfin-fg-rgb), 0.12);
+  font-size: calc(13 * var(--skyfin-dp));
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.skyfin-wish-state[data-state="there"] {
+  background: rgba(60, 180, 110, 0.28);
+}
+
+.skyfin-wish-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  padding: calc(8 * var(--skyfin-dp)) calc(13 * var(--skyfin-dp));
+  border: 1px solid rgba(var(--skyfin-fg-rgb), 0.16);
+  border-radius: calc(10 * var(--skyfin-dp));
+  background: rgba(var(--skyfin-fg-rgb), 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: calc(14 * var(--skyfin-dp));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.skyfin-wish-btn .skyfin-icon {
+  font-size: 1.25em;
+}
+
+.skyfin-wish-btn.is-primary {
+  border-color: transparent;
+  background: rgb(var(--skyfin-accent-rgb));
+  color: #fff;
+}
+
+.skyfin-wish-btn:is(:hover, :focus-visible) {
+  outline: 2px solid var(--skyfin-border);
+  outline-offset: 1px;
+}
+
+.skyfin-wish-btn:disabled {
+  opacity: 0.5;
+}
+
+.skyfin-search-wish {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: calc(20 * var(--skyfin-dp)) auto;
+}
+
+@media (max-width: 700px) {
+  .skyfin-wish-entry {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .skyfin-wish-side {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Bildschirmzeit                                                      */
+/* ------------------------------------------------------------------ */
+
+.skyfin-who select.skyfin-prefs-input {
+  height: 2.6rem;
+  cursor: pointer;
+}
+
+.skyfin-who select option {
+  background: #15121c;
+  color: #e8dff0;
+}
+
+.skyfin-who-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.skyfin-who-hours select {
+  flex: 1 1 9rem;
+  width: auto;
+}
+
+.skyfin-who-hours select[hidden] {
+  display: none;
+}
+
+.skyfin-who-edit .skyfin-who-today {
+  color: var(--skyfin-on-surface);
+  font-size: 0.9rem;
+}
+
+.skyfin-who-screen {
+  opacity: 0.8;
+}
+
+.skyfin-screen-lock {
+  z-index: 2147482999; /* unter „Wer schaut?“ */
+  justify-content: center;
+  gap: 1.4rem;
+  text-align: center;
+}
+
+.skyfin-screen-lock h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+}
+
+.skyfin-screen-lock p {
+  margin: 0;
+  color: var(--skyfin-on-surface-variant);
+  font-size: 1.2rem;
+}
+
+.skyfin-screen-moon {
+  display: grid;
+  place-items: center;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5b3aa8, #241640 70%);
+  box-shadow: 0 0 80px rgba(160, 113, 248, 0.35);
+}
+
+.skyfin-screen-moon .skyfin-icon {
+  font-size: 4.2rem;
+  color: #ffe9a8;
+}
+
+/* ------------------------------------------------------------------ */
+/* Genre-Karten aus mehreren Bildern (GenreCards in skyfin.js)         */
+/* ------------------------------------------------------------------ */
+
+.skyfin-gset {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background: #090d1b;
+}
+
+/* Fläche im Format 16:9, die die Karte immer ganz ausfüllt. */
+.skyfin-gset-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 177.78cqh);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  transition: transform 0.4s ease;
+}
+
+.skyfin-card:hover .skyfin-gset-stage,
+.skyfin-card:focus-visible .skyfin-gset-stage {
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.skyfin-gset::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(2, 5, 20, 0.22), rgba(2, 5, 20, 0.47) 51%, rgba(2, 5, 20, 0.29));
+}
+
+.skyfin-gset-pic {
+  position: absolute;
+  overflow: hidden;
+  background: #171b30;
+}
+
+.skyfin-gset img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  background: #171b30; /* bis das Bild da ist, sonst leuchtet der helle Rahmen durch */
+}
+
+.skyfin-gset-pic.is-flow {
+  box-sizing: border-box;
+  padding: 0.22cqw;
+  background: rgba(190, 195, 215, 1);
+}
+
+.skyfin-gset-pic.is-front {
+  box-shadow: 0 0 3.5cqw 0.6cqw rgba(3, 4, 16, 0.9);
+}
+
+.skyfin-gset-back {
+  position: absolute;
+  inset: -6%;
+  filter: blur(1.2cqw) brightness(0.28);
+}
+
+.skyfin-gset-wall {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-11.2deg);
+}
+
+.skyfin-card.has-gset .skyfin-card-tint {
+  display: none;
+}
+
+.skyfin-card.has-gset .skyfin-card-label {
+  font-weight: 700;
+  text-shadow: 0 2px 8px #000, 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+/* ------------------------------------------------------------------ */
+/* Platzhalter, solange eine Reihe zum ersten Mal lädt                  */
+/* ------------------------------------------------------------------ */
+
+.skyfin-row.is-waiting {
+  pointer-events: none;
+}
+
+.skyfin-row.is-waiting .skyfin-row-title::before {
+  content: "";
+  display: inline-block;
+  width: 9em;
+  height: 0.75em;
+  border-radius: 0.3em;
+  background: var(--skyfin-surface-variant);
+}
+
+.skyfin-row.is-waiting .skyfin-card,
+.skyfin-row.is-waiting .skyfin-row-title {
+  animation: skyfin-waiting 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes skyfin-waiting {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.7;
+  }
 }

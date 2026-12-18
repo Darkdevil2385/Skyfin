@@ -43,7 +43,7 @@ public sealed class LibraryRoomMedia : IRoomMedia
 
     private static int Megabits => Math.Clamp(Plugin.Instance?.Configuration.GroupRoomMegabits ?? 6, 1, 40);
 
-    public RoomVideo? Find(Guid itemId, Guid userId)
+    public RoomVideo? Find(Guid itemId, Guid userId, RoomTrack? audio = null, RoomTrack? burned = null)
     {
         var item = _library.GetItemById<Video>(itemId, userId);
         if (item is null || _users.GetUserById(userId) is not { } user)
@@ -59,11 +59,33 @@ public sealed class LibraryRoomMedia : IRoomMedia
         }
 
         var title = TitleOf(item);
+        var tracks = source.MediaStreams
+            .Where(s => s.Type is MediaStreamType.Audio or MediaStreamType.Subtitle)
+            .Select(s => new RoomTrack(
+                s.Index,
+                s.Type == MediaStreamType.Audio ? "audio" : s.IsTextSubtitleStream ? "text" : "image",
+                s.DisplayTitle ?? s.Language ?? s.Index.ToString(CultureInfo.InvariantCulture),
+                s.Language))
+            .ToList();
+        var sound = RoomTrack.Match(tracks, audio)
+            ?? tracks.Find(t => t.Kind == "audio" && t.Index == source.DefaultAudioStreamIndex)
+            ?? tracks.Find(t => t.Kind == "audio");
+        var picture = RoomTrack.Match(tracks, burned);
 
-        return DirectType(item, source) is { } type
+        var video = picture is null && DirectType(item, source, sound) is { } type
             ? new RoomVideo(title, item.Path, type)
-            : Converted(title, item, source);
+            : Converted(title, item, source, sound, picture);
+        return video with
+        {
+            ItemId = item.Id,
+            Tracks = tracks,
+            Audio = sound,
+            Burned = picture,
+            Subtitles = new Uri($"{Server}/Videos/{item.Id:N}/{Uri.EscapeDataString(source.Id)}/Subtitles/")
+        };
     }
+
+    private string Server => _host.GetApiUrlForLocalAccess(IPAddress.Loopback, false).TrimEnd('/');
 
     public RoomNext? Next(Guid itemId, Guid userId)
     {
@@ -97,7 +119,7 @@ public sealed class LibraryRoomMedia : IRoomMedia
     public Task StopAsync(string session) => _transcodes.KillTranscodingJobs(session, session, _ => true);
 
     /// <summary>Inhaltstyp, wenn jeder Browser die Datei so abspielt, wie sie ist, und sie die Leitung nicht überlastet; sonst null.</summary>
-    private static string? DirectType(Video item, MediaSourceInfo source)
+    private static string? DirectType(Video item, MediaSourceInfo source, RoomTrack? sound)
     {
         var video = source.MediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
         var audio = source.MediaStreams.Where(s => s.Type == MediaStreamType.Audio).ToList();
@@ -106,8 +128,8 @@ public sealed class LibraryRoomMedia : IRoomMedia
             || source.Bitrate is null
             || source.Bitrate > Megabits * 1_000_000L
             || !File.Exists(item.Path)
-            // Browser nehmen die erste Tonspur; ist eine andere voreingestellt, muss Jellyfin ran.
-            || (audio.Count > 1 && audio[0].Index != source.DefaultAudioStreamIndex))
+            // Browser nehmen die erste Tonspur; für jede andere muss Jellyfin ran.
+            || (audio.Count > 1 && audio[0].Index != sound?.Index))
         {
             return null;
         }
@@ -122,7 +144,7 @@ public sealed class LibraryRoomMedia : IRoomMedia
         };
     }
 
-    private RoomVideo Converted(string title, Video item, MediaSourceInfo source)
+    private RoomVideo Converted(string title, Video item, MediaSourceInfo source, RoomTrack? sound, RoomTrack? picture)
     {
         // Eigene Kennung: So beendet das Schließen eines anderen Players des Gastgebers nicht die Umwandlung des Raums.
         var session = "skyfinroom" + RandomNumberGenerator.GetHexString(24, lowercase: true);
@@ -143,12 +165,14 @@ public sealed class LibraryRoomMedia : IRoomMedia
             ["audioCodec"] = "aac",
             ["audioBitRate"] = "192000",
             ["transcodingMaxAudioChannels"] = "2",
-            ["audioStreamIndex"] = source.DefaultAudioStreamIndex?.ToString(CultureInfo.InvariantCulture),
+            ["audioStreamIndex"] = sound?.Index.ToString(CultureInfo.InvariantCulture),
+            ["subtitleStreamIndex"] = picture?.Index.ToString(CultureInfo.InvariantCulture),
+            ["subtitleMethod"] = picture is null ? null : "Encode",
             // Immer neu erzeugen: Nur dann sind alle Teilstücke gleich lang und die Datenmenge ist begrenzt.
             ["allowVideoStreamCopy"] = "false",
             ["allowAudioStreamCopy"] = "false"
         };
-        var address = _host.GetApiUrlForLocalAccess(IPAddress.Loopback, false).TrimEnd('/')
+        var address = Server
             + $"/Videos/{item.Id:N}/main.m3u8?"
             + string.Join('&', query.Where(p => p.Value is not null).Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}"));
         return new RoomVideo(title, item.Path, "video/mp4", new Uri(address), session);

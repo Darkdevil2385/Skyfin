@@ -439,6 +439,140 @@ async function extras() {
   }
 }
 
+/** Tonspur, Untertitel, Reaktionen im Bild und Rauswerfen. */
+async function tracks() {
+  console.log("Tonspur, Untertitel, Reaktionen, Rauswerfen");
+  const host = await browser(9331, "1280,900");
+  const guest = await browser(9332, "1280,900");
+  const until = async (what, seconds = 20) => {
+    for (let i = 0; i < seconds * 4; i++) {
+      if (await what()) return true;
+      await wait(250);
+    }
+    return false;
+  };
+  const text = (page, id) => page.run(`document.getElementById("${id}").innerText`);
+  const visible = (page, id) => page.run(`document.getElementById("${id}").checkVisibility()`);
+  const choose = (page, id, value) => page.run(`{ const s = document.getElementById("${id}"); s.value = "${value}"; s.dispatchEvent(new Event("change")); }`);
+  const both = async () => {
+    const [h, g] = await Promise.all([host.run(AT), guest.run(AT)]);
+    return { h, g, gap: g.t - (h.t + (h.paused ? 0 : (g.now - h.now) / 1000)) };
+  };
+  const together = async (from, to) => {
+    const { h, g, gap } = await both();
+    return !h.paused && !g.paused && Math.abs(gap) < 0.3 && h.t > from && h.t < to;
+  };
+  try {
+    const room = await openRoom("m12");
+    const link = `${ROOMS}/${room.id}`;
+    await host.go(`${link}#host=${room.hostKey}`);
+    const pin = await host.run(`document.getElementById("show-pin").value`);
+    await guest.go(link);
+    const enter = (name, code) => guest.run(`document.getElementById("name").value = "${name}"; document.getElementById("pin").value = "${code}"; document.querySelector("#join button.primary").click()`);
+    await enter("Mia", pin);
+    await wait(2500);
+    const post = (page, name, body) => page.run(`fetch("${room.id}/${name}", { method: "POST", headers: { "Content-Type": "application/json" }, body: '${JSON.stringify(body)}' }).then((r) => r.status)`);
+    const get = (page, name) => page.run(`fetch("${room.id}/${name}").then((r) => r.status)`);
+    check("Gast darf nicht umstellen oder rauswerfen", (await post(guest, "tracks", { episode: 0, audio: 2 })) === 403 && (await post(guest, "kick", { id: 1 })) === 403);
+    check("Ohne PIN geht nichts davon", (await status(`${link}/subtitles/3.vtt`)) === 404 && (await status(`${link}/tracks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"episode":0,"audio":2}' })) === 404 && (await status(`${link}/kick`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"id":2}' })) === 404);
+    check("Erfundene Spuren abgelehnt", (await post(host, "tracks", { episode: 0, audio: 3 })) === 409 && (await post(host, "tracks", { episode: 0, burned: 3 })) === 409 && (await get(guest, "subtitles/1.vtt")) === 404 && (await get(guest, "subtitles/5.vtt")) === 404);
+    await guest.run(`document.getElementById("settings").showModal()`);
+    check("Gast wählt nur eigene Untertitel", (await visible(guest, "text")) && !(await visible(guest, "audio")) && !(await visible(guest, "image")));
+    await guest.run(`document.getElementById("settings").close()`);
+
+    await host.run(`document.getElementById("video").play().catch(() => {})`);
+    await until(() => together(2, 60), 25);
+    await host.run(`document.getElementById("video").currentTime = 100`);
+    await until(() => together(101, 130), 25);
+    await choose(guest, "text", 3);
+    check("Untertitel erscheinen, nur beim Gast", (await until(async () => /Spur 3, Satz \d+\nzweite Zeile/.test(await text(guest, "cues")), 8)) && (await text(host, "cues")) === "", await text(guest, "cues"));
+    await guest.shot("spuren-gast");
+    const satz = Number((await text(guest, "cues")).match(/Satz (\d+)/)?.[1]);
+    check("Untertitel passen zur Stelle", Math.abs((await guest.run(AT)).t - satz) < 4, `Satz ${satz}`);
+
+    const before = (await jobs()).length;
+    const from = (await host.run(AT)).t;
+    await host.run(`document.getElementById("open-tracks").click()`);
+    await host.shot("spuren-einstellungen");
+    await choose(host, "audio", 2);
+    await until(async () => (await jobs()).length > before, 10);
+    check("Andere Tonspur: alle an derselben Stelle weiter", await until(() => together(from - 1, from + 30), 40), JSON.stringify(await both()));
+    let all = await jobs();
+    check("Neue Umwandlung mit der Spur, alte beendet", all.length === before + 1 && all.at(-2).stopped && !all.at(-1).stopped && all.at(-1).tracks === "2/", JSON.stringify(all.at(-1)));
+    check("Auswahl zeigt den neuen Stand", (await host.run(`document.getElementById("audio").value`)) === "2" && (await text(host, "tracks-note")) === "");
+    check("Untertitel des Gasts bleiben", await until(async () => (await text(guest, "cues")).startsWith("Spur 3"), 6));
+    await host.run(`document.getElementById("settings").close()`);
+
+    await host.run(`document.getElementById("video").pause()`);
+    await wait(1500);
+    const rest = (await host.run(AT)).t;
+    await choose(host, "image", 5);
+    await until(async () => (await jobs()).at(-1).tracks === "2/5", 10);
+    await until(async () => (await host.run(`document.getElementById("video").readyState`)) >= 1 && (await guest.run(`document.getElementById("video").readyState`)) >= 1, 40);
+    await wait(2000);
+    const still = await both();
+    check("In der Pause umgestellt: bleibt stehen, gleiche Stelle", still.h.paused && still.g.paused && Math.abs(still.h.t - rest) < 0.3 && Math.abs(still.gap) < 0.3, JSON.stringify([rest, still, await host.run(`(() => { const v = document.getElementById("video"); return [v.readyState, v.networkState, v.buffered.length && v.buffered.end(0), v.src.slice(0, 20), document.getElementById("status").textContent, performance.getEntriesByType("resource").slice(-6).map((e) => e.name.split("/").pop() + ":" + e.responseStatus)]; })()`), (await jobs()).slice(-2)]));
+    check("Untertitel im Bild angefordert, Tonspur behalten", (await jobs()).at(-1).tracks === "2/5");
+    await host.run(`document.getElementById("video").play().catch(() => {})`);
+    check("Danach geht es für alle weiter", await until(() => together(rest, rest + 30), 30), JSON.stringify(await both()));
+
+    const twice = (await host.run(AT)).t;
+    await choose(host, "audio", 1);
+    await wait(700);
+    await choose(host, "audio", 2);
+    check("Zweimal schnell umgestellt: Stelle bleibt", await until(async () => (await jobs()).at(-1).tracks === "2/5" && (await together(twice - 1, twice + 40)), 40), JSON.stringify([twice, await both()]));
+
+    await choose(guest, "text", 4);
+    check("Dauert das Herausholen, wird gewartet", (await until(async () => (await text(guest, "cues")).startsWith("Spur 4"), 30)));
+    await host.run(`document.getElementById("next").click()`);
+    check("Nächste Folge behält Tonspur und Untertitel", (await until(async () => (await text(guest, "title")) === "Zweite Folge" && (await text(guest, "cues")).startsWith("Spur 4"), 60)) && (await jobs()).at(-1).tracks === "2/5", (await jobs()).at(-1).tracks);
+
+    await host.run(`document.getElementById("hide-chat").click(); document.getElementById("open-react").click()`);
+    await wait(300);
+    await host.shot("spuren-reaktionen");
+    await host.run(`document.querySelectorAll("#react-bar button")[9].click()`);
+    check("Reaktion aus dem Bild kommt an", await until(() => guest.run(`document.querySelector("#reactions").textContent === "🎉Gastgeber"`), 5));
+    await host.run(`document.getElementById("toggle-chat").click()`);
+
+    await host.run(`document.getElementById("open-people").click()`);
+    const kick = `document.querySelector("#members .kick").click()`;
+    await host.run(kick);
+    check("Entfernen fragt nach", (await host.run(`document.querySelector("#members .kick").textContent`)) === "Wirklich entfernen?" && (await host.run(`document.querySelectorAll("#members li").length`)) === 2);
+    await host.shot("spuren-rauswerfen");
+    await host.run(kick);
+    check("Gast fliegt raus", await until(async () => (await text(guest, "notice-text")) === "Der Gastgeber hat dich aus dem Raum entfernt.", 5));
+    await guest.shot("spuren-draussen");
+    check("Sein Cookie gilt nicht mehr", (await get(guest, "time")) === 404 && (await get(guest, "hls/0.mp4")) === 404);
+    const fresh = await host.run(`document.getElementById("show-pin").value`);
+    check("PIN ist neu, die alte gilt nicht mehr", fresh !== pin && /^\d{6}$/.test(fresh) && (await join(room.id, { name: "Mia", pin })).status === 403, await text(host, "people-note"));
+    check("Film läuft beim Gastgeber weiter", !(await host.run(AT)).paused);
+    await guest.go(link);
+    await enter("Mia", fresh);
+    check("Mit der neuen PIN geht es wieder hinein", await until(() => visible(guest, "stage"), 5));
+    await host.run(`document.getElementById("people").close()`);
+
+    // Unveränderte Datei: andere Tonspur gäbe eine Umwandlung; hier nur Untertitel und Rauswerfen mitten in der Übertragung.
+    const plain = await openRoom("m11");
+    const owner = cookieOf(await join(plain.id, { hostKey: plain.hostKey }));
+    const code = (await (await fetch(`${ROOMS}/${plain.id}/me`, { headers: { cookie: owner } })).json()).pin;
+    const cookie = cookieOf(await join(plain.id, { name: "Tom", pin: code }));
+    const running = await fetch(`${ROOMS}/${plain.id}/video`, { headers: { cookie } });
+    const reader = running.body.getReader();
+    await reader.read();
+    const answer = await status(`${ROOMS}/${plain.id}/kick`, { method: "POST", headers: { cookie: owner, "Content-Type": "application/json" }, body: '{"id":2}' });
+    let cut = false;
+    try {
+      for (let r = await reader.read(); !r.done; r = await reader.read());
+    } catch {
+      cut = true;
+    }
+    check("Rauswerfen bricht auch eine laufende Übertragung ab", answer === 200 && cut, answer);
+    check("Gastgeber lässt sich nicht rauswerfen", (await status(`${ROOMS}/${plain.id}/kick`, { method: "POST", headers: { cookie: owner, "Content-Type": "application/json" }, body: '{"id":1}' })) === 404);
+  } finally {
+    await Promise.all([host.close(), guest.close()]);
+  }
+}
+
 /** Schwankende Laufzeiten wie im WLAN am Handy: Tempoänderungen und Sprünge sieht und hört man, also müssen sie die Ausnahme bleiben. */
 async function shakyLine(clumsy) {
   console.log(clumsy ? "Handy, das bei jeder Tempoänderung aus dem Tritt kommt" : "Schwankende Laufzeiten wie am Handy");
@@ -488,6 +622,10 @@ async function shakyLine(clumsy) {
     await extras();
     process.exit(failed ? 1 : 0);
   }
+  if (process.argv[3] === "spuren") {
+    await tracks();
+    process.exit(failed ? 1 : 0);
+  }
   if (process.argv[3] === "handy") {
     await shakyLine(process.argv[4] === "stolpert");
     process.exit(failed ? 1 : 0);
@@ -506,6 +644,7 @@ async function shakyLine(clumsy) {
   await shakyLine();
   await shakyLine(true);
   await extras();
+  await tracks();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : "Alles in Ordnung");
   process.exit(failed ? 1 : 0);
 })();

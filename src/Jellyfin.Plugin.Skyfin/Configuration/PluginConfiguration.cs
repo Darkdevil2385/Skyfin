@@ -177,6 +177,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Titel unter den Karten: Auto (je nach Ansicht), Always oder Never.</summary>
     public string CardTitles { get; set; } = "Auto";
 
+    /// <summary>Bilder auf den Genre-Karten: Single (ein Bild), Slices, CoverFlow, PosterFlow, PosterSlices, PosterWall oder CoverWall.</summary>
+    public string GenreCards { get; set; } = "Single";
+
     /// <summary>Aufbau der Startseite: Classic (Kopfbereich über die ganze Breite), Banner (Kopf als Karte), Compact (flacher Kopf, mehr Reihen) oder Cinema (Bild über den ganzen Bildschirm).</summary>
     public string HomeLayout { get; set; } = "Classic";
 
@@ -248,6 +251,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Reihe „Meine Liste“ (gemerkte, noch nicht gesehene Filme und Serien): Off, Top oder Bottom.</summary>
     public string MyListRow { get; set; } = "Top";
 
+    /// <summary>Reihe „Top 10“ (was auf diesem Server zuletzt am meisten gesehen wurde): Off, Top oder Bottom. Ab Werk aus, weil sie zeigt, was andere sehen.</summary>
+    public string TopRow { get; set; } = "Off";
+
+    /// <summary>Zeitraum für „Top 10“ in Tagen.</summary>
+    public int TopDays { get; set; } = 30;
+
     /// <summary>Abzeichen „Neue Folgen“ auf Serien, zu denen neue, ungesehene Folgen hinzugekommen sind.</summary>
     public bool NewEpisodeBadge { get; set; } = true;
 
@@ -263,6 +272,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Im Player die nächste Folge anzeigen, mit Liste der weiteren Folgen.</summary>
     public bool PlayerNextEpisodes { get; set; } = true;
 
+    /// <summary>Einschlaf-Timer im Player.</summary>
+    public bool SleepTimer { get; set; } = true;
+
+    /// <summary>Filmwünsche: Nutzer schlagen Filme und Serien vor, Administratoren entscheiden. Braucht den TMDb-Schlüssel.</summary>
+    public bool Wishes { get; set; }
+
     /// <summary>Menü: Side (links, klappt auf), Top (Leiste oben) oder Bottom (Leiste unten). Vorgabe, je Nutzer änderbar.</summary>
     public string NavStyle { get; set; } = "Side";
 
@@ -277,6 +292,12 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Höchste Datenrate je Zuschauer im Gruppenraum in Mbit/s. Darüber wandelt Jellyfin um; unter 4 auf 720p.</summary>
     public int GroupRoomMegabits { get; set; } = 6;
+
+    /// <summary>
+    /// Profile unter einem Login („Wer schaut?“): Off, Admins (nur Administratoren legen welche an) oder All.
+    /// Ab Werk aus, weil Skyfin dafür Jellyfin-Konten anlegt.
+    /// </summary>
+    public string Profiles { get; set; } = "Off";
 
     /// <summary>Kinderansicht: Auto (bei Jugendschutz bis FSK 12 im Konto), On oder Off.</summary>
     public string KidsMode { get; set; } = "Auto";

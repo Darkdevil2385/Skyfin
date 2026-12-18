@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const DIR = path.join(__dirname, "..", "src", "Jellyfin.Plugin.Skyfin", "Configuration");
 
-module.exports = () => {
+const defaults = () => {
   const cs = fs.readFileSync(path.join(DIR, "PluginConfiguration.cs"), "utf8");
   const config = {};
   for (const [, type, name, value] of cs.matchAll(/public (\w+) (\w+) \{ get; set; \}(?: = (.+);)?/g)) {
@@ -13,9 +13,14 @@ module.exports = () => {
     else if (value.startsWith('"')) config[name] = JSON.parse(value);
     else config[name] = value.split(".").pop();
   }
+  return config;
+};
+
+module.exports = () => {
+  const config = defaults();
   const html = fs.readFileSync(path.join(DIR, "configPage.html"), "utf8");
   const body = html.slice(html.indexOf("<body>") + 6, html.indexOf("</body>"));
-  return `<!doctype html><html lang="de" class="skyfin-themed" style="--skyfin-brand:'Skyfin'"><head><meta charset="utf-8"><title>Skyfin – Einstellungen</title>
+  return `<!doctype html><html lang="de" class="skyfin-themed" style="--skyfin-brand:'Skyfin'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Skyfin – Einstellungen</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons"><link rel="stylesheet" href="/Skyfin/skyfin.css">
 <style>html,body{margin:0;background:#15121c;color:#e8dff0;font-family:system-ui,Segoe UI,sans-serif}.page{padding:24px}</style>
 <script>
@@ -40,3 +45,4 @@ module.exports = () => {
   };
 </script></head><body>${body}<script>document.getElementById("skyfinConfigPage").dispatchEvent(new CustomEvent("pageshow"));document.getElementById("skyfinConfigPage").dispatchEvent(new CustomEvent("viewshow"));</script></body></html>`;
 };
+module.exports.defaults = defaults;

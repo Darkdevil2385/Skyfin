@@ -20,19 +20,36 @@
             #skyfinConfigPage > [data-role="content"] { overflow: visible !important; }
             .sfc-wrap { box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: 1.5em 1.2em 5em; color: var(--sfc-fg); }
             #skyfinConfigForm { max-width: none; }
-            .sfc-hero { display: flex; align-items: center; gap: 1em; margin-bottom: 1.6em; }
-            .sfc-hero img { width: 3.2em; height: 3.2em; object-fit: contain; }
-            .sfc-hero h1 { margin: 0; font-size: 1.9em; font-weight: 800; }
-            .sfc-hero p { margin: 0.2em 0 0; color: var(--sfc-dim); }
-            .sfc-badge { margin-left: auto; padding: 0.35em 0.9em; border-radius: 999px; background: var(--sfc-accent-soft); color: var(--sfc-light); font-weight: 700; font-size: 0.9em; white-space: nowrap; }
+            .sfc-bar { position: sticky; top: var(--sfc-top, 64px); z-index: 4; display: flex; align-items: center; gap: 0.8em; margin-bottom: 1.6em; padding: 0.8em 0; border-bottom: 1px solid var(--sfc-line); background: rgb(var(--skyfin-g-bg-rgb, 21, 18, 28)); box-shadow: 0 calc(-1 * var(--sfc-top, 0px)) 0 rgb(var(--skyfin-g-bg-rgb, 21, 18, 28)); }
+            .sfc-bar img { width: 2.4em; height: 2.4em; object-fit: contain; }
+            .sfc-bar h1 { margin: 0; font-size: 1.6em; font-weight: 800; }
+            .sfc-burger { display: none; place-items: center; padding: 0.4em; border: 0; border-radius: 10px; background: var(--sfc-field); color: var(--sfc-fg); cursor: pointer; }
+            .sfc-badge { padding: 0.2em 0.7em; border-radius: 7px; background: var(--sfc-field); color: var(--sfc-dim); font-size: 0.8em; white-space: nowrap; }
             .sfc-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 2em; align-items: start; }
-            .sfc-side { position: sticky; top: 64px; display: flex; flex-direction: column; gap: 0.9em; max-height: calc(100vh - 84px); }
+            .sfc-side { position: sticky; top: calc(var(--sfc-top, 64px) + 5.6em); max-height: calc(100vh - var(--sfc-top, 64px) - 7em); display: flex; flex-direction: column; }
             .sfc-main { min-width: 0; }
-            .sfc-panel-head { display: flex; align-items: center; gap: 0.9em; margin: 0 0 1.2em; }
-            .sfc-panel-head h2 { margin: 0; font-size: 1.45em; font-weight: 800; }
-            .sfc-panel-head p { margin: 0.15em 0 0; color: var(--sfc-dim); font-size: 0.92em; }
-            .sfc-icon { display: grid; place-items: center; width: 2.4em; height: 2.4em; border-radius: 12px; background: var(--sfc-accent-soft); color: var(--sfc-light); }
-            .sfc-section { margin-bottom: 1.2em; padding: 1.15em 1.3em 1.25em; border: 1px solid var(--sfc-line); border-radius: 16px; background: linear-gradient(160deg, rgba(var(--skyfin-g-fg-rgb, 236, 230, 245), 0.055), rgba(var(--skyfin-g-fg-rgb, 236, 230, 245), 0.02)); scroll-margin-top: 64px; }
+            .sfc-panel-head > span { color: var(--sfc-light); font-size: 0.74em; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+            .sfc-panel-head h2 { margin: 0.15em 0 0; font-size: 1.9em; font-weight: 800; line-height: 1.2; }
+            .sfc-panel-head p { margin: 0.25em 0 0; color: var(--sfc-dim); font-size: 0.94em; }
+            .sfc-subtabs { display: flex; flex-wrap: wrap; gap: 0 1.6em; margin: 0.9em 0 1.4em; border-bottom: 1px solid var(--sfc-line); }
+            .sfc-subtabs button { margin: 0 0 -1px; padding: 0.7em 0.1em 0.75em; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--sfc-dim); font: inherit; font-size: 0.95em; font-weight: 600; cursor: pointer; }
+            .sfc-subtabs button:is(:hover, .is-active) { border-color: var(--sfc-light); color: var(--sfc-fg); }
+            .sfc-subtabs button:focus-visible { outline: 2px solid var(--sfc-accent); outline-offset: -2px; }
+            .sfc-subtabs:has(> button:only-child) { display: none; }
+            .sfc-panel-head:has(+ .sfc-subtabs > button:only-child) { margin-bottom: 1.4em; }
+            .sfc-pane { display: none; }
+            .sfc-pane.is-active { display: block; }
+            .sfc-link { display: flex; align-items: center; gap: 0.5em; margin: 0 0 0.6em; padding: 0.35em 0.4em; border: 0; border-radius: 8px; background: none; color: var(--sfc-light); font: inherit; font-size: 0.92em; font-weight: 600; text-align: left; cursor: pointer; }
+            .sfc-link:hover { text-decoration: underline; }
+            .sfc-link .material-icons { font-size: 1.15em; }
+            .sfc-slot { margin-bottom: 1.2em; }
+            .sfc-slot .sfc-pv { --pv-zoom: 0.72px; margin-top: 0; }
+            .sfc-section .sfc-slot { margin: 1.1em 0 0; }
+            .sfc-section .sfc-slot .sfc-pv { --pv-zoom: 1px; }
+            .sfc-flash { animation: sfc-flash 2s ease-out; }
+            @keyframes sfc-flash { 0%, 55% { background: var(--sfc-accent-soft); box-shadow: 0 0 0 0.55em var(--sfc-accent-soft); } }
+            .sfc-control > b { align-self: center; }
+            .sfc-section { margin-bottom: 1.2em; padding: 1.15em 1.3em 1.25em; border: 1px solid var(--sfc-line); border-radius: 16px; background: linear-gradient(160deg, rgba(var(--skyfin-g-fg-rgb, 236, 230, 245), 0.055), rgba(var(--skyfin-g-fg-rgb, 236, 230, 245), 0.02)); }
             .sfc-list > * + * { border-top: 1px solid var(--sfc-line); }
             .sfc-list > .sfc-field { display: grid; grid-template-columns: minmax(0, 1fr) min(320px, 46%); gap: 0.2em 1.6em; align-items: center; padding: 0.85em 0; }
             .sfc-list > .sfc-field > label { grid-column: 1; margin: 0; color: var(--sfc-fg); font-size: 0.96em; }
@@ -55,10 +72,8 @@
             .sfc-field .sfc-range input[type="range"] { width: 100%; height: 1.6em; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; accent-color: var(--sfc-accent); cursor: pointer; }
             .sfc-field .sfc-range input[type="number"] { text-align: center; }
             .sfc-more[hidden] { display: none; }
-            .is-searching .sfc-more[hidden] { display: inline; }
             .sfc-morebtn { margin: 0; padding: 0 0.2em; border: 0; background: none; color: var(--sfc-light); font: inherit; font-weight: 600; cursor: pointer; }
             .sfc-morebtn:hover { text-decoration: underline; }
-            .is-searching .sfc-morebtn { display: none; }
             .sfc-need { display: inline-flex; align-items: center; gap: 0.3em; margin: 0 0 0 0.4em; padding: 0.15em 0.6em; border: 0; border-radius: 999px; background: rgba(95, 211, 141, 0.16); color: #5fd38d; font: inherit; font-size: 0.78em; font-weight: 700; white-space: nowrap; vertical-align: middle; cursor: pointer; }
             .sfc-need.is-missing { background: rgba(255, 181, 71, 0.16); color: #ffb547; }
             .sfc-need:hover { filter: brightness(1.15); }
@@ -173,13 +188,20 @@
             .sfc-tab.is-active { background: var(--sfc-accent-soft); color: var(--sfc-fg); }
             .sfc-tab.is-active .material-icons { color: var(--sfc-light); }
             .sfc-tab:focus-visible { outline: 2px solid var(--sfc-accent); outline-offset: -2px; }
-            .sfc-subs { display: flex; flex: none; flex-direction: column; margin: 0.15em 0 0.45em 1.45em; padding-left: 0.55em; border-left: 2px solid var(--sfc-line); }
-            .sfc-subs button { padding: 0.3em 0.7em; border: 0; border-radius: 7px; background: none; color: var(--sfc-dim); font: inherit; font-size: 0.86em; text-align: left; cursor: pointer; }
-            .sfc-subs button:hover { background: var(--sfc-field); color: var(--sfc-fg); }
-            .sfc-search { display: flex; flex: none; align-items: center; gap: 0.5em; padding: 0 0.9em; border: 1px solid var(--sfc-line); border-radius: 12px; background: var(--sfc-field); color: var(--sfc-dim); }
+            .sfc-search { position: relative; display: flex; flex: 0 1 26em; align-items: center; gap: 0.5em; min-width: 0; margin-left: auto; padding: 0 0.8em; border: 1px solid var(--sfc-line); border-radius: 12px; background: var(--sfc-field); color: var(--sfc-dim); }
             .sfc-search:focus-within { border-color: var(--sfc-accent); box-shadow: 0 0 0 3px var(--sfc-accent-soft); }
-            .sfc-search .material-icons { font-size: 1.25em; }
-            .sfc-search input { flex: 1; min-width: 0; padding: 0.6em 0; border: 0; background: none; color: var(--sfc-fg); font: inherit; outline: none; }
+            .sfc-search > .material-icons { font-size: 1.25em; }
+            .sfc-search input { flex: 1; min-width: 0; padding: 0.7em 0; border: 0; background: none; color: var(--sfc-fg); font: inherit; outline: none; }
+            .sfc-search kbd { padding: 0.1em 0.45em; border: 1px solid var(--sfc-line); border-radius: 5px; font: inherit; font-size: 0.78em; white-space: nowrap; }
+            .sfc-hits { position: absolute; top: calc(100% + 0.5em); right: 0; box-sizing: border-box; width: min(34em, calc(100vw - 2.4em)); max-height: min(60vh, 32em); padding: 0.4em; overflow-y: auto; border: 1px solid rgba(var(--skyfin-g-fg-rgb, 236, 230, 245), 0.18); border-radius: 14px; background: rgb(var(--skyfin-g-bg-rgb, 21, 18, 28)); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); color: var(--sfc-fg); scrollbar-width: thin; }
+            .sfc-hits[hidden] { display: none; }
+            .sfc-hits button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1em 1em; align-items: center; width: 100%; margin: 0; padding: 0.6em 0.8em; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+            .sfc-hits button:is(:hover, .is-hot) { background: var(--sfc-accent-soft); }
+            .sfc-hits b { font-weight: 600; overflow-wrap: anywhere; }
+            .sfc-hits mark { background: none; color: var(--sfc-light); }
+            .sfc-hits small { grid-column: 1; color: var(--sfc-dim); font-size: 0.84em; }
+            .sfc-hits i { grid-column: 2; grid-row: 1 / span 2; max-width: 11em; overflow: hidden; color: var(--sfc-dim); font-size: 0.84em; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+            .sfc-hits p { margin: 0; padding: 0.8em; color: var(--sfc-dim); }
             .sfc-check-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8em; }
             .sfc-check-head p { flex: 1 1 260px; margin: 0; color: var(--sfc-dim); font-size: 0.88em; line-height: 1.45; }
             .sfc-check-run { padding: 0.65em 1.4em; border: 0; border-radius: 10px; background: var(--sfc-accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
@@ -218,24 +240,18 @@
             .sfc-check-item button:disabled { opacity: 0.6; cursor: default; }
             .sfc-check-tag { padding: 0.1em 0.5em; border-radius: 6px; background: rgba(var(--skyfin-g-fg-rgb, 236, 230, 245), 0.08); font-size: 0.8em; font-weight: 700; }
             .sfc-panel { display: none; }
-            .sfc-panel.is-active, .sfc-wrap.is-searching .sfc-panel { display: block; }
-            .sfc-nomatch { display: none !important; }
-            .sfc-empty { margin-bottom: 1.4em; padding: 1.4em; border: 1px dashed var(--sfc-line); border-radius: 16px; color: var(--sfc-dim); text-align: center; }
+            .sfc-panel.is-active { display: block; }
             .sfc-note { display: flex; align-items: flex-start; gap: 0.7em; margin: 0 0 1.1em; padding: 0.75em 0.9em; border-radius: 10px; background: var(--sfc-accent-soft); font-size: 0.88em; line-height: 1.45; }
             .sfc-note .material-icons { flex: none; color: var(--sfc-light); font-size: 1.3em; }
             .sfc-save p { margin: 0; color: var(--sfc-dim); font-size: 0.88em; }
             .sfc-save.is-dirty { border-color: var(--sfc-accent); }
             .sfc-save.is-dirty p { color: var(--sfc-fg); font-weight: 600; }
             .sfc-save.is-dirty p::before { content: ""; display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.6em; border-radius: 50%; background: #ffb547; }
-            .is-searching .sfc-panel { margin-bottom: 2em; }
-            .is-searching .sfc-panel-head { margin-bottom: 0.8em; }
-            .is-searching .sfc-panel-head h2 { font-size: 1.15em; }
             @media (max-width: 1050px) {
                 .sfc-layout { grid-template-columns: minmax(0, 1fr); gap: 1.2em; }
-                .sfc-side { position: static; max-height: none; min-width: 0; }
-                .sfc-tabs { flex-direction: row; gap: 0.4em; padding: 0 0 0.4em; overflow-x: auto; }
-                .sfc-tab { background: var(--sfc-field); white-space: nowrap; }
-                .sfc-group, .sfc-subs { display: none; }
+                .sfc-burger { display: grid; }
+                .sfc-side { display: none; position: static; max-height: none; padding: 0.6em; border: 1px solid var(--sfc-line); border-radius: 14px; background: var(--sfc-field); }
+                .sfc-side.is-open { display: flex; }
             }
             @media (max-width: 640px) {
                 .sfc-list > .sfc-field { display: block; }
@@ -243,50 +259,308 @@
                 .sfc-list > .sfc-field > .sfc-hint { margin-top: 0.45em; }
                 .sfc-control { justify-content: flex-start; }
                 .sfc-section { padding: 1em; }
+                .sfc-bar { gap: 0.5em; }
+                .sfc-bar h1, .sfc-badge, .sfc-search kbd { display: none; }
+                .sfc-search { flex: 1; }
+                .sfc-panel-head h2 { font-size: 1.5em; }
+                .sfc-subtabs { gap: 0 1.1em; }
+                .sfc-save { flex-wrap: wrap; gap: 0.6em; }
+                .sfc-save p { flex: 1 1 7em; }
+                .sfc-save .button-submit { padding: 0.7em 1.3em !important; }
             }
             .sfc-save .sfc-ghost { flex: none; }
+            .sfc-save .sfc-ghost[hidden] { display: none; }
             .sfc-save .button-submit { margin: 0 0 0 auto !important; padding: 0.7em 2.2em !important; border-radius: 10px !important; background: var(--sfc-accent) !important; color: #fff !important; font-weight: 700; }
         </style>
 
         <div data-role="content">
             <div class="content-primary sfc-wrap">
-                <div class="sfc-hero">
+                <div class="sfc-bar">
+                    <button type="button" class="sfc-burger" id="skyfinMenu" aria-label="Bereiche" aria-expanded="false"><span class="material-icons">menu</span></button>
                     <img src="../Skyfin/logo.png" alt="" onerror="this.remove()" />
-                    <div>
-                        <h1>Skyfin</h1>
-                        <p>Weboberfläche für Jellyfin mit Startseite, Hero-Slider und Theme</p>
-                    </div>
+                    <h1>Skyfin</h1>
                     <span class="sfc-badge" id="skyfinVersion">Version …</span>
+                    <div class="sfc-search">
+                        <span class="material-icons">search</span>
+                        <input type="search" id="skyfinSearch" placeholder="Einstellungen durchsuchen …" aria-label="Einstellungen durchsuchen" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="skyfinHits" />
+                        <kbd>Strg K</kbd>
+                        <div class="sfc-hits" id="skyfinHits" role="listbox" hidden></div>
+                    </div>
                 </div>
 
                 <div class="sfc-layout">
                 <aside class="sfc-side">
-                    <label class="sfc-search"><span class="material-icons">search</span><input type="search" id="skyfinSearch" placeholder="Einstellung suchen …" autocomplete="off" /></label>
                     <nav class="sfc-tabs" id="skyfinTabs" aria-label="Bereiche">
-                        <div class="sfc-group">Aussehen</div>
-                        <button type="button" class="sfc-tab" data-tab="design"><span class="material-icons">palette</span><span>Farben &amp; Design</span></button>
-                        <button type="button" class="sfc-tab" data-tab="fonts"><span class="material-icons">text_fields</span><span>Schriften</span></button>
-                        <button type="button" class="sfc-tab" data-tab="login"><span class="material-icons">login</span><span>Anmeldeseite</span></button>
                         <div class="sfc-group">Startseite</div>
-                        <button type="button" class="sfc-tab" data-tab="hero"><span class="material-icons">view_carousel</span><span>Kopfbereich &amp; Layout</span></button>
-                        <button type="button" class="sfc-tab" data-tab="rows"><span class="material-icons">view_agenda</span><span>Reihen</span></button>
+                        <button type="button" class="sfc-tab" data-tab="hero"><span class="material-icons">view_carousel</span><span>Kopfbereich &amp; Slider</span></button>
+                        <button type="button" class="sfc-tab" data-tab="rows"><span class="material-icons">view_agenda</span><span>Reihen &amp; Reihenfolge</span></button>
                         <button type="button" class="sfc-tab" data-tab="resume"><span class="material-icons">play_circle</span><span>Weiterschauen</span></button>
-                        <div class="sfc-group">Inhalte</div>
+                        <div class="sfc-group">Oberfläche</div>
+                        <button type="button" class="sfc-tab" data-tab="design"><span class="material-icons">palette</span><span>Design &amp; Farben</span></button>
+                        <button type="button" class="sfc-tab" data-tab="fonts"><span class="material-icons">text_fields</span><span>Schriften</span></button>
+                        <button type="button" class="sfc-tab" data-tab="menu"><span class="material-icons">menu</span><span>Menü &amp; Bedienung</span></button>
+                        <div class="sfc-group">Medien &amp; Wiedergabe</div>
                         <button type="button" class="sfc-tab" data-tab="titles"><span class="material-icons">star_half</span><span>Titel &amp; Bewertungen</span></button>
-                        <button type="button" class="sfc-tab" data-tab="extras"><span class="material-icons">auto_awesome</span><span>Extras &amp; Kinder</span></button>
-                        <div class="sfc-group">System</div>
-                        <button type="button" class="sfc-tab" data-tab="general"><span class="material-icons">language</span><span>Sprache &amp; Uhr</span></button>
+                        <button type="button" class="sfc-tab" data-tab="player"><span class="material-icons">smart_display</span><span>Player &amp; Trailer</span></button>
+                        <div class="sfc-group">Nutzer &amp; Gruppen</div>
+                        <button type="button" class="sfc-tab" data-tab="profiles"><span class="material-icons">switch_account</span><span>Profile &amp; Kinder</span></button>
+                        <button type="button" class="sfc-tab" data-tab="wishes"><span class="material-icons">playlist_add</span><span>Filmwünsche</span></button>
+                        <button type="button" class="sfc-tab" data-tab="party"><span class="material-icons">groups</span><span>Watch Party</span></button>
+                        <button type="button" class="sfc-tab" data-tab="login"><span class="material-icons">login</span><span>Anmeldeseite</span></button>
+                        <div class="sfc-group">Verwaltung</div>
                         <button type="button" class="sfc-tab" data-tab="services"><span class="material-icons">key</span><span>Online-Dienste</span></button>
-                        <button type="button" class="sfc-tab" data-tab="pages"><span class="material-icons">web</span><span>Ansichten &amp; Theme</span></button>
-                        <button type="button" class="sfc-tab" data-tab="check"><span class="material-icons">fact_check</span><span>Bibliotheks-Check</span></button>
-                        <button type="button" class="sfc-tab" data-tab="system"><span class="material-icons">monitor_heart</span><span>Status &amp; Einbindung</span></button>
+                        <button type="button" class="sfc-tab" data-tab="system"><span class="material-icons">monitor_heart</span><span>System &amp; Wartung</span></button>
                     </nav>
                 </aside>
                 <div class="sfc-main">
-                <div class="sfc-empty" id="skyfinNoMatch" style="display: none;">Keine Einstellung gefunden.</div>
                     <form id="skyfinConfigForm">
+                        <div class="sfc-panel" data-tab="hero">
+                            <div class="sfc-panel-head"><span>Startseite</span><h2>Kopfbereich &amp; Slider</h2><p>Aufbau der Startseite und die Titel, die im Kopfbereich wechseln</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="layout">Layout</button><button type="button" data-sub="slider">Slider</button><button type="button" data-sub="trailer">Trailer</button></div>
+                            <div class="sfc-pane" data-sub="layout">
+                            <div class="sfc-slot" data-preview="hero:layout"></div>
+                            <section class="sfc-section">
+                                <h3>Startseite</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle"><input type="checkbox" id="HomeEnabled" /><span>Skyfin-Startseite aktivieren</span></label>
+                                    <div class="sfc-field" data-keywords="startseite layout aufbau banner klassisch ansicht">
+                                        <label for="HomeLayout">Startseiten-Layout</label>
+                                        <select id="HomeLayout">
+                                            <option value="Classic">Klassisch (Kopfbereich über die ganze Breite)</option>
+                                            <option value="Banner">Banner (Kopfbereich als Karte, Titel in den Karten)</option>
+                                            <option value="Compact">Kompakt (flacher Kopfbereich, mehr Reihen auf einen Blick)</option>
+                                            <option value="Cinema">Kino (Bild über den ganzen Bildschirm)</option>
+                                        </select>
+                                        <div class="sfc-hint">„Banner“ zeigt oben eine eingerahmte Karte mit Slider und Titel, Restzeit und „Neu“ direkt in den Karten. „Kompakt“ verkleinert Kopfbereich und Karten. „Kino“ füllt den Bildschirm mit dem Bild; beim Blättern in den Reihen klappt der Kopfbereich zusammen.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="header kopfbereich höhe slider groß klein">
+                                        <label for="HeroSize">Höhe des Kopfbereichs</label>
+                                        <select id="HeroSize">
+                                            <option value="Compact">Kompakt (ohne Beschreibung)</option>
+                                            <option value="Normal">Normal</option>
+                                            <option value="Large">Groß</option>
+                                        </select>
+                                        <div class="sfc-hint">Kopfbereich der Startseite mit Titel, Infozeile und Knöpfen.</div>
+                                    </div>
+                                    <div class="sfc-field">
+                                        <label for="HeaderMode">Kopfbereich der Startseite</label>
+                                        <select id="HeaderMode">
+                                            <option value="Slider">Skyfin-Slider (wechselnde Titel, Karte unter der Maus übernimmt)</option>
+                                            <option value="Focus">Fokus-Header (zeigt den ausgewählten Eintrag)</option>
+                                            <option value="None">Kein Kopfbereich (nur Reihen)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="sfc-slot" data-preview="hero"></div>
+                            </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="slider">
+                            <section class="sfc-section" id="skyfinSliderOptions">
+                                <h3>Slider</h3><p class="sfc-lead">Die wechselnden Titel im Kopfbereich.</p>
+                                <div class="sfc-list">
+                                    <div class="sfc-field">
+                                        <label for="SliderItemCount">Anzahl Slides</label>
+                                        <input type="number" id="SliderItemCount" min="1" max="50" />
+                                    </div>
+                                    <div class="sfc-field">
+                                        <label for="SliderIntervalSeconds">Sekunden pro Slide</label>
+                                        <input type="number" id="SliderIntervalSeconds" min="3" max="120" />
+                                    </div>
+                                    <div class="sfc-field">
+                                        <label for="HoverResumeSeconds">Weiterlaufen nach Hover (Sek.)</label>
+                                        <input type="number" id="HoverResumeSeconds" min="0" max="120" />
+                                        <div class="sfc-hint">0 = sofort, sobald die Maus keine Karte mehr berührt.</div>
+                                    </div>
+                                    <label class="sfc-toggle"><input type="checkbox" id="SliderIncludeMovies" /><span>Filme im Slider</span></label>
+                                    <label class="sfc-toggle"><input type="checkbox" id="SliderIncludeSeries" /><span>Serien im Slider</span></label>
+                                    <label class="sfc-toggle"><input type="checkbox" id="SliderOnlyUnplayed" /><span>Nur ungesehene Titel</span></label>
+                                </div>
+                            </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="trailer">
+                            <section class="sfc-section">
+                                <h3>Trailer im Kopfbereich</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="trailer kopfbereich slider automatisch video hintergrund banner"><input type="checkbox" id="HeroTrailer" /><span>Trailer im Kopfbereich abspielen<small>Statt des Bildes läuft stumm der Trailer des gezeigten Titels, je nach Einstellung unten nur mit der Maus auf dem Kopfbereich oder automatisch (dann wartet der Slider, bis der Trailer zu Ende ist). Über den Lautsprecher-Knopf lässt sich der Ton einschalten. Jeder Nutzer kann das unter „Skyfin anpassen“ für sich ändern.</small></span></label>
+                                    <div class="sfc-field" data-keywords="trailer maus hover automatisch kopfbereich">
+                                        <label for="HeroTrailerMode">Trailer starten</label>
+                                        <select id="HeroTrailerMode">
+                                            <option value="Hover">Beim Darüberfahren mit der Maus</option>
+                                            <option value="Auto">Automatisch bei jedem Titel</option>
+                                        </select>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="trailer verzögerung sekunden kopfbereich">
+                                        <label for="HeroTrailerDelaySeconds">Trailer startet nach (Sekunden)</label>
+                                        <input type="number" id="HeroTrailerDelaySeconds" min="1" max="60" />
+                                    </div>
+                                </div>
+                            </section>
+                            <button type="button" class="sfc-link" data-goto="TrailersEnabled"><span class="material-icons">north_east</span><span>Trailer-Knopf anzeigen</span></button>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="rows">
+                            <div class="sfc-panel-head"><span>Startseite</span><h2>Reihen &amp; Reihenfolge</h2><p>Welche Reihen die Startseite zeigt und in welcher Reihenfolge</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="edit">Reihen bearbeiten</button><button type="button" data-sub="more">Zusätzliche Reihen</button><button type="button" data-sub="show">Anzeige</button></div>
+                            <div class="sfc-pane" data-sub="edit">
+                            <section class="sfc-section">
+                                <h3>Aufbau</h3>
+                                <div class="sfc-list">
+                                    <div class="sfc-field" data-keywords="eigene reihen sortieren reihenfolge bibliothek tv-app">
+                                        <label for="HomeRowsMode">Welche Reihen zeigt die Startseite?</label>
+                                        <select id="HomeRowsMode">
+                                            <option value="TvApp">Reihen der TV-App übernehmen</option>
+                                            <option value="Default">Skyfin-Standard (Weiterschauen + Neues je Bibliothek)</option>
+                                            <option value="Custom">Eigene Reihen (unten zusammenstellen)</option>
+                                        </select>
+                                        <div class="sfc-hint" id="skyfinRowsModeHint"></div>
+                                    </div>
+                                </div>
+                                <div id="skyfinRowEditor" class="sfc-block" data-item>
+                                    <div class="sfc-rows" id="skyfinRows"></div>
+                                    <div class="sfc-row-actions">
+                                        <button type="button" class="sfc-ghost" id="skyfinRowAdd">+ Reihe hinzufügen</button>
+                                        <button type="button" class="sfc-ghost" id="skyfinRowDefaults">Skyfin-Standard als Vorlage laden</button>
+                                    </div>
+                                    <div class="sfc-hint">Reihenfolge = Reihenfolge auf der Startseite. Leere Reihen werden nicht angezeigt. Reihen zu einer Bibliothek sieht nur, wer auf diese Bibliothek zugreifen darf.</div>
+                                </div>
+                            </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="more">
+                            <section class="sfc-section">
+                                <h3>Zusätzliche Reihen</h3><p class="sfc-lead">Kommen zu den Reihen oben dazu, ohne dass du sie selbst einsortieren musst.</p>
+                                <div class="sfc-list">
+                                    <div class="sfc-field" data-keywords="meine liste gemerkt merken favoriten watchlist">
+                                        <label for="MyListRow">Reihe „Meine Liste“</label>
+                                        <select id="MyListRow">
+                                            <option value="Off">Aus</option>
+                                            <option value="Top">Oben (nach Weiterschauen)</option>
+                                            <option value="Bottom">Unten (als letzte Reihe)</option>
+                                        </select>
+                                        <div class="sfc-hint">Alles, was mit „Merken“ markiert ist und noch nicht fertig geschaut wurde – Filme und Serien gemischt, zuletzt Gemerktes zuerst.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="top 10 top10 beliebt meistgesehen rangliste charts trend netflix">
+                                        <label for="TopRow">Reihe „Top 10 auf diesem Server“</label>
+                                        <select id="TopRow">
+                                            <option value="Off">Aus</option>
+                                            <option value="Top">Oben (nach Weiterschauen und Meine Liste)</option>
+                                            <option value="Bottom">Unten (als letzte Reihe)</option>
+                                        </select>
+                                        <div class="sfc-hint">Was alle Nutzer zusammen zuletzt am meisten gesehen haben, mit Platznummer. Namen stehen nirgends, auf einem kleinen Server lässt sich aber erraten, wer etwas gesehen hat. Jeder sieht nur Titel, die er auch öffnen darf.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="top 10 zeitraum tage woche monat jahr">
+                                        <label for="TopDays">Zeitraum für „Top 10“</label>
+                                        <select id="TopDays">
+                                            <option value="7">Letzte 7 Tage</option>
+                                            <option value="30">Letzte 30 Tage</option>
+                                            <option value="90">Letzte 3 Monate</option>
+                                            <option value="365">Letztes Jahr</option>
+                                        </select>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="demnächst bei dir kommende folgen serien neue folge ausstrahlung termin tmdb">
+                                        <label for="UpcomingEpisodesRow">Reihe „Demnächst bei dir“ (kommende Folgen) <button type="button" class="sfc-need" data-need="TmdbApiKey"></button></label>
+                                        <select id="UpcomingEpisodesRow">
+                                            <option value="Off">Aus</option>
+                                            <option value="Top">Oben (nach Weiterschauen und Meine Liste)</option>
+                                            <option value="Bottom">Unten</option>
+                                        </select>
+                                        <div class="sfc-hint">Serien aus deiner Bibliothek, von denen in den nächsten 60 Tagen eine neue Folge läuft, mit Tag und Folgennummer. Die Termine kommen von TMDb (meist die Erstausstrahlung im Herkunftsland) und brauchen den TMDb-Schlüssel.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="kino kinostart demnächst tmdb neu erscheinungen">
+                                        <label for="CinemaRow">Reihe „Demnächst“ (Kino und Streaming) <button type="button" class="sfc-need" data-need="TmdbApiKey"></button></label>
+                                        <select id="CinemaRow">
+                                            <option value="Off">Aus</option>
+                                            <option value="Top">Oben (nach der ersten Reihe)</option>
+                                            <option value="Bottom">Unten (als letzte Reihe)</option>
+                                        </select>
+                                        <div class="sfc-hint">Kinostarts der nächsten drei Monate laut TMDb, mit Startdatum, Beschreibung und Trailer. Braucht den TMDb-Schlüssel. In eigenen Reihen lässt sich „Demnächst im Kino“ auch an jede andere Stelle setzen.</div>
+                                    </div>
+                                    <label class="sfc-toggle" data-keywords="streaming netflix prime disney demnächst serien staffel"><input type="checkbox" id="CinemaStreaming" /><span>„Demnächst“ auch mit Streaming-Starts <button type="button" class="sfc-need" data-need="TmdbApiKey"></button><small>Die Reihe bekommt einen Umschalter „Im Kino | Streaming“. Streaming zeigt Filme, die digital erscheinen, sowie neue Serien und Staffeln bei Streamingdiensten, mit Anbieter (z. B. Netflix, Prime Video) und Datum.</small></span></label>
+                                    <div class="sfc-field" data-keywords="kino land region deutschland österreich schweiz">
+                                        <label for="CinemaRegion">Kino- und Streaming-Starts für</label>
+                                        <select id="CinemaRegion">
+                                            <option value="DE">Deutschland</option>
+                                            <option value="AT">Österreich</option>
+                                            <option value="CH">Schweiz</option>
+                                            <option value="US">USA</option>
+                                            <option value="GB">Großbritannien</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </section>
+                            <button type="button" class="sfc-link" data-goto="TmdbApiKey"><span class="material-icons">north_east</span><span>TMDb-Schlüssel eintragen</span></button>
+                            </div>
+                            <div class="sfc-pane" data-sub="show">
+                            <section class="sfc-section">
+                                <h3>Darstellung</h3>
+                                <div class="sfc-list">
+                                    <div class="sfc-field">
+                                        <label for="RowItemLimit">Maximale Einträge pro Reihe</label>
+                                        <input type="number" id="RowItemLimit" min="5" max="100" />
+                                    </div>
+                                    <label class="sfc-toggle"><input type="checkbox" id="HideNativeHomeSections" /><span>Jellyfin-eigene Reihen ausblenden</span></label>
+                                </div>
+                            </section>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="resume">
+                            <div class="sfc-panel-head"><span>Startseite</span><h2>Weiterschauen</h2><p>Was bei „Weiterschauen“ und „Als nächstes“ erscheint</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="resume">Weiterschauen</button><button type="button" data-sub="next">Als nächstes</button></div>
+                            <div class="sfc-pane" data-sub="resume">
+                            <section class="sfc-section">
+                                <h3>Weiterschauen</h3><p class="sfc-lead">Angefangene Filme und Folgen.</p>
+                                <div class="sfc-list">
+                                    <div class="sfc-field" data-keywords="weiterschauen filme folgen serien art">
+                                        <label for="ResumeTypes">Was erscheint</label>
+                                        <select id="ResumeTypes">
+                                            <option value="All">Filme und Folgen</option>
+                                            <option value="Movie">Nur Filme</option>
+                                            <option value="Episode">Nur Folgen</option>
+                                        </select>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="weiterschauen fortsetzen minuten mindestens angeschaut">
+                                        <label for="ResumeMinMinutes">Mindestens gesehen (Minuten)</label>
+                                        <input type="number" id="ResumeMinMinutes" min="0" max="240" />
+                                        <div class="sfc-hint">Kürzer Angesehenes erscheint nicht. 0 = keine Grenze.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="weiterschauen fortsetzen prozent mindestens">
+                                        <label for="ResumeMinPercent">Mindestens gesehen (%)</label>
+                                        <input type="number" id="ResumeMinPercent" min="0" max="95" />
+                                        <div class="sfc-hint">0 = keine Grenze.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="weiterschauen fortsetzen prozent höchstens fast fertig abspann">
+                                        <label for="ResumeMaxPercent">Höchstens gesehen (%)</label>
+                                        <input type="number" id="ResumeMaxPercent" min="5" max="100" />
+                                        <div class="sfc-hint">Fast fertige Titel ausblenden, z. B. 85 für „im Abspann abgebrochen“. 100 = keine Grenze.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="weiterschauen fortsetzen tage alt zuletzt">
+                                        <label for="ResumeMaxDays">Zuletzt gesehen vor höchstens (Tage)</label>
+                                        <input type="number" id="ResumeMaxDays" min="0" max="3650" />
+                                        <div class="sfc-hint">Ältere Einträge verschwinden aus der Reihe, der Fortschritt bleibt erhalten. 0 = keine Grenze.</div>
+                                    </div>
+                                    <label class="sfc-toggle"><input type="checkbox" id="HomeClickToPlay" /><span>Klick auf „Weiterschauen“ startet sofort die Wiedergabe</span></label>
+                                </div>
+                                <div class="sfc-hint">Diese Einstellungen filtern nur, was Skyfin anzeigt. Ab wann Jellyfin überhaupt eine Position zum Fortsetzen speichert und ab wann ein Titel als gesehen gilt, steht im Jellyfin-Dashboard unter Wiedergabe → Fortsetzen.</div>
+                            </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="next">
+                            <section class="sfc-section">
+                                <h3>Als nächstes</h3><p class="sfc-lead">Die nächste Folge oder der nächste Teil einer Filmreihe.</p>
+                                <div class="sfc-list">
+                                    <div class="sfc-field">
+                                        <label for="MaxDaysNextUp">„Als nächstes“: max. Tage seit dem Ansehen</label>
+                                        <input type="number" id="MaxDaysNextUp" min="0" max="3650" />
+                                        <div class="sfc-hint">0 = keine Begrenzung.</div>
+                                    </div>
+                                    <label class="sfc-toggle"><input type="checkbox" id="RewatchNextUp" /><span>„Als nächstes“ auch für bereits gesehene Serien</span></label>
+                                    <label class="sfc-toggle" data-keywords="filmreihe nächster teil weiterschauen als nächstes fortsetzung"><input type="checkbox" id="CollectionNextUp" /><span>Nächsten Teil einer Filmreihe vorschlagen<small>Wer zuletzt einen Teil einer Reihe gesehen hat, findet den nächsten noch ungesehenen Teil bei „Als nächstes“ bzw. „Weiterschauen“ – wie bei Serienfolgen. Berücksichtigt Filme, die in den letzten 120 Tagen gesehen wurden (oder im Zeitraum unter „Als nächstes“, falls dort einer eingestellt ist). Braucht keinen TMDb-Schlüssel.</small></span></label>
+                                </div>
+                            </section>
+                            </div>
+                        </div>
                         <div class="sfc-panel" data-tab="design">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">palette</span><div><h2>Farben &amp; Design</h2><p>Vorlage, Farbschema, Karten und Hintergrund</p></div></div>
+                            <div class="sfc-panel-head"><span>Oberfläche</span><h2>Design &amp; Farben</h2><p>Vorlage, Farbschema, Karten und Hintergrund</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="template">Vorlagen</button><button type="button" data-sub="colors">Farben</button><button type="button" data-sub="night">Tag &amp; Nacht</button><button type="button" data-sub="cards">Karten &amp; Bilder</button><button type="button" data-sub="theme">Theme &amp; CSS</button></div>
+                            <div class="sfc-pane" data-sub="template">
                             <section class="sfc-section">
                                 <h3>Vorlage &amp; Vorschau</h3><p class="sfc-lead">Die Vorschau zeigt jede Änderung sofort. Übernommen wird sie mit „Speichern“.</p>
                                 <div class="sfc-note" id="skyfinPersonalNote" style="display: none"><span class="material-icons">warning</span><div><div id="skyfinPersonalText"></div><button type="button" class="sfc-ghost" id="skyfinPersonalReset" style="margin-top: 0.7em">Mein persönliches Design entfernen</button></div></div>
@@ -298,7 +572,7 @@
                                         <div class="sfc-hint">Stellt Farben, Karten, Schriften, Hintergrund und Startseiten-Layout auf einmal um. Danach lässt sich alles einzeln ändern.</div>
                                     </div>
                                 </div>
-                                <div class="sfc-slot" data-preview="design"><div class="sfc-pv" id="skyfinDesignPreview" aria-hidden="true">
+                                <div class="sfc-slot" data-preview="design:template"><div class="sfc-pv" id="skyfinDesignPreview" aria-hidden="true">
                                         <div class="sfc-pv-bg"><div class="sfc-pv-img"></div><div class="sfc-pv-scrim"></div></div>
                                         <div class="sfc-pv-menu"><span>Startseite</span><span>Filme</span><span>Serien</span><span>Favoriten</span></div>
                                         <div class="sfc-pv-hero">
@@ -325,6 +599,9 @@
                                     <span id="skyfinDesignNote">Als Datei sichern oder weitergeben.</span>
                                 </div>
                             </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="colors">
+                            <div class="sfc-slot" data-preview="design:colors"></div>
                             <section class="sfc-section">
                                 <h3>Farben</h3><p class="sfc-lead">Grundfarben der ganzen Oberfläche, auch für Player, Menüs und Dashboard.</p>
                                 <div class="sfc-list">
@@ -354,6 +631,8 @@
                                     </div>
                                 </div>
                             </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="night">
                             <section class="sfc-section">
                                 <h3>Tag &amp; Nacht</h3><p class="sfc-lead">Auf Wunsch wechselt Skyfin abends von selbst auf ein zweites Farbschema.</p>
                                 <div class="sfc-list">
@@ -386,6 +665,9 @@
                                     </div>
                                 </div>
                             </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="cards">
+                            <div class="sfc-slot" data-preview="design:cards"></div>
                             <section class="sfc-section">
                                 <h3>Karten</h3><p class="sfc-lead">Poster und Vorschaubilder in Reihen und Bibliotheken.</p>
                                 <div class="sfc-list">
@@ -412,6 +694,19 @@
                                             <option value="Never">Nie</option>
                                         </select>
                                         <div class="sfc-hint">„Automatisch“ zeigt Titel in der Bibliothek, aber nicht in den Reihen der Startseite.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="genre kategorie kästchen bilder poster cover flow wall slices collage">
+                                        <label for="GenreCards">Genre-Karten</label>
+                                        <select id="GenreCards">
+                                            <option value="Single">Ein Bild</option>
+                                            <option value="Slices">Slices</option>
+                                            <option value="CoverFlow">Cover Flow</option>
+                                            <option value="PosterFlow">Poster Flow</option>
+                                            <option value="PosterSlices">Poster Slices</option>
+                                            <option value="PosterWall">Poster Wall</option>
+                                            <option value="CoverWall">Cover Wall</option>
+                                        </select>
+                                        <div class="sfc-hint">Bilder auf den Karten der Genres, aus deiner Bibliothek. „Slices“ und „Cover“ nehmen Szenenbilder, „Poster“ die Plakate. Jeder Nutzer kann das unter „Skyfin anpassen“ für sein Profil ändern.</div>
                                     </div>
                                 </div>
                             </section>
@@ -465,9 +760,37 @@
                                     <label class="sfc-toggle" data-keywords="animation bewegung übergänge zoom ruhig barrierefrei"><input type="checkbox" id="ReduceMotion" /><span>Animationen reduzieren<small>Schaltet den Zoom des Hintergrundbilds ab und lässt Übergänge sofort ablaufen.</small></span></label>
                                 </div>
                             </section>
+                            <button type="button" class="sfc-link" data-goto="CardPreview"><span class="material-icons">north_east</span><span>Infokarte und Abzeichen auf Postern</span></button>
+                            </div>
+                            <div class="sfc-pane" data-sub="theme">
+                            <section class="sfc-section">
+                                <h3>Theme &amp; CSS</h3>
+                                <div class="sfc-list">
+                                    <div class="sfc-field">
+                                        <label for="ThemeMode">Theme für die übrigen Jellyfin-Seiten</label>
+                                        <select id="ThemeMode">
+                                            <option value="Bundled">Skyfin-Theme (mitgeliefert)</option>
+                                            <option value="Url">Eigene CSS-URL</option>
+                                            <option value="None">Kein Theme</option>
+                                        </select>
+                                    </div>
+                                    <div class="sfc-field" id="skyfinThemeUrlField">
+                                        <label for="ThemeUrl">Theme-URL</label>
+                                        <input type="url" id="ThemeUrl" placeholder="https://…/theme.css" />
+                                    </div>
+                                    <div class="sfc-field sfc-wide">
+                                        <label for="CustomCss">Zusätzliches CSS</label>
+                                        <textarea id="CustomCss" rows="6" spellcheck="false"></textarea>
+                                    </div>
+                                </div>
+                            </section>
+                            </div>
                         </div>
                         <div class="sfc-panel" data-tab="fonts">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">text_fields</span><div><h2>Schriften</h2><p>Je eine Schrift für Überschriften, Texte und Menü</p></div></div>
+                            <div class="sfc-panel-head"><span>Oberfläche</span><h2>Schriften</h2><p>Je eine Schrift für Überschriften, Texte und Menü</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="choose">Schriften auswählen</button><button type="button" data-sub="own">Eigene Schriften</button></div>
+                            <div class="sfc-pane" data-sub="choose">
+                            <div class="sfc-slot" data-preview="fonts:choose"></div>
                             <section class="sfc-section">
                                 <h3>Schriften auswählen</h3><p class="sfc-lead">Ein Klick auf das Feld zeigt alle Schriften mit Beispiel.</p>
                                 <div class="sfc-list">
@@ -512,6 +835,8 @@
                                 </div>
                                 <div class="sfc-slot" data-preview="fonts"></div>
                             </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="own">
                             <section class="sfc-section">
                                 <h3>Eigene Schriften</h3><p class="sfc-lead">Schriftdateien auf dem Server ablegen und hier auswählen.</p>
                                 <div class="sfc-list">
@@ -522,9 +847,247 @@
                                     </div>
                                 </div>
                             </section>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="menu">
+                            <div class="sfc-panel-head"><span>Oberfläche</span><h2>Menü &amp; Bedienung</h2><p>Navigation, Tastenkürzel, Sprache und Uhr</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="nav">Navigation</button><button type="button" data-sub="language">Sprache</button><button type="button" data-sub="clock">Uhr &amp; Datum</button></div>
+                            <div class="sfc-pane" data-sub="nav">
+                            <section class="sfc-section">
+                                <h3>Menü</h3><p class="sfc-lead">Position, Einträge und Reihenfolge kann jeder Nutzer unter „Skyfin anpassen“ selbst festlegen.</p>
+                                <div class="sfc-list">
+                                    <div class="sfc-field" data-keywords="menü navigation leiste oben unten links seite top bottom position">
+                                        <label for="NavStyle">Position des Menüs</label>
+                                        <select id="NavStyle">
+                                            <option value="Side">Links (klappt auf)</option>
+                                            <option value="Top">Leiste oben</option>
+                                            <option value="Bottom">Leiste unten</option>
+                                        </select>
+                                        <div class="sfc-hint">Das Menü bleibt beim Scrollen immer sichtbar.</div>
+                                    </div>
+                                    <label class="sfc-toggle" data-keywords="zufall würfeln was schau ich heute vorschlag filter"><input type="checkbox" id="RandomPicker" /><span>„Was schau ich heute?“ im Menü<small>Würfelt einen Film oder eine Serie aus der Bibliothek, auf Wunsch gefiltert nach Genre, Länge, Altersfreigabe, Bewertung und nur Ungesehenem.</small></span></label>
+                                    <label class="sfc-toggle" data-keywords="jahr rückblick statistik stunden genres"><input type="checkbox" id="YearReview" /><span>„Dein Jahr“ im Menü<small>Jahresrückblick mit gesehenen Filmen, Folgen und Stunden, Lieblingsgenres, meistgeschauten Serien und Verlauf über das Jahr.</small></span></label>
+                                </div>
+                            </section>
+                            <section class="sfc-section">
+                                <h3>Bedienung</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="tastatur tasten kürzel shortcut hotkey"><input type="checkbox" id="KeyboardShortcuts" /><span>Tastenkürzel<small>/ Suche, H Startseite, P Abspielen, I Infos, T Trailer, F Merken, R Würfeln, J Jahresrückblick, ? Übersicht. Nicht in Eingabefeldern und nicht während der Wiedergabe.</small></span></label>
+                                </div>
+                            </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="language">
+                            <section class="sfc-section">
+                                <h3>Sprache</h3>
+                                <div class="sfc-list">
+                                    <div class="sfc-field">
+                                        <label for="UiLanguage">Sprache</label>
+                                        <select id="UiLanguage">
+                                            <option value="">Automatisch (Browser-/Systemsprache)</option>
+                                            <option value="de">Deutsch</option>
+                                            <option value="en-us">English</option>
+                                        </select>
+                                        <div class="sfc-hint">Gilt für Skyfin und die Jellyfin-Menüs, solange der Nutzer keine eigene Sprache gewählt hat. Jeder Nutzer kann sie unter „Skyfin anpassen“ ändern.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="titel filmnamen übersetzen übersetzung beschreibung plakat poster logo tmdb sprache">
+                                        <label for="TitleTranslation">Titel in der Sprache des Nutzers <button type="button" class="sfc-need" data-need="TmdbApiKey"></button></label>
+                                        <select id="TitleTranslation">
+                                            <option value="All">Texte, Plakate und Logos</option>
+                                            <option value="Text">Nur Texte</option>
+                                            <option value="Off">Aus</option>
+                                        </select>
+                                        <div class="sfc-hint">Jellyfin speichert Titel nur in der Sprache der Bibliothek. Wählt ein Nutzer eine andere, holt der Server Titel und Beschreibungen einmalig von TMDb, auf Wunsch auch Plakate und Logos. An der Bibliothek ändert sich nichts.</div>
+                                    </div>
+                                </div>
+                            </section>
+                            <button type="button" class="sfc-link" data-goto="TmdbApiKey"><span class="material-icons">north_east</span><span>TMDb-Schlüssel eintragen</span></button>
+                            </div>
+                            <div class="sfc-pane" data-sub="clock">
+                            <section class="sfc-section">
+                                <h3>Uhr &amp; Datum</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle"><input type="checkbox" id="ShowClock" /><span>Uhr anzeigen</span></label>
+                                    <label class="sfc-toggle"><input type="checkbox" id="ShowDate" /><span>Datum vor der Uhr anzeigen</span></label>
+                                    <div class="sfc-field">
+                                        <label for="DateTimeFormat">Datums- und Uhrzeitformat</label>
+                                        <select id="DateTimeFormat">
+                                            <option value="EU">EU / Deutsch – So., 06.12. · 15:46</option>
+                                            <option value="US">US – Sun, 12/6 · 3:46 PM</option>
+                                            <option value="UK">UK – Sun 06/12 · 15:46</option>
+                                            <option value="ISO">ISO – 2026-12-06 · 15:46</option>
+                                        </select>
+                                        <div class="sfc-hint">Gilt für Uhr, Datum, „Endet um“ und alle Datumsangaben.</div>
+                                    </div>
+                                </div>
+                            </section>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="titles">
+                            <div class="sfc-panel-head"><span>Medien &amp; Wiedergabe</span><h2>Titel &amp; Bewertungen</h2><p>Angaben im Kopfbereich, auf Karten und Detailseiten</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="info">Titelinfos</button><button type="button" data-sub="ratings">Bewertungen</button><button type="button" data-sub="cards">Poster &amp; Karten</button><button type="button" data-sub="detail">Detailseiten</button></div>
+                            <div class="sfc-pane" data-sub="info">
+                            <section class="sfc-section">
+                                <h3>Angaben zum Titel</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle"><input type="checkbox" id="ShowLogos" /><span>Logos statt Titel bevorzugen</span></label>
+                                    <label class="sfc-toggle"><input type="checkbox" id="ShowOfficialRating" /><span>Altersfreigabe anzeigen</span></label>
+                                    <label class="sfc-toggle"><input type="checkbox" id="ShowTechBadges" /><span>Technik-Abzeichen anzeigen (4K, HDR, Ton, Sprachen, Untertitel)</span></label>
+                                </div>
+                            </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="ratings">
+                            <section class="sfc-section">
+                                <h3>Bewertungen</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle"><input type="checkbox" id="ShowCommunityRating" /><span>Community-Bewertung (★) anzeigen</span></label>
+                                    <label class="sfc-toggle"><input type="checkbox" id="ShowCriticRating" /><span>Kritiker-Bewertung (%) anzeigen</span></label>
+                                    <div class="sfc-field" data-keywords="imdb rotten tomatoes metacritic omdb wertung"><label>IMDb, Rotten Tomatoes und Metacritic</label><div class="sfc-control"><button type="button" class="sfc-need" data-ratings-count>Details</button></div><div class="sfc-hint">Erscheinen von selbst bei allen Titeln, zu denen Skyfin Wertungen gespeichert hat.</div></div>
+                                </div>
+                            </section>
+                            <button type="button" class="sfc-link" data-goto="RatingsSource"><span class="material-icons">north_east</span><span>Quelle der Wertungen wählen</span></button>
+                            </div>
+                            <div class="sfc-pane" data-sub="cards">
+                            <section class="sfc-section">
+                                <h3>Karten</h3><p class="sfc-lead">Zusätze auf den Postern.</p>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="infokarte vorschau hover maus karte beschreibung"><input type="checkbox" id="CardPreview" /><span>Infokarte beim Darüberfahren<small>Bleibt die Maus kurz auf einer Karte, klappt eine größere Karte mit Bild, Beschreibung, Laufzeit, FSK und den Knöpfen Abspielen, Merken und Trailer auf.</small></span></label>
+                                    <label class="sfc-toggle" data-keywords="neue folgen abzeichen serie badge"><input type="checkbox" id="NewEpisodeBadge" /><span>Abzeichen „Neue Folgen“<small>Serien, zu denen kürzlich ungesehene Folgen hinzugekommen sind, tragen auf der Karte z. B. „2 neue Folgen“.</small></span></label>
+                                    <div class="sfc-field" data-keywords="neu abzeichen tage neue folgen badge">
+                                        <label for="NewBadgeDays">„Neu“ und „Neue Folgen“ gelten (Tage)</label>
+                                        <input type="number" id="NewBadgeDays" min="1" max="90" />
+                                        <div class="sfc-hint">So lange nach dem Hinzufügen trägt ein Titel „Neu“ bzw. eine Serie „x neue Folgen“. Standard 14.</div>
+                                    </div>
+                                </div>
+                            </section>
+                            <button type="button" class="sfc-link" data-goto="CardSizePercent"><span class="material-icons">north_east</span><span>Größe, Ecken und Abstand der Karten</span></button>
+                            </div>
+                            <div class="sfc-pane" data-sub="detail">
+                            <section class="sfc-section">
+                                <h3>Ansichten</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle"><input type="checkbox" id="PagesEnabled" /><span>Skyfin-Ansichten für Bibliotheken, Filme, Serien und Staffeln<small>Ersetzt diese Jellyfin-Seiten durch die Skyfin-Ansichten.</small></span></label>
+                                    <label class="sfc-toggle"><input type="checkbox" id="DetailEnhancements" /><span>Jellyfin-Detailseite erweitern<small>Nur wirksam, wenn die Skyfin-Ansichten aus sind.</small></span></label>
+                                </div>
+                            </section>
+                            <section class="sfc-section">
+                                <h3>Trailer &amp; Filmreihen</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="youtube video vorschau"><input type="checkbox" id="TrailersEnabled" /><span>Trailer-Knopf anzeigen<small>Im Kopfbereich der Startseite und auf Detailseiten. Der Trailer läuft in einem Fenster über der Seite und kommt von YouTube.</small></span></label>
+                                    <label class="sfc-toggle" data-keywords="filmreihe reihe sammlung collection teile tmdb"><input type="checkbox" id="MovieCollections" /><span>Filmreihen auf der Detailseite anzeigen <button type="button" class="sfc-need" data-need="TmdbApiKey"></button><small>Zeigt bei einem Film die vorhandenen Teile seiner Reihe, zum Beispiel alle Teile von „Zurück in die Zukunft“. Fehlende Teile werden ausgelassen, ab zwei vorhandenen Teilen erscheint die Reihe. Braucht den TMDb-Schlüssel. Es wird nichts in der Bibliothek angelegt: Ausschalten entfernt die Anzeige wieder vollständig.</small></span></label>
+                                    <label class="sfc-toggle" data-keywords="neuauflage remake verfilmung realfilm gleicher titel"><input type="checkbox" id="GroupRemakes" /><span>Neuauflagen zusammenlegen<small>Filme mit genau demselben Titel gehören zusammen, zum Beispiel „Aladdin“ von 1992 und von 2019. Auf der Detailseite erscheint die Reihe „Weitere Verfilmungen“, und in der Sortierung „Name (Filmreihen zusammen)“ stehen sie beieinander, der ältere zuerst. Braucht keinen TMDb-Schlüssel und ändert nichts an der Bibliothek.</small></span></label>
+                                </div>
+                            </section>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="player">
+                            <div class="sfc-panel-head"><span>Medien &amp; Wiedergabe</span><h2>Player &amp; Trailer</h2><p>Wiedergabe von Folgen und Trailern</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="play">Wiedergabe</button></div>
+                            <div class="sfc-pane" data-sub="play">
+                            <section class="sfc-section">
+                                <h3>Player</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="player wiedergabe nächste folge als nächstes serie episode liste"><input type="checkbox" id="PlayerNextEpisodes" /><span>Nächste Folgen im Player<small>Zeigt beim Schauen einer Serie in der Bedienleiste, welche Folge als Nächstes kommt. Ein Klick öffnet die Liste der weiteren Folgen.</small></span></label>
+                                    <label class="sfc-toggle" data-keywords="einschlafen einschlaf timer schlaf sleep nacht ausschalten stoppen player"><input type="checkbox" id="SleepTimer" /><span>Einschlaf-Timer im Player<small>Mond-Knopf in der Bedienleiste: stoppt nach 15 bis 90 Minuten oder am Ende des Titels. Eine Minute vorher fragt Skyfin nach, ob es weitergehen soll.</small></span></label>
+                                </div>
+                            </section>
+                            <button type="button" class="sfc-link" data-goto="HomeClickToPlay"><span class="material-icons">north_east</span><span>„Weiterschauen“ sofort starten</span></button>
+                            <button type="button" class="sfc-link" data-goto="TrailersEnabled"><span class="material-icons">north_east</span><span>Trailer-Knopf anzeigen</span></button>
+                            <button type="button" class="sfc-link" data-goto="HeroTrailer"><span class="material-icons">north_east</span><span>Trailer im Kopfbereich</span></button>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="profiles">
+                            <div class="sfc-panel-head"><span>Nutzer &amp; Gruppen</span><h2>Profile &amp; Kinder</h2><p>Wer Profile anlegen darf und was Kinder sehen</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="profiles">Profile</button><button type="button" data-sub="kids">Kinderansicht</button></div>
+                            <div class="sfc-pane" data-sub="profiles">
+                            <section class="sfc-section">
+                                <h3>Profile unter einem Login</h3>
+                                <div class="sfc-list">
+                                    <div class="sfc-field" data-keywords="profil profile wer schaut netflix login konto kinder pin familie">
+                                        <label for="Profiles">Mehrere Profile unter einem Login (Prototyp)</label>
+                                        <select id="Profiles">
+                                            <option value="Off">Aus</option>
+                                            <option value="Admins">An – nur Administratoren legen Profile an</option>
+                                            <option value="All">An – jedes Konto ohne Jugendschutz darf eigene Profile anlegen</option>
+                                        </select>
+                                        <div class="sfc-hint">„Wer schaut?“ nach dem Öffnen, mit Avataren, Kinderprofilen und PIN. Angelegt werden Profile über das Profil-Menü. Skyfin legt für jedes Profil ein eigenes, auf der Anmeldeseite verborgenes Jellyfin-Konto an, deshalb sind „Weiterschauen“ und Favoriten getrennt und die Altersgrenze gilt auf dem Server. Gib deinem eigenen Profil am besten eine PIN: Ohne sie kommt jedes Profil, auch ein Kinderprofil, in dein Konto.</div>
+                                    </div>
+                                </div>
+                            </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="kids">
+                            <section class="sfc-section">
+                                <h3>Kinderansicht</h3>
+                                <div class="sfc-list">
+                                    <div class="sfc-field" data-keywords="kindersicherung kinder kids jugendschutz fsk kinderbereich">
+                                        <label for="KidsMode">Kinderansicht</label>
+                                        <select id="KidsMode">
+                                            <option value="Auto">Automatisch (bei Jugendschutz bis FSK 12 im Konto)</option>
+                                            <option value="On">Für alle an</option>
+                                            <option value="Off">Aus</option>
+                                        </select>
+                                        <div class="sfc-hint">Verspieltes Design mit großen, runden Karten. Startseite, Bibliothek, Suche, Genres und Favoriten zeigen nur Titel bis zur Altersgrenze; Titel ohne Altersfreigabe und „Demnächst“ entfallen. Das ist eine Ansicht, keine Sperre – echten Schutz bietet der Jugendschutz im Jellyfin-Konto (Dashboard → Benutzer → Zugriff). Jeder kann die Ansicht unter „Skyfin anpassen“ für sich ändern.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="kinder fsk alter grenze">
+                                        <label for="KidsMaxAge">Kinderansicht zeigt</label>
+                                        <select id="KidsMaxAge">
+                                            <option value="0">FSK 0</option>
+                                            <option value="6">bis FSK 6</option>
+                                            <option value="12">bis FSK 12</option>
+                                        </select>
+                                        <div class="sfc-hint">Gilt, wenn das Konto selbst keine Grenze vorgibt; sonst gilt die Grenze aus dem Jugendschutz des Kontos.</div>
+                                    </div>
+                                </div>
+                            </section>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="wishes">
+                            <div class="sfc-panel-head"><span>Nutzer &amp; Gruppen</span><h2>Filmwünsche</h2><p>Nutzer schlagen Filme und Serien vor, die noch fehlen</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="wishes">Filmwünsche</button></div>
+                            <div class="sfc-pane" data-sub="wishes">
+                            <section class="sfc-section">
+                                <h3>Wünsche</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="wunsch wünsche filmwunsch wunschliste anfrage anfragen request requests jellyseerr overseerr vorschlag fehlt"><input type="checkbox" id="Wishes" /><span>Filmwünsche erlauben <button type="button" class="sfc-need" data-need="TmdbApiKey"></button><small>Im Menü erscheint „Filmwünsche“. Nutzer suchen einen Titel und wünschen ihn sich, Administratoren antworten dort mit „Kommt“ oder „Ablehnen“. Sobald der Titel in der Bibliothek ist, steht er beim Nutzer als „Ist da“. Skyfin lädt nichts herunter. In der Kinderansicht und für Konten mit Jugendschutz gibt es keine Wünsche.</small></span></label>
+                                </div>
+                            </section>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="party">
+                            <div class="sfc-panel-head"><span>Nutzer &amp; Gruppen</span><h2>Watch Party</h2><p>Gemeinsame Filmabende und die Bandbreite je Gast</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="room">Gemeinsam schauen</button></div>
+                            <div class="sfc-pane" data-sub="room">
+                            <section class="sfc-section">
+                                <h3>Gruppenraum</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="gruppe raum gemeinsam gäste einladen pin link watch party"><input type="checkbox" id="GroupRooms" /><span>Gemeinsam schauen (Prototyp)<small>Knopf auf Film- und Folgenseiten: öffnet einen Raum, in den per Link und PIN auch Gäste ohne Konto eingeladen werden können. Gäste sehen nur das Video des Raums. Die Raumseite ist ohne Anmeldung erreichbar.</small></span></label>
+                                    <div class="sfc-field" data-keywords="gruppe raum gemeinsam gäste datenrate qualität bitrate leitung upload">
+                                        <label for="GroupRoomMegabits">Gruppenraum: Datenrate je Zuschauer (Mbit/s)</label>
+                                        <input type="number" id="GroupRoomMegabits" min="1" max="40" />
+                                        <div class="sfc-hint">Was mehr Daten braucht oder nicht in jedem Browser läuft, wandelt Jellyfin um. Deine Leitung muss diesen Wert je Gast schaffen: 4 Gäste bei 6 Mbit/s sind 24 Mbit/s. Unter 4 Mbit/s wird auf 720p verkleinert. Standard 6.</div>
+                                    </div>
+                                    <div class="sfc-field" data-keywords="upload leitung bandbreite gäste">
+                                        <label>Benötigter Upload</label>
+                                        <div class="sfc-control"><b id="skyfinRoomUpload"></b></div>
+                                        <div class="sfc-hint">Beispiel für vier Gäste gleichzeitig.</div>
+                                    </div>
+                                </div>
+                            </section>
+                            </div>
                         </div>
                         <div class="sfc-panel" data-tab="login">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">login</span><div><h2>Anmeldeseite</h2><p>Hintergrund beim Anmelden und beim Laden</p></div></div>
+                            <div class="sfc-panel-head"><span>Nutzer &amp; Gruppen</span><h2>Anmeldeseite</h2><p>Name und Hintergrund beim Anmelden und beim Laden</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="look">Name &amp; Hintergrund</button></div>
+                            <div class="sfc-pane" data-sub="look">
+                            <section class="sfc-section">
+                                <h3>Name</h3>
+                                <div class="sfc-list">
+                                    <div class="sfc-field" data-keywords="name marke logo server servername login anmeldung branding browser">
+                                        <label for="BrandName">Name deines Servers</label>
+                                        <input type="text" id="BrandName" maxlength="40" autocomplete="off" placeholder="Skyfin" />
+                                        <div class="sfc-hint">Steht auf der Anmeldeseite, dem Ladebildschirm und im Dashboard. Leer lassen für „Skyfin“.</div>
+                                    </div>
+                                </div>
+                            </section>
                             <section class="sfc-section" data-keywords="login anmeldung anmelden hintergrund bild hochladen farbe">
                                 <h3>Hintergrund</h3><p class="sfc-lead">Gilt für alle, weil vor der Anmeldung noch niemand weiß, wer davor sitzt.</p>
                                 <div class="sfc-list">
@@ -555,359 +1118,12 @@
                                     </div>
                                 </div>
                             </section>
-                        </div>
-                        <div class="sfc-panel" data-tab="hero">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">view_carousel</span><div><h2>Kopfbereich &amp; Layout</h2><p>Aufbau der Startseite, Slider und Trailer im Kopfbereich</p></div></div>
-                            <section class="sfc-section">
-                                <h3>Name</h3>
-                                <div class="sfc-list">
-                                    <div class="sfc-field" data-keywords="name marke titel logo server login anmeldung branding">
-                                        <label for="BrandName">Name deines Servers</label>
-                                        <input type="text" id="BrandName" maxlength="40" autocomplete="off" placeholder="Skyfin" />
-                                        <div class="sfc-hint">Steht auf der Anmeldeseite, dem Ladebildschirm und im Dashboard. Leer lassen für „Skyfin“.</div>
-                                    </div>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Layout</h3>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle"><input type="checkbox" id="HomeEnabled" /><span>Skyfin-Startseite aktivieren</span></label>
-                                    <div class="sfc-field" data-keywords="startseite layout aufbau banner klassisch ansicht">
-                                        <label for="HomeLayout">Startseiten-Layout</label>
-                                        <select id="HomeLayout">
-                                            <option value="Classic">Klassisch (Kopfbereich über die ganze Breite)</option>
-                                            <option value="Banner">Banner (Kopfbereich als Karte, Titel in den Karten)</option>
-                                            <option value="Compact">Kompakt (flacher Kopfbereich, mehr Reihen auf einen Blick)</option>
-                                            <option value="Cinema">Kino (Bild über den ganzen Bildschirm)</option>
-                                        </select>
-                                        <div class="sfc-hint">„Banner“ zeigt oben eine eingerahmte Karte mit Slider und Titel, Restzeit und „Neu“ direkt in den Karten. „Kompakt“ verkleinert Kopfbereich und Karten. „Kino“ füllt den Bildschirm mit dem Bild; beim Blättern in den Reihen klappt der Kopfbereich zusammen.</div>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="header kopfbereich höhe slider groß klein">
-                                        <label for="HeroSize">Höhe des Kopfbereichs</label>
-                                        <select id="HeroSize">
-                                            <option value="Compact">Kompakt (ohne Beschreibung)</option>
-                                            <option value="Normal">Normal</option>
-                                            <option value="Large">Groß</option>
-                                        </select>
-                                        <div class="sfc-hint">Kopfbereich der Startseite mit Titel, Infozeile und Knöpfen.</div>
-                                    </div>
-                                    <div class="sfc-field">
-                                        <label for="HeaderMode">Kopfbereich der Startseite</label>
-                                        <select id="HeaderMode">
-                                            <option value="Slider">Skyfin-Slider (wechselnde Titel, Karte unter der Maus übernimmt)</option>
-                                            <option value="Focus">Fokus-Header (zeigt den ausgewählten Eintrag)</option>
-                                            <option value="None">Kein Kopfbereich (nur Reihen)</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="sfc-slot" data-preview="hero"></div>
-                            </section>
-                            <section class="sfc-section" id="skyfinSliderOptions">
-                                <h3>Slider</h3><p class="sfc-lead">Die wechselnden Titel im Kopfbereich.</p>
-                                <div class="sfc-list">
-                                    <div class="sfc-field">
-                                        <label for="SliderItemCount">Anzahl Slides</label>
-                                        <input type="number" id="SliderItemCount" min="1" max="50" />
-                                    </div>
-                                    <div class="sfc-field">
-                                        <label for="SliderIntervalSeconds">Sekunden pro Slide</label>
-                                        <input type="number" id="SliderIntervalSeconds" min="3" max="120" />
-                                    </div>
-                                    <div class="sfc-field">
-                                        <label for="HoverResumeSeconds">Weiterlaufen nach Hover (Sek.)</label>
-                                        <input type="number" id="HoverResumeSeconds" min="0" max="120" />
-                                        <div class="sfc-hint">0 = sofort, sobald die Maus keine Karte mehr berührt.</div>
-                                    </div>
-                                    <label class="sfc-toggle"><input type="checkbox" id="SliderIncludeMovies" /><span>Filme im Slider</span></label>
-                                    <label class="sfc-toggle"><input type="checkbox" id="SliderIncludeSeries" /><span>Serien im Slider</span></label>
-                                    <label class="sfc-toggle"><input type="checkbox" id="SliderOnlyUnplayed" /><span>Nur ungesehene Titel</span></label>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Trailer im Kopfbereich</h3>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle" data-keywords="trailer kopfbereich slider automatisch video hintergrund banner"><input type="checkbox" id="HeroTrailer" /><span>Trailer im Kopfbereich abspielen<small>Statt des Bildes läuft stumm der Trailer des gezeigten Titels, je nach Einstellung unten nur mit der Maus auf dem Kopfbereich oder automatisch (dann wartet der Slider, bis der Trailer zu Ende ist). Über den Lautsprecher-Knopf lässt sich der Ton einschalten. Jeder Nutzer kann das unter „Skyfin anpassen“ für sich ändern.</small></span></label>
-                                    <div class="sfc-field" data-keywords="trailer maus hover automatisch kopfbereich">
-                                        <label for="HeroTrailerMode">Trailer starten</label>
-                                        <select id="HeroTrailerMode">
-                                            <option value="Hover">Beim Darüberfahren mit der Maus</option>
-                                            <option value="Auto">Automatisch bei jedem Titel</option>
-                                        </select>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="trailer verzögerung sekunden kopfbereich">
-                                        <label for="HeroTrailerDelaySeconds">Trailer startet nach (Sekunden)</label>
-                                        <input type="number" id="HeroTrailerDelaySeconds" min="1" max="60" />
-                                    </div>
-                                </div>
-                            </section>
-                        </div>
-                        <div class="sfc-panel" data-tab="rows">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">view_agenda</span><div><h2>Reihen</h2><p>Welche Reihen die Startseite zeigt und in welcher Reihenfolge</p></div></div>
-                            <section class="sfc-section">
-                                <h3>Aufbau</h3>
-                                <div class="sfc-list">
-                                    <div class="sfc-field" data-keywords="eigene reihen sortieren reihenfolge bibliothek tv-app">
-                                        <label for="HomeRowsMode">Welche Reihen zeigt die Startseite?</label>
-                                        <select id="HomeRowsMode">
-                                            <option value="TvApp">Reihen der TV-App übernehmen</option>
-                                            <option value="Default">Skyfin-Standard (Weiterschauen + Neues je Bibliothek)</option>
-                                            <option value="Custom">Eigene Reihen (unten zusammenstellen)</option>
-                                        </select>
-                                        <div class="sfc-hint" id="skyfinRowsModeHint"></div>
-                                    </div>
-                                </div>
-                                <div id="skyfinRowEditor" class="sfc-block" data-item>
-                                    <div class="sfc-rows" id="skyfinRows"></div>
-                                    <div class="sfc-row-actions">
-                                        <button type="button" class="sfc-ghost" id="skyfinRowAdd">+ Reihe hinzufügen</button>
-                                        <button type="button" class="sfc-ghost" id="skyfinRowDefaults">Skyfin-Standard als Vorlage laden</button>
-                                    </div>
-                                    <div class="sfc-hint">Reihenfolge = Reihenfolge auf der Startseite. Leere Reihen werden nicht angezeigt. Reihen zu einer Bibliothek sieht nur, wer auf diese Bibliothek zugreifen darf.</div>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Zusätzliche Reihen</h3><p class="sfc-lead">Kommen zu den Reihen oben dazu, ohne dass du sie selbst einsortieren musst.</p>
-                                <div class="sfc-list">
-                                    <div class="sfc-field" data-keywords="meine liste gemerkt merken favoriten watchlist">
-                                        <label for="MyListRow">Reihe „Meine Liste“</label>
-                                        <select id="MyListRow">
-                                            <option value="Off">Aus</option>
-                                            <option value="Top">Oben (nach Weiterschauen)</option>
-                                            <option value="Bottom">Unten (als letzte Reihe)</option>
-                                        </select>
-                                        <div class="sfc-hint">Alles, was mit „Merken“ markiert ist und noch nicht fertig geschaut wurde – Filme und Serien gemischt, zuletzt Gemerktes zuerst.</div>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="demnächst bei dir kommende folgen serien neue folge ausstrahlung termin tmdb">
-                                        <label for="UpcomingEpisodesRow">Reihe „Demnächst bei dir“ (kommende Folgen) <button type="button" class="sfc-need" data-need="TmdbApiKey"></button></label>
-                                        <select id="UpcomingEpisodesRow">
-                                            <option value="Off">Aus</option>
-                                            <option value="Top">Oben (nach Weiterschauen und Meine Liste)</option>
-                                            <option value="Bottom">Unten</option>
-                                        </select>
-                                        <div class="sfc-hint">Serien aus deiner Bibliothek, von denen in den nächsten 60 Tagen eine neue Folge läuft, mit Tag und Folgennummer. Die Termine kommen von TMDb (meist die Erstausstrahlung im Herkunftsland) und brauchen den TMDb-Schlüssel.</div>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="kino kinostart demnächst tmdb neu erscheinungen">
-                                        <label for="CinemaRow">Reihe „Demnächst“ (Kino und Streaming) <button type="button" class="sfc-need" data-need="TmdbApiKey"></button></label>
-                                        <select id="CinemaRow">
-                                            <option value="Off">Aus</option>
-                                            <option value="Top">Oben (nach der ersten Reihe)</option>
-                                            <option value="Bottom">Unten (als letzte Reihe)</option>
-                                        </select>
-                                        <div class="sfc-hint">Kinostarts der nächsten drei Monate laut TMDb, mit Startdatum, Beschreibung und Trailer. Braucht den TMDb-Schlüssel. In eigenen Reihen lässt sich „Demnächst im Kino“ auch an jede andere Stelle setzen.</div>
-                                    </div>
-                                    <label class="sfc-toggle" data-keywords="streaming netflix prime disney demnächst serien staffel"><input type="checkbox" id="CinemaStreaming" /><span>„Demnächst“ auch mit Streaming-Starts <button type="button" class="sfc-need" data-need="TmdbApiKey"></button><small>Die Reihe bekommt einen Umschalter „Im Kino | Streaming“. Streaming zeigt Filme, die digital erscheinen, sowie neue Serien und Staffeln bei Streamingdiensten, mit Anbieter (z. B. Netflix, Prime Video) und Datum.</small></span></label>
-                                    <div class="sfc-field" data-keywords="kino land region deutschland österreich schweiz">
-                                        <label for="CinemaRegion">Kino- und Streaming-Starts für</label>
-                                        <select id="CinemaRegion">
-                                            <option value="DE">Deutschland</option>
-                                            <option value="AT">Österreich</option>
-                                            <option value="CH">Schweiz</option>
-                                            <option value="US">USA</option>
-                                            <option value="GB">Großbritannien</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Allgemein</h3>
-                                <div class="sfc-list">
-                                    <div class="sfc-field">
-                                        <label for="RowItemLimit">Maximale Einträge pro Reihe</label>
-                                        <input type="number" id="RowItemLimit" min="5" max="100" />
-                                    </div>
-                                    <label class="sfc-toggle"><input type="checkbox" id="HideNativeHomeSections" /><span>Jellyfin-eigene Reihen ausblenden</span></label>
-                                </div>
-                            </section>
-                        </div>
-                        <div class="sfc-panel" data-tab="resume">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">play_circle</span><div><h2>Weiterschauen</h2><p>Was bei „Weiterschauen“ und „Als nächstes“ erscheint</p></div></div>
-                            <section class="sfc-section">
-                                <h3>Weiterschauen</h3><p class="sfc-lead">Angefangene Filme und Folgen.</p>
-                                <div class="sfc-list">
-                                    <div class="sfc-field" data-keywords="weiterschauen filme folgen serien art">
-                                        <label for="ResumeTypes">Was erscheint</label>
-                                        <select id="ResumeTypes">
-                                            <option value="All">Filme und Folgen</option>
-                                            <option value="Movie">Nur Filme</option>
-                                            <option value="Episode">Nur Folgen</option>
-                                        </select>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="weiterschauen fortsetzen minuten mindestens angeschaut">
-                                        <label for="ResumeMinMinutes">Mindestens gesehen (Minuten)</label>
-                                        <input type="number" id="ResumeMinMinutes" min="0" max="240" />
-                                        <div class="sfc-hint">Kürzer Angesehenes erscheint nicht. 0 = keine Grenze.</div>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="weiterschauen fortsetzen prozent mindestens">
-                                        <label for="ResumeMinPercent">Mindestens gesehen (%)</label>
-                                        <input type="number" id="ResumeMinPercent" min="0" max="95" />
-                                        <div class="sfc-hint">0 = keine Grenze.</div>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="weiterschauen fortsetzen prozent höchstens fast fertig abspann">
-                                        <label for="ResumeMaxPercent">Höchstens gesehen (%)</label>
-                                        <input type="number" id="ResumeMaxPercent" min="5" max="100" />
-                                        <div class="sfc-hint">Fast fertige Titel ausblenden, z. B. 85 für „im Abspann abgebrochen“. 100 = keine Grenze.</div>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="weiterschauen fortsetzen tage alt zuletzt">
-                                        <label for="ResumeMaxDays">Zuletzt gesehen vor höchstens (Tage)</label>
-                                        <input type="number" id="ResumeMaxDays" min="0" max="3650" />
-                                        <div class="sfc-hint">Ältere Einträge verschwinden aus der Reihe, der Fortschritt bleibt erhalten. 0 = keine Grenze.</div>
-                                    </div>
-                                    <label class="sfc-toggle"><input type="checkbox" id="HomeClickToPlay" /><span>Klick auf „Weiterschauen“ startet sofort die Wiedergabe</span></label>
-                                </div>
-                                <div class="sfc-hint">Diese Einstellungen filtern nur, was Skyfin anzeigt. Ab wann Jellyfin überhaupt eine Position zum Fortsetzen speichert und ab wann ein Titel als gesehen gilt, steht im Jellyfin-Dashboard unter Wiedergabe → Fortsetzen.</div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Als nächstes</h3><p class="sfc-lead">Die nächste Folge oder der nächste Teil einer Filmreihe.</p>
-                                <div class="sfc-list">
-                                    <div class="sfc-field">
-                                        <label for="MaxDaysNextUp">„Als nächstes“: max. Tage seit dem Ansehen</label>
-                                        <input type="number" id="MaxDaysNextUp" min="0" max="3650" />
-                                        <div class="sfc-hint">0 = keine Begrenzung.</div>
-                                    </div>
-                                    <label class="sfc-toggle"><input type="checkbox" id="RewatchNextUp" /><span>„Als nächstes“ auch für bereits gesehene Serien</span></label>
-                                    <label class="sfc-toggle" data-keywords="filmreihe nächster teil weiterschauen als nächstes fortsetzung"><input type="checkbox" id="CollectionNextUp" /><span>Nächsten Teil einer Filmreihe vorschlagen<small>Wer zuletzt einen Teil einer Reihe gesehen hat, findet den nächsten noch ungesehenen Teil bei „Als nächstes“ bzw. „Weiterschauen“ – wie bei Serienfolgen. Berücksichtigt Filme, die in den letzten 120 Tagen gesehen wurden (oder im Zeitraum unter „Als nächstes“, falls dort einer eingestellt ist). Braucht keinen TMDb-Schlüssel.</small></span></label>
-                                </div>
-                            </section>
-                        </div>
-                        <div class="sfc-panel" data-tab="titles">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">star_half</span><div><h2>Titel &amp; Bewertungen</h2><p>Angaben im Kopfbereich, auf Karten und Detailseiten</p></div></div>
-                            <section class="sfc-section">
-                                <h3>Angaben zum Titel</h3>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle"><input type="checkbox" id="ShowLogos" /><span>Logos statt Titel bevorzugen</span></label>
-                                    <label class="sfc-toggle"><input type="checkbox" id="ShowOfficialRating" /><span>Altersfreigabe anzeigen</span></label>
-                                    <label class="sfc-toggle"><input type="checkbox" id="ShowTechBadges" /><span>Technik-Abzeichen anzeigen (4K, HDR, Ton, Sprachen, Untertitel)</span></label>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Bewertungen</h3>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle"><input type="checkbox" id="ShowCommunityRating" /><span>Community-Bewertung (★) anzeigen</span></label>
-                                    <label class="sfc-toggle"><input type="checkbox" id="ShowCriticRating" /><span>Kritiker-Bewertung (%) anzeigen</span></label>
-                                    <div class="sfc-field" data-keywords="imdb rotten tomatoes metacritic omdb wertung"><label>IMDb, Rotten Tomatoes und Metacritic</label><div class="sfc-control"><button type="button" class="sfc-need" data-ratings-count>Details</button></div><div class="sfc-hint">Erscheinen von selbst bei allen Titeln, zu denen Skyfin Wertungen gespeichert hat.</div></div>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Karten</h3><p class="sfc-lead">Zusätze auf den Postern.</p>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle" data-keywords="infokarte vorschau hover maus karte beschreibung"><input type="checkbox" id="CardPreview" /><span>Infokarte beim Darüberfahren<small>Bleibt die Maus kurz auf einer Karte, klappt eine größere Karte mit Bild, Beschreibung, Laufzeit, FSK und den Knöpfen Abspielen, Merken und Trailer auf.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="neue folgen abzeichen serie badge"><input type="checkbox" id="NewEpisodeBadge" /><span>Abzeichen „Neue Folgen“<small>Serien, zu denen kürzlich ungesehene Folgen hinzugekommen sind, tragen auf der Karte z. B. „2 neue Folgen“.</small></span></label>
-                                    <div class="sfc-field" data-keywords="neu abzeichen tage neue folgen badge">
-                                        <label for="NewBadgeDays">„Neu“ und „Neue Folgen“ gelten (Tage)</label>
-                                        <input type="number" id="NewBadgeDays" min="1" max="90" />
-                                        <div class="sfc-hint">So lange nach dem Hinzufügen trägt ein Titel „Neu“ bzw. eine Serie „x neue Folgen“. Standard 14.</div>
-                                    </div>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Trailer &amp; Filmreihen</h3>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle" data-keywords="youtube video vorschau"><input type="checkbox" id="TrailersEnabled" /><span>Trailer-Knopf anzeigen<small>Im Kopfbereich der Startseite und auf Detailseiten. Der Trailer läuft in einem Fenster über der Seite und kommt von YouTube.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="filmreihe reihe sammlung collection teile tmdb"><input type="checkbox" id="MovieCollections" /><span>Filmreihen auf der Detailseite anzeigen <button type="button" class="sfc-need" data-need="TmdbApiKey"></button><small>Zeigt bei einem Film die vorhandenen Teile seiner Reihe, zum Beispiel alle Teile von „Zurück in die Zukunft“. Fehlende Teile werden ausgelassen, ab zwei vorhandenen Teilen erscheint die Reihe. Braucht den TMDb-Schlüssel. Es wird nichts in der Bibliothek angelegt: Ausschalten entfernt die Anzeige wieder vollständig.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="neuauflage remake verfilmung realfilm gleicher titel"><input type="checkbox" id="GroupRemakes" /><span>Neuauflagen zusammenlegen<small>Filme mit genau demselben Titel gehören zusammen, zum Beispiel „Aladdin“ von 1992 und von 2019. Auf der Detailseite erscheint die Reihe „Weitere Verfilmungen“, und in der Sortierung „Name (Filmreihen zusammen)“ stehen sie beieinander, der ältere zuerst. Braucht keinen TMDb-Schlüssel und ändert nichts an der Bibliothek.</small></span></label>
-                                </div>
-                            </section>
-                        </div>
-                        <div class="sfc-panel" data-tab="extras">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">auto_awesome</span><div><h2>Extras &amp; Kinder</h2><p>Menüpunkte, Tastenkürzel und Kinderansicht</p></div></div>
-                            <section class="sfc-section">
-                                <h3>Menü</h3><p class="sfc-lead">Position, Einträge und Reihenfolge kann jeder Nutzer unter „Skyfin anpassen“ selbst festlegen.</p>
-                                <div class="sfc-list">
-                                    <div class="sfc-field" data-keywords="menü navigation leiste oben unten links seite top bottom position">
-                                        <label for="NavStyle">Position des Menüs</label>
-                                        <select id="NavStyle">
-                                            <option value="Side">Links (klappt auf)</option>
-                                            <option value="Top">Leiste oben</option>
-                                            <option value="Bottom">Leiste unten</option>
-                                        </select>
-                                        <div class="sfc-hint">Das Menü bleibt beim Scrollen immer sichtbar.</div>
-                                    </div>
-                                    <label class="sfc-toggle" data-keywords="zufall würfeln was schau ich heute vorschlag filter"><input type="checkbox" id="RandomPicker" /><span>„Was schau ich heute?“ im Menü<small>Würfelt einen Film oder eine Serie aus der Bibliothek, auf Wunsch gefiltert nach Genre, Länge, Altersfreigabe, Bewertung und nur Ungesehenem.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="jahr rückblick statistik stunden genres"><input type="checkbox" id="YearReview" /><span>„Dein Jahr“ im Menü<small>Jahresrückblick mit gesehenen Filmen, Folgen und Stunden, Lieblingsgenres, meistgeschauten Serien und Verlauf über das Jahr.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="gruppe raum gemeinsam gäste einladen pin link watch party"><input type="checkbox" id="GroupRooms" /><span>Gemeinsam schauen (Prototyp)<small>Knopf auf Film- und Folgenseiten: öffnet einen Raum, in den per Link und PIN auch Gäste ohne Konto eingeladen werden können. Gäste sehen nur das Video des Raums. Die Raumseite ist ohne Anmeldung erreichbar.</small></span></label>
-                                    <div class="sfc-field" data-keywords="gruppe raum gemeinsam gäste datenrate qualität bitrate leitung upload">
-                                        <label for="GroupRoomMegabits">Gruppenraum: Datenrate je Zuschauer (Mbit/s)</label>
-                                        <input type="number" id="GroupRoomMegabits" min="1" max="40" />
-                                        <div class="sfc-hint">Was mehr Daten braucht oder nicht in jedem Browser läuft, wandelt Jellyfin um. Deine Leitung muss diesen Wert je Gast schaffen: 4 Gäste bei 6 Mbit/s sind 24 Mbit/s. Unter 4 Mbit/s wird auf 720p verkleinert. Standard 6.</div>
-                                    </div>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Bedienung</h3>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle" data-keywords="tastatur tasten kürzel shortcut hotkey"><input type="checkbox" id="KeyboardShortcuts" /><span>Tastenkürzel<small>/ Suche, H Startseite, P Abspielen, I Infos, T Trailer, F Merken, R Würfeln, J Jahresrückblick, ? Übersicht. Nicht in Eingabefeldern und nicht während der Wiedergabe.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="player wiedergabe nächste folge als nächstes serie episode liste"><input type="checkbox" id="PlayerNextEpisodes" /><span>Nächste Folgen im Player<small>Zeigt beim Schauen einer Serie in der Bedienleiste, welche Folge als Nächstes kommt. Ein Klick öffnet die Liste der weiteren Folgen.</small></span></label>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Kinderansicht</h3>
-                                <div class="sfc-list">
-                                    <div class="sfc-field" data-keywords="kinder kids jugendschutz fsk kinderbereich">
-                                        <label for="KidsMode">Kinderansicht</label>
-                                        <select id="KidsMode">
-                                            <option value="Auto">Automatisch (bei Jugendschutz bis FSK 12 im Konto)</option>
-                                            <option value="On">Für alle an</option>
-                                            <option value="Off">Aus</option>
-                                        </select>
-                                        <div class="sfc-hint">Verspieltes Design mit großen, runden Karten. Startseite, Bibliothek, Suche, Genres und Favoriten zeigen nur Titel bis zur Altersgrenze; Titel ohne Altersfreigabe und „Demnächst“ entfallen. Das ist eine Ansicht, keine Sperre – echten Schutz bietet der Jugendschutz im Jellyfin-Konto (Dashboard → Benutzer → Zugriff). Jeder kann die Ansicht unter „Skyfin anpassen“ für sich ändern.</div>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="kinder fsk alter grenze">
-                                        <label for="KidsMaxAge">Kinderansicht zeigt</label>
-                                        <select id="KidsMaxAge">
-                                            <option value="0">FSK 0</option>
-                                            <option value="6">bis FSK 6</option>
-                                            <option value="12">bis FSK 12</option>
-                                        </select>
-                                        <div class="sfc-hint">Gilt, wenn das Konto selbst keine Grenze vorgibt; sonst gilt die Grenze aus dem Jugendschutz des Kontos.</div>
-                                    </div>
-                                </div>
-                            </section>
-                        </div>
-                        <div class="sfc-panel" data-tab="general">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">language</span><div><h2>Sprache &amp; Uhr</h2><p>Sprache, Uhrzeit und Datum</p></div></div>
-                            <section class="sfc-section">
-                                <h3>Sprache</h3>
-                                <div class="sfc-list">
-                                    <div class="sfc-field">
-                                        <label for="UiLanguage">Sprache</label>
-                                        <select id="UiLanguage">
-                                            <option value="">Automatisch (Browser-/Systemsprache)</option>
-                                            <option value="de">Deutsch</option>
-                                            <option value="en-us">English</option>
-                                        </select>
-                                        <div class="sfc-hint">Gilt für Skyfin und die Jellyfin-Menüs, solange der Nutzer keine eigene Sprache gewählt hat. Jeder Nutzer kann sie unter „Skyfin anpassen“ ändern.</div>
-                                    </div>
-                                    <div class="sfc-field" data-keywords="titel filmnamen übersetzen übersetzung beschreibung plakat poster logo tmdb sprache">
-                                        <label for="TitleTranslation">Titel in der Sprache des Nutzers <button type="button" class="sfc-need" data-need="TmdbApiKey"></button></label>
-                                        <select id="TitleTranslation">
-                                            <option value="All">Texte, Plakate und Logos</option>
-                                            <option value="Text">Nur Texte</option>
-                                            <option value="Off">Aus</option>
-                                        </select>
-                                        <div class="sfc-hint">Jellyfin speichert Titel nur in der Sprache der Bibliothek. Wählt ein Nutzer eine andere, holt der Server Titel und Beschreibungen einmalig von TMDb, auf Wunsch auch Plakate und Logos. An der Bibliothek ändert sich nichts.</div>
-                                    </div>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Uhr &amp; Datum</h3>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle"><input type="checkbox" id="ShowClock" /><span>Uhr anzeigen</span></label>
-                                    <label class="sfc-toggle"><input type="checkbox" id="ShowDate" /><span>Datum vor der Uhr anzeigen</span></label>
-                                    <div class="sfc-field">
-                                        <label for="DateTimeFormat">Datums- und Uhrzeitformat</label>
-                                        <select id="DateTimeFormat">
-                                            <option value="EU">EU / Deutsch – So., 06.12. · 15:46</option>
-                                            <option value="US">US – Sun, 12/6 · 3:46 PM</option>
-                                            <option value="UK">UK – Sun 06/12 · 15:46</option>
-                                            <option value="ISO">ISO – 2026-12-06 · 15:46</option>
-                                        </select>
-                                        <div class="sfc-hint">Gilt für Uhr, Datum, „Endet um“ und alle Datumsangaben.</div>
-                                    </div>
-                                </div>
-                            </section>
+                            </div>
                         </div>
                         <div class="sfc-panel" data-tab="services">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">key</span><div><h2>Online-Dienste</h2><p>Schlüssel für TMDb und OMDb</p></div></div>
+                            <div class="sfc-panel-head"><span>Verwaltung</span><h2>Online-Dienste</h2><p>Schlüssel für TMDb und OMDb</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="tmdb">TMDb</button><button type="button" data-sub="omdb">OMDb</button></div>
+                            <div class="sfc-pane" data-sub="tmdb">
                             <section class="sfc-section">
                                 <h3>TMDb</h3><p class="sfc-lead">Für „Demnächst“, kommende Folgen, Filmreihen, übersetzte Titel und zusätzliche Trailer.</p>
                                 <div class="sfc-list">
@@ -918,6 +1134,8 @@
                                     </div>
                                 </div>
                             </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="omdb">
                             <section class="sfc-section">
                                 <h3>Wertungen (OMDb)</h3><p class="sfc-lead">IMDb, Rotten Tomatoes und Metacritic im Kopfbereich und auf Detailseiten.<br /><strong id="skyfinRatingsInfo">Wird geladen ...</strong></p>
                                 <div class="sfc-list">
@@ -942,40 +1160,12 @@
                                     </div>
                                 </div>
                             </section>
+                            </div>
                         </div>
-                        <div class="sfc-panel" data-tab="pages">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">web</span><div><h2>Ansichten &amp; Theme</h2><p>Skyfin-Ansichten und Aussehen der übrigen Jellyfin-Seiten</p></div></div>
-                            <section class="sfc-section">
-                                <h3>Ansichten</h3>
-                                <div class="sfc-list">
-                                    <label class="sfc-toggle"><input type="checkbox" id="PagesEnabled" /><span>Skyfin-Ansichten für Bibliotheken, Filme, Serien und Staffeln<small>Ersetzt diese Jellyfin-Seiten durch die Skyfin-Ansichten.</small></span></label>
-                                    <label class="sfc-toggle"><input type="checkbox" id="DetailEnhancements" /><span>Jellyfin-Detailseite erweitern<small>Nur wirksam, wenn die Skyfin-Ansichten aus sind.</small></span></label>
-                                </div>
-                            </section>
-                            <section class="sfc-section">
-                                <h3>Theme &amp; CSS</h3>
-                                <div class="sfc-list">
-                                    <div class="sfc-field">
-                                        <label for="ThemeMode">Theme für die übrigen Jellyfin-Seiten</label>
-                                        <select id="ThemeMode">
-                                            <option value="Bundled">Skyfin-Theme (mitgeliefert)</option>
-                                            <option value="Url">Eigene CSS-URL</option>
-                                            <option value="None">Kein Theme</option>
-                                        </select>
-                                    </div>
-                                    <div class="sfc-field" id="skyfinThemeUrlField">
-                                        <label for="ThemeUrl">Theme-URL</label>
-                                        <input type="url" id="ThemeUrl" placeholder="https://…/theme.css" />
-                                    </div>
-                                    <div class="sfc-field sfc-wide">
-                                        <label for="CustomCss">Zusätzliches CSS</label>
-                                        <textarea id="CustomCss" rows="6" spellcheck="false"></textarea>
-                                    </div>
-                                </div>
-                            </section>
-                        </div>
-                        <div class="sfc-panel" data-tab="check">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">fact_check</span><div><h2>Bibliotheks-Check</h2><p>Findet Filme und Serien, denen etwas fehlt</p></div></div>
+                        <div class="sfc-panel" data-tab="system">
+                            <div class="sfc-panel-head"><span>Verwaltung</span><h2>System &amp; Wartung</h2><p>Bibliothek prüfen, Status ansehen und Probleme melden</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="check">Bibliotheks-Check</button><button type="button" data-sub="status">Status</button><button type="button" data-sub="errors">Fehlerberichte</button><button type="button" data-sub="setup">Einbindung</button></div>
+                            <div class="sfc-pane" data-sub="check">
                             <section class="sfc-section" data-keywords="bibliothek check prüfen fehlend tmdb poster hintergrund doppelt auflösung">
                                 <h3>Prüfung</h3>
                                 <div class="sfc-check-head">
@@ -985,15 +1175,16 @@
                                 </div>
                                 <div id="skyfinCheckResult"></div>
                             </section>
-                        </div>
-                        <div class="sfc-panel" data-tab="system">
-                            <div class="sfc-panel-head"><span class="sfc-icon material-icons">monitor_heart</span><div><h2>Status &amp; Einbindung</h2><p>Wie Skyfin in die Weboberfläche geladen wird</p></div></div>
+                            </div>
+                            <div class="sfc-pane" data-sub="status">
                             <section class="sfc-section">
                                 <h3>Status</h3>
                                 <div class="sfc-status" id="skyfinStatus">
                                     <div class="sfc-stat"><b>Status</b><span>Wird geladen…</span></div>
                                 </div>
                             </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="errors">
                             <section class="sfc-section">
                                 <h3>Fehlerberichte</h3>
                                 <div class="sfc-list">
@@ -1013,6 +1204,8 @@
                                     </div>
                                 </div>
                             </section>
+                            </div>
+                            <div class="sfc-pane" data-sub="setup">
                             <section class="sfc-section">
                                 <h3>Einbindung</h3>
                                 <div class="sfc-list">
@@ -1020,9 +1213,11 @@
                                     <label class="sfc-toggle"><input type="checkbox" id="PatchIndexFileFallback" /><span>Notfalls die index.html ändern<small>Rückfallebene: nur, wenn Skyfin sich nicht beim Ausliefern einbinden kann. Sonst bleibt die Datei unverändert.</small></span></label>
                                 </div>
                             </section>
+                            </div>
                         </div>
                         <div class="sfc-save">
                             <p id="skyfinSaveNote">Keine ungespeicherten Änderungen.</p>
+                            <button type="button" class="sfc-ghost" id="skyfinDiscard" hidden>Verwerfen</button>
                             <button type="button" class="sfc-ghost" id="skyfinAdopt" style="display: none">Auch für mich übernehmen</button>
                             <button is="emby-button" type="submit" class="raised button-submit"><span>Speichern</span></button>
                         </div>
@@ -1094,9 +1289,9 @@
                 var checkboxes = ['HomeEnabled', 'PagesEnabled', 'HideNativeHomeSections', 'SliderIncludeMovies',
                     'SliderIncludeSeries', 'SliderOnlyUnplayed', 'RewatchNextUp', 'HomeClickToPlay', 'ShowClock', 'ShowDate', 'ShowLogos',
                     'ShowOfficialRating', 'ShowCommunityRating', 'ShowCriticRating', 'ShowTechBadges', 'DetailEnhancements',
-                    'PatchIndexFileFallback', 'AutoRestartOnToggle', 'TrailersEnabled', 'MovieCollections', 'GroupRemakes', 'CollectionNextUp', 'ReduceMotion', 'BackdropZoom', 'HeroTrailer', 'RandomPicker', 'CinemaStreaming', 'NewEpisodeBadge', 'CardPreview', 'KeyboardShortcuts', 'YearReview', 'GroupRooms', 'PlayerNextEpisodes'];
-                var numbers = ['LoginDimPercent', 'RowItemLimit', 'SliderIntervalSeconds', 'SliderItemCount', 'HoverResumeSeconds', 'MaxDaysNextUp', 'UiScalePercent', 'LogoScalePercent', 'CardRadius', 'CardSizePercent', 'CardGapPercent', 'BackdropDimPercent', 'BackdropBlur', 'HeroTrailerDelaySeconds', 'ResumeMinMinutes', 'ResumeMinPercent', 'ResumeMaxPercent', 'ResumeMaxDays', 'NewBadgeDays', 'KidsMaxAge', 'GroupRoomMegabits'];
-                var texts = ['LoginBackground', 'LoginColor', 'UiLanguage', 'TitleTranslation', 'DateTimeFormat', 'ErrorReports', 'HeaderMode', 'ThemeColors', 'BackdropStyle', 'ThemeMode', 'ThemeUrl', 'CustomCss', 'HomeRowsMode', 'TmdbApiKey', 'HeroSize', 'FontFamily', 'FontHeading', 'FontMenu', 'CardTitles', 'HomeLayout', 'NavStyle', 'BrandName', 'CinemaRow', 'CinemaRegion', 'HeroTrailerMode', 'ImageQuality', 'ResumeTypes', 'MyListRow', 'KidsMode', 'UpcomingEpisodesRow', 'OmdbApiKey', 'RatingsSource', 'NightMode', 'NightTheme', 'NightFrom', 'NightTo'];
+                    'PatchIndexFileFallback', 'AutoRestartOnToggle', 'TrailersEnabled', 'MovieCollections', 'GroupRemakes', 'CollectionNextUp', 'ReduceMotion', 'BackdropZoom', 'HeroTrailer', 'RandomPicker', 'CinemaStreaming', 'NewEpisodeBadge', 'CardPreview', 'KeyboardShortcuts', 'YearReview', 'GroupRooms', 'PlayerNextEpisodes', 'SleepTimer', 'Wishes'];
+                var numbers = ['LoginDimPercent', 'RowItemLimit', 'SliderIntervalSeconds', 'SliderItemCount', 'HoverResumeSeconds', 'MaxDaysNextUp', 'UiScalePercent', 'LogoScalePercent', 'CardRadius', 'CardSizePercent', 'CardGapPercent', 'BackdropDimPercent', 'BackdropBlur', 'HeroTrailerDelaySeconds', 'ResumeMinMinutes', 'ResumeMinPercent', 'ResumeMaxPercent', 'ResumeMaxDays', 'NewBadgeDays', 'KidsMaxAge', 'GroupRoomMegabits', 'TopDays'];
+                var texts = ['LoginBackground', 'LoginColor', 'UiLanguage', 'TitleTranslation', 'DateTimeFormat', 'ErrorReports', 'HeaderMode', 'ThemeColors', 'BackdropStyle', 'ThemeMode', 'ThemeUrl', 'CustomCss', 'HomeRowsMode', 'TmdbApiKey', 'HeroSize', 'FontFamily', 'FontHeading', 'FontMenu', 'CardTitles', 'GenreCards', 'HomeLayout', 'NavStyle', 'BrandName', 'CinemaRow', 'CinemaRegion', 'HeroTrailerMode', 'ImageQuality', 'ResumeTypes', 'MyListRow', 'TopRow', 'KidsMode', 'Profiles', 'UpcomingEpisodesRow', 'OmdbApiKey', 'RatingsSource', 'NightMode', 'NightTheme', 'NightFrom', 'NightTo'];
                 var colors = { CustomAccentColor: '#741bf8', CustomBackgroundColor: '#15121c', CustomTextColor: '#e8dff0' };
                 var rowTypes = [
                     ['ContinueWatchingCombined', T('Weiterschauen & Als nächstes (kombiniert)'), false],
@@ -1116,6 +1311,7 @@
                     ['UpcomingCinema', T('Demnächst im Kino (TMDb)'), false],
                     ['UpcomingEpisodes', T('Demnächst bei dir (kommende Folgen)'), false],
                     ['MyList', T('Meine Liste'), false],
+                    ['TopTen', T('Top 10 auf diesem Server'), false],
                     ['Filter', T('Eigener Filter (Genre, Länge, Bewertung …)'), true]
                 ];
                 var formats = {
@@ -1144,108 +1340,335 @@
                     var night = page.querySelector('#NightMode').value;
                     page.querySelector('#skyfinNightTheme').style.display = night === 'Off' ? 'none' : '';
                     page.querySelector('#skyfinNightTime').style.display = night === 'Time' ? '' : 'none';
-                    if (!wrap.classList.contains('is-searching')) drawSubs(activeTab);
+                    syncSubtabs();
                 }
                 page.querySelector('#NightMode').addEventListener('change', syncVisibility);
 
                 var wrap = page.querySelector('.sfc-wrap');
+                var side = page.querySelector('.sfc-side');
+                var burger = page.querySelector('#skyfinMenu');
                 var tabButtons = Array.prototype.slice.call(page.querySelectorAll('.sfc-tab'));
                 var panels = Array.prototype.slice.call(page.querySelectorAll('.sfc-panel'));
                 var searchInput = page.querySelector('#skyfinSearch');
-                var activeTab = 'design';
+                var hitList = page.querySelector('#skyfinHits');
+                /* Offener Bereich und je Bereich der zuletzt offene Reiter. */
+                var activeTab = 'hero';
+                var activeSubs = {};
 
-                /* Unter dem offenen Bereich stehen seine Abschnitte als Sprungziele. */
-                function drawSubs(name) {
-                    var old = page.querySelector('.sfc-subs');
-                    if (old) old.remove();
-                    var button = tabButtons.filter(function (entry) { return entry.dataset.tab === name; })[0];
-                    var panel = panels.filter(function (entry) { return entry.dataset.tab === name; })[0];
-                    var sections = panel ? Array.prototype.filter.call(panel.querySelectorAll('.sfc-section'), function (section) { return section.style.display !== 'none'; }) : [];
-                    if (!button || sections.length < 2) return;
-                    var box = document.createElement('div');
-                    box.className = 'sfc-subs';
-                    sections.forEach(function (section) {
-                        var link = document.createElement('button');
-                        link.type = 'button';
-                        link.textContent = section.querySelector('h3').textContent;
-                        link.addEventListener('click', function () { section.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-                        box.appendChild(link);
+                /* Höhe der Kopfleiste von Jellyfin, damit die eigene Leiste genau darunter stehen bleibt. */
+                function syncTop() {
+                    var bottom = 0;
+                    Array.prototype.forEach.call(document.querySelectorAll('.MuiAppBar-root, .skinHeader'), function (bar) {
+                        var rect = bar.getBoundingClientRect();
+                        if (getComputedStyle(bar).position === 'fixed' && rect.height && rect.top <= 0) bottom = Math.max(bottom, rect.bottom);
                     });
-                    button.after(box);
+                    page.style.setProperty('--sfc-top', Math.round(bottom) + 'px');
+                }
+                window.addEventListener('resize', syncTop);
+                // Beim Laden ist die Seite noch nicht eingehängt; gemessen wird, sobald sie Platz bekommt.
+                new ResizeObserver(syncTop).observe(page);
+
+                function panelOf(name) { return panels.filter(function (panel) { return panel.dataset.tab === name; })[0]; }
+
+                /* Ein Reiter, in dem gerade nichts einzustellen ist (z. B. Slider ohne Slider), verschwindet. */
+                function syncSubtabs() {
+                    var panel = panelOf(activeTab);
+                    Array.prototype.forEach.call(panel.querySelectorAll('.sfc-pane'), function (pane) {
+                        var sections = Array.prototype.slice.call(pane.querySelectorAll('.sfc-section'));
+                        panel.querySelector('.sfc-subtabs [data-sub="' + pane.dataset.sub + '"]').hidden =
+                            sections.every(function (section) { return section.style.display === 'none'; });
+                    });
                 }
 
-                function showTab(name) {
-                    if (!panels.some(function (panel) { return panel.dataset.tab === name; })) name = 'design';
-                    activeTab = name;
-                    try { sessionStorage.setItem('skyfin_config_tab', name); } catch (error) { /* egal */ }
-                    var searching = wrap.classList.contains('is-searching');
+                function showTab(name, sub) {
+                    var panel = panelOf(name) || panelOf('hero');
+                    activeTab = name = panel.dataset.tab;
+                    syncSubtabs();
+                    var buttons = Array.prototype.slice.call(panel.querySelectorAll('.sfc-subtabs button'));
+                    var open = buttons.filter(function (button) { return !button.hidden && button.dataset.sub === (sub || activeSubs[name]); })[0] ||
+                        buttons.filter(function (button) { return !button.hidden; })[0];
+                    sub = activeSubs[name] = open.dataset.sub;
+                    try { sessionStorage.setItem('skyfin_config_tab', name + ':' + sub); } catch (error) { /* egal */ }
                     tabButtons.forEach(function (button) {
-                        var active = !searching && button.dataset.tab === name;
-                        button.classList.toggle('is-active', active);
-                        if (active) {
-                            button.setAttribute('aria-current', 'page');
-                            // Auf schmalen Bildschirmen ist die Leiste waagerecht: den offenen Bereich in Sicht holen.
-                            var strip = button.parentNode;
-                            if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = button.offsetLeft - strip.offsetLeft - 20;
-                        }
+                        button.classList.toggle('is-active', button.dataset.tab === name);
+                        if (button.dataset.tab === name) button.setAttribute('aria-current', 'page');
                         else button.removeAttribute('aria-current');
                     });
-                    panels.forEach(function (panel) { panel.classList.toggle('is-active', panel.dataset.tab === name); });
+                    panels.forEach(function (entry) { entry.classList.toggle('is-active', entry === panel); });
+                    buttons.forEach(function (button) {
+                        button.classList.toggle('is-active', button === open);
+                        button.setAttribute('aria-pressed', String(button === open));
+                    });
+                    Array.prototype.forEach.call(panel.querySelectorAll('.sfc-pane'), function (pane) { pane.classList.toggle('is-active', pane.dataset.sub === sub); });
                     // Die Vorschau wandert dorthin mit, wo man gerade etwas an ihr ändert.
-                    var slot = page.querySelector('[data-preview="' + (searching ? 'design' : name) + '"]');
+                    var slot = page.querySelector('[data-preview="' + name + ':' + sub + '"]');
                     if (slot) slot.appendChild(page.querySelector('#skyfinDesignPreview'));
-                    drawSubs(searching ? '' : name);
+                    side.classList.remove('is-open');
+                    burger.setAttribute('aria-expanded', 'false');
                 }
 
-                function searchText(node) {
-                    return ((node.textContent || '') + ' ' + (node.getAttribute('data-keywords') || '')).toLowerCase();
+                function toTop() {
+                    var top = wrap.getBoundingClientRect().top - (parseInt(page.style.getPropertyValue('--sfc-top'), 10) || 0);
+                    if (top < 0) window.scrollTo(0, window.scrollY + top);
                 }
 
-                // Suche: blendet alle Bereiche ein und lässt nur passende Felder stehen.
-                function applySearch() {
-                    var query = searchInput.value.trim().toLowerCase();
-                    var found = false;
-                    wrap.classList.toggle('is-searching', !!query);
-                    panels.forEach(function (panel) {
-                        var panelHit = false;
-                        var named = !!query && searchText(panel.querySelector('.sfc-panel-head h2')).indexOf(query) >= 0;
-                        Array.prototype.forEach.call(panel.querySelectorAll('.sfc-section'), function (section) {
-                            var whole = !query || named || (searchText(section.querySelector('h3')) + ' ' + (section.getAttribute('data-keywords') || '')).indexOf(query) >= 0;
-                            var items = section.querySelectorAll('.sfc-field, .sfc-toggle, [data-item]');
-                            var hit = items.length ? false : (whole || searchText(section).indexOf(query) >= 0);
-                            Array.prototype.forEach.call(items, function (item) {
-                                var match = whole || searchText(item).indexOf(query) >= 0;
-                                item.classList.toggle('sfc-nomatch', !match);
-                                if (match) hit = true;
-                            });
-                            section.classList.toggle('sfc-nomatch', !hit);
-                            if (hit) panelHit = true;
-                        });
-                        panel.classList.toggle('sfc-nomatch', !panelHit);
-                        if (panelHit) found = true;
-                    });
-                    page.querySelector('#skyfinNoMatch').style.display = found ? 'none' : '';
-                    showTab(activeTab);
+                /* Öffnet Bereich und Reiter einer Einstellung, holt sie in Sicht und hebt sie kurz hervor. */
+                function reveal(node) {
+                    var item = node.closest('.sfc-field, .sfc-toggle, [data-item]') || node.closest('.sfc-section') || node;
+                    showTab(item.closest('.sfc-panel').dataset.tab, item.closest('.sfc-pane').dataset.sub);
+                    // Gerade ausgeblendet, weil etwas anderes aus ist: dann die Einstellung davor zeigen, von der sie abhängt.
+                    while (!item.offsetParent && item.previousElementSibling) item = item.previousElementSibling;
+                    if (!item.offsetParent) item = page.querySelector('.sfc-panel.is-active .sfc-pane.is-active .sfc-section') || item;
+                    Array.prototype.forEach.call(item.querySelectorAll('.sfc-more[hidden] ~ .sfc-morebtn'), function (button) { button.click(); });
+                    item.scrollIntoView({ block: 'center' });
+                    item.classList.remove('sfc-flash');
+                    void item.offsetWidth;
+                    item.classList.add('sfc-flash');
+                    setTimeout(function () { item.classList.remove('sfc-flash'); }, 2000);
+                    var target = item.contains(node) && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(node.nodeName) && node.offsetParent ? node
+                        : item.querySelector('input:not([hidden]), select:not([hidden]), textarea, button');
+                    if (target) target.focus({ preventScroll: true });
+                    else searchInput.blur();
                 }
 
-                function openTab(name) {
-                    searchInput.value = '';
-                    activeTab = name;
-                    applySearch();
-                    var top = wrap.getBoundingClientRect().top;
-                    if (top < 0) window.scrollTo(0, window.scrollY + page.querySelector('.sfc-layout').getBoundingClientRect().top - 64);
-                }
                 tabButtons.forEach(function (button) {
-                    button.addEventListener('click', function () {
-                        searchInput.value = '';
-                        openTab(button.dataset.tab);
-                    });
+                    button.addEventListener('click', function () { showTab(button.dataset.tab); toTop(); });
                 });
-                searchInput.addEventListener('input', applySearch);
-                searchInput.addEventListener('search', applySearch);
-                searchInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
-                try { activeTab = sessionStorage.getItem('skyfin_config_tab') || 'design'; } catch (error) { /* egal */ }
-                showTab(activeTab);
+                page.addEventListener('click', function (event) {
+                    var sub = event.target.closest('.sfc-subtabs button');
+                    if (sub) { showTab(activeTab, sub.dataset.sub); toTop(); }
+                    var jump = event.target.closest('.sfc-link');
+                    if (jump) reveal(page.querySelector('#' + jump.dataset.goto));
+                });
+                burger.addEventListener('click', function () {
+                    burger.setAttribute('aria-expanded', String(side.classList.toggle('is-open')));
+                    toTop();
+                });
+
+                /* ---- Suche -------------------------------------------------------------------------------------
+                   Findet Einstellungen nach Name, Stichwort, Auswahlmöglichkeit, Erklärung und Ort. Versteht ganze Fragen,
+                   verwandte Begriffe und kleine Tippfehler und springt direkt zur Einstellung. */
+                var fold = function (text) {
+                    return String(text || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+                        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+                };
+                var fillers = fold('wo wie was ich kann man finde stelle stell mache mach ein eine einen einstellen einstellung einstellungen aendern der die das den dem im in am auf bei zu zum zur und oder mit fuer von ist sind mein meine meinen bitte soll ' +
+                    'where how what can do i is are the a an to of for in on my setting settings change set find').split(' ');
+                /* Wörter, die dasselbe meinen. Wer eins davon sucht, findet auch die anderen. */
+                var synonyms = [
+                    'farbe farben color colour farbschema akzent theme', 'dunkel dark nacht night abend oled', 'hell light tag', 'sprache language uebersetzung englisch deutsch',
+                    'uhr uhrzeit clock zeit datum date', 'kinder kind kids jugendschutz kindersicherung fsk altersgrenze altersfreigabe', 'profil profile wer schaut netflix familie',
+                    'watchparty party gemeinsam zusammen gruppe gruppenraum raum gaeste einladen', 'bandbreite bitrate datenrate upload leitung mbit', 'schluessel key api apikey token',
+                    'bewertung bewertungen wertung rating sterne imdb tomatoes metacritic omdb', 'schrift schriften schriftart font fonts', 'menue menu navigation leiste seitenleiste',
+                    'hintergrund background bild wallpaper', 'slider slides banner karussell hero kopfbereich', 'reihe reihen zeile rows row sortieren reihenfolge', 'groesse gross klein skalierung zoom size',
+                    'fortsetzen weiterschauen resume continue angefangen', 'naechste naechstes next folge episode', 'trailer video youtube vorschau', 'anmelden anmeldeseite login einloggen passwort',
+                    'fehler problem bericht bug error report melden', 'kino cinema demnaechst upcoming streaming neu', 'autoplay sofort automatisch abspielen starten', 'tasten tastatur tastenkuerzel shortcut hotkey',
+                    'karte karten poster cards card kachel', 'ecken rund abgerundet radius', 'animation bewegung motion effekt', 'servername name branding marke', 'bibliothek library pruefung check fehlend'
+                ].map(function (line) { return line.split(' '); });
+
+                /* Höchstens limit Buchstaben Unterschied (vertauschte zählen einfach). */
+                function near(a, b, limit) {
+                    if (Math.abs(a.length - b.length) > limit) return false;
+                    var before = [], last = [], row, i, j;
+                    for (j = 0; j <= b.length; j++) last[j] = j;
+                    for (i = 1; i <= a.length; i++) {
+                        row = [i];
+                        for (j = 1; j <= b.length; j++) {
+                            row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+                        }
+                        before = last;
+                        last = row;
+                    }
+                    return last[b.length] <= limit;
+                }
+
+                /* Text ohne Knöpfe und Erklärungen darin. */
+                function plain(node) {
+                    var copy = node.cloneNode(true);
+                    Array.prototype.forEach.call(copy.querySelectorAll('button, small, code, .material-icons'), function (part) { part.remove(); });
+                    return copy.textContent.replace(/\s+/g, ' ').trim();
+                }
+
+                var index = [];
+                function buildIndex() {
+                    panels.forEach(function (panel) {
+                        var place = panel.querySelector('h2').textContent;
+                        Array.prototype.forEach.call(panel.querySelectorAll('.sfc-pane'), function (pane) {
+                            var sub = panel.querySelector('.sfc-subtabs [data-sub="' + pane.dataset.sub + '"]').textContent;
+                            Array.prototype.forEach.call(pane.querySelectorAll('.sfc-section'), function (section) {
+                                var title = section.querySelector('h3').textContent;
+                                var items = Array.prototype.slice.call(section.querySelectorAll('.sfc-field, .sfc-toggle, [data-item]'));
+                                (items.length ? items : [section]).forEach(function (item) {
+                                    var label = item === section ? section.querySelector('h3') : item.querySelector('label') || (item.matches('.sfc-toggle') ? item.querySelector('span') : null);
+                                    var name = label ? plain(label) : title;
+                                    if (!name) name = title;
+                                    var options = Array.prototype.map.call(item.querySelectorAll('select:not([hidden]) option'), function (entry) { return entry.textContent; }).join(' ');
+                                    var hints = Array.prototype.map.call(item === section ? section.querySelectorAll('p') : item.querySelectorAll('.sfc-hint, small'), function (hint) { return hint.textContent; }).join(' ');
+                                    index.push({
+                                        node: item,
+                                        name: name,
+                                        where: place === sub ? place : place + ' › ' + sub,
+                                        fields: [
+                                            [fold(name), 60], [fold((item.getAttribute('data-keywords') || '') + ' ' + (section.getAttribute('data-keywords') || '')), 34],
+                                            [fold(title + ' ' + sub), 26], [fold(place), 18], [fold(options), 14], [fold(hints), 8]
+                                        ]
+                                    });
+                                });
+                            });
+                        });
+                    });
+                }
+
+                /* Wie gut passt ein Wort zu einer Einstellung? Ganzes Wort vor Wortanfang vor Wortteil. */
+                function rate(entry, word) {
+                    return entry.fields.reduce(function (best, field) {
+                        if (!field[0]) return best;
+                        var text = ' ' + field[0] + ' ';
+                        var score = text.indexOf(' ' + word + ' ') >= 0 ? field[1] : text.indexOf(' ' + word) >= 0 ? field[1] * 0.85 : word.length > 4 && text.indexOf(word) >= 0 ? field[1] * 0.6 : 0;
+                        return Math.max(best, score);
+                    }, 0);
+                }
+                function rateLoose(entry, word) {
+                    var best = rate(entry, word);
+                    synonyms.forEach(function (group) {
+                        if (!group.some(function (other) { return other === word || (word.length > 3 && other.indexOf(word) === 0); })) return;
+                        group.forEach(function (other) { if (other !== word) best = Math.max(best, rate(entry, other) * 0.45); });
+                    });
+                    if (best || word.length < 4) return best;
+                    var limit = word.length > 7 ? 2 : 1;
+                    entry.fields.slice(0, 4).forEach(function (field) {
+                        field[0].split(' ').forEach(function (other) {
+                            // Auch der Anfang eines längeren Worts zählt, z. B. „tastnkür“ für Tastenkürzel.
+                            if (other.length > 3 && (near(word, other, limit) || (other.length > word.length && near(word, other.slice(0, word.length), 1)))) best = Math.max(best, field[1] * 0.4);
+                        });
+                    });
+                    return best;
+                }
+
+                function find(query) {
+                    var words = fold(query).split(' ').filter(Boolean);
+                    var useful = words.filter(function (word) { return fillers.indexOf(word) < 0; });
+                    if (useful.length) words = useful;
+                    if (!words.length) return [];
+                    var phrase = words.join(' ');
+                    var rated = index.map(function (entry) {
+                        var scores = words.map(function (word) { return rateLoose(entry, word); });
+                        var sum = scores.reduce(function (a, b) { return a + b; }, 0) / words.length;
+                        if (entry.fields[0][0] === phrase) sum += 40;
+                        else if (words.length > 1 && entry.fields[0][0].indexOf(phrase) >= 0) sum += 20;
+                        // Gerade ohne Wirkung und deshalb ausgeblendet: weiter hinten einsortieren.
+                        if (entry.node.style.display === 'none' || entry.node.closest('.sfc-section').style.display === 'none') sum *= 0.3;
+                        return { entry: entry, score: sum, hit: scores.filter(Boolean).length };
+                    });
+                    // Am liebsten alle Wörter, sonst das, was die meisten trifft.
+                    var most = rated.reduce(function (best, one) { return Math.max(best, one.hit); }, 0);
+                    if (!most) return [];
+                    rated = rated.filter(function (one) { return one.hit === most; }).sort(function (a, b) { return b.score - a.score; });
+                    return rated.filter(function (one) { return one.score >= rated[0].score * 0.22; }).slice(0, 12).map(function (one) { return one.entry; });
+                }
+
+                /* Was gerade eingestellt ist, steht gleich im Treffer. */
+                function valueOf(item) {
+                    var input = item.querySelector('select, input:not([type="file"]):not([type="range"])');
+                    if (!input || !item.matches('.sfc-field, .sfc-toggle')) return '';
+                    if (input.type === 'checkbox') return input.checked ? T('An') : T('Aus');
+                    if (input.nodeName === 'SELECT') return input.selectedIndex >= 0 && input.value ? input.options[input.selectedIndex].textContent : '';
+                    return /ApiKey$/.test(input.id) ? '' : input.value;
+                }
+
+                function mark(name, query) {
+                    var box = document.createElement('b');
+                    var words = query.trim().split(/\s+/).filter(function (word) { return word.length > 1 && fillers.indexOf(fold(word)) < 0; })
+                        .map(function (word) { return word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+                    (words.length ? name.split(new RegExp('(' + words.join('|') + ')', 'i')) : [name]).forEach(function (part, i) {
+                        var node = document.createElement(i % 2 ? 'mark' : 'span');
+                        node.textContent = part;
+                        box.appendChild(node);
+                    });
+                    return box;
+                }
+
+                var hits = [];
+                var hot = 0;
+                function setHot(next) {
+                    var buttons = hitList.querySelectorAll('button');
+                    if (!buttons.length) return;
+                    hot = (next + buttons.length) % buttons.length;
+                    Array.prototype.forEach.call(buttons, function (button, i) {
+                        button.classList.toggle('is-hot', i === hot);
+                        button.setAttribute('aria-selected', String(i === hot));
+                    });
+                    buttons[hot].scrollIntoView({ block: 'nearest' });
+                    searchInput.setAttribute('aria-activedescendant', buttons[hot].id);
+                }
+                function closeSearch() {
+                    hitList.hidden = true;
+                    searchInput.setAttribute('aria-expanded', 'false');
+                    searchInput.removeAttribute('aria-activedescendant');
+                }
+                function pick(entry) {
+                    searchInput.value = '';
+                    closeSearch();
+                    reveal(entry.node);
+                }
+                function runSearch() {
+                    if (!searchInput.value.trim()) return closeSearch();
+                    if (!index.length) buildIndex();
+                    hits = find(searchInput.value);
+                    hitList.replaceChildren();
+                    hits.forEach(function (entry, i) {
+                        var button = document.createElement('button');
+                        button.type = 'button';
+                        button.id = 'skyfinHit' + i;
+                        button.tabIndex = -1;
+                        button.setAttribute('role', 'option');
+                        var where = document.createElement('small');
+                        where.textContent = entry.where;
+                        var value = document.createElement('i');
+                        value.textContent = valueOf(entry.node);
+                        button.append(mark(entry.name, searchInput.value), where, value);
+                        button.addEventListener('click', function () { pick(entry); });
+                        hitList.appendChild(button);
+                    });
+                    if (!hits.length) {
+                        var none = document.createElement('p');
+                        none.textContent = T('Nichts gefunden. Versuche ein anderes Wort, zum Beispiel „Slider“, „PIN“ oder „Uhr“.');
+                        hitList.appendChild(none);
+                    }
+                    hitList.hidden = false;
+                    searchInput.setAttribute('aria-expanded', 'true');
+                    setHot(0);
+                }
+                searchInput.addEventListener('input', runSearch);
+                searchInput.addEventListener('focus', runSearch);
+                searchInput.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        if (!hitList.hidden && hits[hot]) pick(hits[hot]);
+                    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                        event.preventDefault();
+                        if (!hitList.hidden) setHot(hot + (event.key === 'ArrowDown' ? 1 : -1));
+                    } else if (event.key === 'Escape') {
+                        event.stopPropagation();
+                        searchInput.value = '';
+                        closeSearch();
+                    }
+                });
+                document.addEventListener('pointerdown', function (event) {
+                    if (!event.target.closest || !event.target.closest('.sfc-search')) closeSearch();
+                });
+                document.addEventListener('keydown', function (event) {
+                    // Nur solange diese Seite offen ist; Jellyfin behält sie beim Weiterblättern im Speicher.
+                    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' || !page.isConnected || !page.offsetParent) return;
+                    event.preventDefault();
+                    searchInput.focus();
+                    searchInput.select();
+                });
+
+                var remembered = '';
+                try { remembered = sessionStorage.getItem('skyfin_config_tab') || ''; } catch (error) { /* egal */ }
+                showTab(remembered.split(':')[0], remembered.split(':')[1]);
 
                 /* Regler neben den Zahlenfeldern. Maßgeblich bleibt das Zahlenfeld. */
                 var ranges = ['UiScalePercent', 'LogoScalePercent', 'CardRadius', 'CardSizePercent', 'CardGapPercent', 'BackdropDimPercent', 'BackdropBlur', 'LoginDimPercent'].map(function (id) {
@@ -1304,8 +1727,7 @@
                 needs.forEach(function (button) {
                     button.addEventListener('click', function (event) {
                         event.preventDefault();
-                        openTab('services');
-                        page.querySelector('#' + button.dataset.need).focus();
+                        reveal(page.querySelector('#' + button.dataset.need));
                     });
                 });
                 ['TmdbApiKey', 'OmdbApiKey'].forEach(function (id) { page.querySelector('#' + id).addEventListener('input', syncNeeds); });
@@ -1348,7 +1770,7 @@
                         page.querySelector('#skyfinRatingsInfo').textContent = T('Stand nicht abrufbar.');
                     });
                 }
-                ratingsCount.addEventListener('click', function () { openTab('services'); ratingsImport.focus(); });
+                ratingsCount.addEventListener('click', function () { reveal(ratingsImport); });
                 ratingsImport.addEventListener('click', function () {
                     ratingsImport.disabled = true;
                     ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Skyfin/ratings/import'), dataType: 'json' }).then(function (info) {
@@ -1362,11 +1784,32 @@
 
                 /* Ungespeicherte Änderungen anzeigen. */
                 var saveNote = page.querySelector('#skyfinSaveNote');
-                function setDirty(dirty, text) {
-                    page.querySelector('.sfc-save').classList.toggle('is-dirty', dirty);
-                    page.querySelector('#skyfinAdopt').style.display = 'none';
-                    saveNote.textContent = dirty ? T('Ungespeicherte Änderungen') : text || T('Keine ungespeicherten Änderungen.');
+                var discard = page.querySelector('#skyfinDiscard');
+                var savedState = {};
+                function currentState() {
+                    var state = { rows: JSON.stringify(rows) };
+                    checkboxes.forEach(function (key) { state[key] = page.querySelector('#' + key).checked; });
+                    numbers.concat(texts, Object.keys(colors)).forEach(function (key) { state[key] = page.querySelector('#' + key).value; });
+                    return state;
                 }
+                /* dirty = true zählt nach, was sich geändert hat; false merkt sich den jetzigen Stand als gespeichert. */
+                function setDirty(dirty, text) {
+                    var now = currentState();
+                    if (!dirty) savedState = now;
+                    var count = Object.keys(now).filter(function (key) { return now[key] !== savedState[key]; }).length;
+                    page.querySelector('.sfc-save').classList.toggle('is-dirty', count > 0);
+                    page.querySelector('#skyfinAdopt').style.display = 'none';
+                    discard.hidden = !count;
+                    saveNote.textContent = count ? (count === 1 ? T('1 Änderung offen') : count + T(' Änderungen offen')) : text || T('Keine ungespeicherten Änderungen.');
+                }
+                discard.addEventListener('click', function () { page.dispatchEvent(new CustomEvent('pageshow')); });
+
+                var roomUpload = page.querySelector('#skyfinRoomUpload');
+                function syncRoom() {
+                    var rate = parseInt(page.querySelector('#GroupRoomMegabits').value, 10) || 0;
+                    roomUpload.textContent = page.querySelector('#GroupRooms').checked ? (rate * 4).toLocaleString(locale) + ' Mbit/s' : T('Aus');
+                }
+                ['GroupRooms', 'GroupRoomMegabits'].forEach(function (id) { page.querySelector('#' + id).addEventListener('input', syncRoom); });
                 ['input', 'change'].forEach(function (type) {
                     page.querySelector('#skyfinConfigForm').addEventListener(type, function (event) {
                         if (event.target.type !== 'file') setDirty(true);
@@ -1915,7 +2358,7 @@
                     var vars = {
                         '--pv-bg': palette.bg, '--pv-fg': palette.fg, '--pv-accent': palette.accent, '--pv-light': palette.light, '--pv-surface': palette.surface,
                         '--pv-radius': design.cardRadius, '--pv-card': design.cardSizePercent / 100, '--pv-gap': design.cardGapPercent / 100,
-                        '--pv-dim': design.backdropDimPercent / 100, '--pv-blur': design.backdropBlur, '--pv-u': (design.uiScalePercent / 100) + 'px'
+                        '--pv-dim': design.backdropDimPercent / 100, '--pv-blur': design.backdropBlur, '--pv-u': 'calc(var(--pv-zoom, 1px) * ' + design.uiScalePercent / 100 + ')'
                     };
                     Object.keys(vars).forEach(function (name) { box.style.setProperty(name, String(vars[name])); });
                     box.style.setProperty('--pv-font', fontStackOf(design.fontFamily));
@@ -2348,6 +2791,7 @@
                         if (!config.MyListRow) config.MyListRow = 'Top';
                         if (!config.NewBadgeDays) config.NewBadgeDays = 14;
                         if (!config.KidsMode) config.KidsMode = 'Auto';
+                        if (!config.Profiles) config.Profiles = 'Off';
                         if (!config.HeroTrailerMode) config.HeroTrailerMode = 'Hover';
                         if (!config.ImageQuality) config.ImageQuality = 'Standard';
                         if (!config.ResumeTypes) config.ResumeTypes = 'All';
@@ -2357,6 +2801,9 @@
                         if (config.GroupRemakes == null) config.GroupRemakes = true;
                         if (config.CollectionNextUp == null) config.CollectionNextUp = true;
                         if (config.ShowTechBadges == null) config.ShowTechBadges = true;
+                        if (!config.TopRow) config.TopRow = 'Off';
+                        if (!config.TopDays) config.TopDays = 30;
+                        if (config.SleepTimer == null) config.SleepTimer = true;
                         if (!config.CardSizePercent) config.CardSizePercent = 100;
                         if (!config.CardGapPercent) config.CardGapPercent = 100;
                         if (config.BackdropDimPercent == null) config.BackdropDimPercent = 100;
@@ -2364,6 +2811,7 @@
                         if (!config.HeroSize) config.HeroSize = 'Normal';
                         if (!config.FontFamily) config.FontFamily = 'Default';
                         if (!config.CardTitles) config.CardTitles = 'Auto';
+                        if (!config.GenreCards) config.GenreCards = 'Single';
                         if (!config.HomeLayout) config.HomeLayout = 'Classic';
                         if (!config.TitleTranslation) config.TitleTranslation = 'All';
                         checkboxes.forEach(function (key) { page.querySelector('#' + key).checked = !!config[key]; });
@@ -2387,6 +2835,7 @@
                         syncRanges();
                         syncNeeds();
                         syncRatingsSource();
+                        syncRoom();
                         setDirty(false);
                         Dashboard.hideLoadingMsg();
                     });

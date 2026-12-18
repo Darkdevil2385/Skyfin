@@ -9,7 +9,35 @@ namespace Jellyfin.Plugin.Skyfin.Rooms;
 /// Das Video, das in einem Raum läuft. Pfad und Adresse erfährt nur der Server, nie ein Gast.
 /// Mit <paramref name="Conversion"/> (Jellyfins Liste der Teilstücke) wird es umgewandelt, sonst geht die Datei unverändert hinaus.
 /// </summary>
-public sealed record RoomVideo(string Title, string Path, string ContentType, Uri? Conversion = null, string Session = "");
+public sealed record RoomVideo(string Title, string Path, string ContentType, Uri? Conversion = null, string Session = "")
+{
+    public Guid ItemId { get; init; }
+
+    /// <summary>Alle Tonspuren und Untertitel, zwischen denen der Raum wählen kann.</summary>
+    public IReadOnlyList<RoomTrack> Tracks { get; init; } = [];
+
+    /// <summary>Die Tonspur, die gerade alle hören.</summary>
+    public RoomTrack? Audio { get; init; }
+
+    /// <summary>Untertitel, die fest ins Bild gerechnet sind.</summary>
+    public RoomTrack? Burned { get; init; }
+
+    /// <summary>Jellyfins Adresse der Untertitel; die Nummer der Spur kommt dahinter.</summary>
+    public Uri? Subtitles { get; init; }
+}
+
+/// <param name="Kind">audio, text (jeder blendet sie für sich ein) oder image (nur fest im Bild, für alle).</param>
+public sealed record RoomTrack(int Index, string Kind, string Label, string? Language)
+{
+    /// <summary>Dieselbe Spur in einer anderen Folge: erst ganz gleich, dann gleich benannt, dann gleiche Sprache.</summary>
+    public static RoomTrack? Match(IEnumerable<RoomTrack> tracks, RoomTrack? wanted)
+    {
+        var same = wanted is null ? [] : tracks.Where(t => t.Kind == wanted.Kind).ToList();
+        return same.Find(t => t == wanted)
+            ?? same.Find(t => t.Label == wanted!.Label && t.Language == wanted.Language)
+            ?? same.Find(t => t.Language is not null && t.Language == wanted!.Language);
+    }
+}
 
 public sealed record RoomNext(Guid ItemId, string Title);
 
@@ -29,7 +57,11 @@ public interface IRoomMedia
     bool Enabled { get; }
 
     /// <summary>null = nicht vorhanden oder nicht erlaubt.</summary>
-    RoomVideo? Find(Guid itemId, Guid userId);
+    /// <param name="itemId">Der Eintrag.</param>
+    /// <param name="userId">Mit wessen Rechten.</param>
+    /// <param name="audio">Gewünschte Tonspur; ohne Angabe die voreingestellte.</param>
+    /// <param name="burned">Untertitel, die fest ins Bild sollen.</param>
+    RoomVideo? Find(Guid itemId, Guid userId, RoomTrack? audio = null, RoomTrack? burned = null);
 
     /// <summary>Die Folge danach; null bei Filmen und nach der letzten Folge.</summary>
     RoomNext? Next(Guid itemId, Guid userId);
@@ -42,6 +74,12 @@ public interface IRoomMedia
 
 public sealed class RoomMember
 {
+    /// <summary>Öffentliche Nummer im Raum, anders als <see cref="Token"/> kein Geheimnis.</summary>
+    public required int Number { get; init; }
+
+    /// <summary>Wird ausgelöst, wenn der Gastgeber diesen Gast entfernt.</summary>
+    public CancellationTokenSource Removed { get; } = new();
+
     public required string Token { get; init; }
 
     public required string Name { get; init; }
@@ -115,6 +153,8 @@ public sealed class Room
 
     private int _lastMessage;
 
+    private int _lastMember;
+
     public Room(RoomVideo video, RoomStream? stream, RoomNext? next, Guid ownerId, string ownerToken)
     {
         Video = video;
@@ -127,7 +167,10 @@ public sealed class Room
 
     public string Id { get; } = RandomNumberGenerator.GetHexString(32, lowercase: true);
 
-    public string Pin { get; } = RandomNumberGenerator.GetInt32(1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>Ändert sich, sobald ein Gast entfernt wird, sonst käme er damit gleich wieder herein.</summary>
+    public string Pin { get; private set; } = NewPin();
+
+    public RoomSubtitles Subtitles { get; } = new();
 
     /// <summary>Damit weist sich der Gastgeber einmalig aus; danach gilt sein Cookie.</summary>
     public string HostKey { get; } = RandomNumberGenerator.GetHexString(32, lowercase: true);
@@ -209,11 +252,42 @@ public sealed class Room
         }
     }
 
-    /// <summary>Beginnt den Wechsel zur nächsten Folge. false = es läuft schon einer oder der Gastgeber meinte eine frühere Folge.</summary>
+    /// <summary>Entfernt einen Gast: Sein Cookie gilt nicht mehr, laufende Übertragungen brechen ab, und die PIN ist neu.</summary>
+    public bool Remove(int number)
+    {
+        RoomMember? member;
+        lock (_gate)
+        {
+            member = _members.Values.FirstOrDefault(m => m.Number == number && !m.IsHost);
+            if (member is null)
+            {
+                return false;
+            }
+
+            _members.Remove(member.Token);
+            var old = Pin;
+            while (Pin == old)
+            {
+                Pin = NewPin();
+            }
+
+            Broadcast();
+        }
+
+        // Außerhalb der Sperre: Die abgebrochenen Übertragungen melden sich gleich hier ab.
+        member.Removed.Cancel();
+        return true;
+    }
+
+    /// <summary>Beginnt den Wechsel zur nächsten Folge oder zu anderen Spuren. false = es läuft schon einer oder der Gastgeber meinte eine frühere Folge.</summary>
     public bool BeginChange(int episode) => episode == _episode && Interlocked.CompareExchange(ref _changing, 1, 0) == 0;
 
     /// <summary>Schließt den Wechsel ab, ohne <paramref name="video"/> bleibt alles beim Alten.</summary>
-    public void EndChange(RoomVideo? video, RoomStream? stream, RoomNext? next)
+    /// <param name="video">Das neue Video.</param>
+    /// <param name="stream">Dessen Umwandlung, falls nötig.</param>
+    /// <param name="next">Die Folge danach.</param>
+    /// <param name="stay">Dasselbe Video mit anderen Spuren: an derselben Stelle weitermachen.</param>
+    public void EndChange(RoomVideo? video, RoomStream? stream, RoomNext? next, bool stay = false)
     {
         lock (_gate)
         {
@@ -224,8 +298,8 @@ public sealed class Room
                 Next = next;
                 _episode++;
                 _jumps++;
+                _position = stay ? Position : 0;
                 _playing = false;
-                _position = 0;
                 _reportedAt = DateTime.UtcNow;
                 foreach (var member in _members.Values)
                 {
@@ -413,7 +487,7 @@ public sealed class Room
 
     private RoomMember Add(string name, bool isHost)
     {
-        var member = new RoomMember { Token = RandomNumberGenerator.GetHexString(32, lowercase: true), Name = name, IsHost = isHost };
+        var member = new RoomMember { Number = ++_lastMember, Token = RandomNumberGenerator.GetHexString(32, lowercase: true), Name = name, IsHost = isHost };
         _members[member.Token] = member;
         return member;
     }
@@ -444,11 +518,17 @@ public sealed class Room
             ["guestPause"] = _guestPause,
             ["wish"] = new { number = _wish.Number, playing = _wish.Playing, name = _wish.Name },
             ["chat"] = _lastMessage,
+            ["pin"] = forHost ? Pin : null,
+            ["audio"] = Video.Audio?.Index,
+            ["burned"] = Video.Burned?.Index,
+            ["tracks"] = Video.Tracks.Select(t => new { index = t.Index, kind = t.Kind, label = t.Label, language = t.Language }),
             ["members"] = _members.Values.Where(m => m.Connections > 0)
-                .Select(m => new Dictionary<string, object?> { ["name"] = m.Name, ["host"] = m.IsHost, ["avatar"] = m.Avatar, ["ready"] = m.IsHost || m.Ready, ["state"] = m.IsHost ? null : m.Status.State, ["details"] = forHost ? m.Status.Details : null })
+                .Select(m => new Dictionary<string, object?> { ["id"] = m.Number, ["name"] = m.Name, ["host"] = m.IsHost, ["avatar"] = m.Avatar, ["ready"] = m.IsHost || m.Ready, ["state"] = m.IsHost ? null : m.Status.State, ["details"] = forHost ? m.Status.Details : null })
         });
 
     public static double Milliseconds(DateTime time) => (time - DateTime.UnixEpoch).TotalMilliseconds;
+
+    private static string NewPin() => RandomNumberGenerator.GetInt32(1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
 
     private static bool Same(string? given, string expected) =>
         given is not null && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(expected));

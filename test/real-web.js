@@ -44,7 +44,7 @@ const send = (res, data, status = 200) => {
   res.end(JSON.stringify(data));
 };
 const pass = (req, res, host, port, change) => {
-  const up = http.request({ hostname: host, port, method: req.method, path: req.url, headers: { accept: req.headers.accept || "*/*", host: `${host}:${port}` } }, (from) => {
+  const up = http.request({ hostname: host, port, method: req.method, path: req.url, headers: { accept: req.headers.accept || "*/*", host: `${host}:${port}`, ...(port === MOCK && req.headers.cookie && { cookie: req.headers.cookie }) } }, (from) => {
     if (!change) {
       res.writeHead(from.statusCode, from.headers);
       return from.pipe(res);
@@ -77,6 +77,12 @@ http
     // Ungültige Anmeldung nachstellen: /mock/401 schaltet um, danach lehnt der Server die Plugin-Abfragen ab.
     if (p === "/mock/401") return send(res, (denied = !denied));
     if (denied && (p === "/plugins" || p === "/packages")) return send(res, {}, 401);
+    // Einstellungsseite des Plugins in der echten Oberfläche: /web/#/configurationpage?name=Skyfin
+    if (p === "/web/configurationpage") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      return res.end(require("fs").readFileSync(path.join(__dirname, "..", "src", "Jellyfin.Plugin.Skyfin", "Configuration", "configPage.html")));
+    }
+    if (/^\/plugins\/[^/]+\/configuration$/.test(p) && req.method === "GET") return send(res, require("./config-page").defaults());
     if (p === "/packages") return send(res, [{ guid: "p2", name: "Beispiel", category: "General", versions: [{ version: "2.0.0.0", VersionNumber: "2.0.0.0" }] }]);
     // Profilbild wie Jellyfin annehmen: Base64 im Text, der Bildtyp steht im Kopf.
     if (p === "/userimage" && req.method === "POST") {

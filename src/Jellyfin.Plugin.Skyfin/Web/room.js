@@ -242,14 +242,17 @@
   /** Den tatsächlichen Stand melden, in der richtigen Reihenfolge. Wer puffert oder spult, gilt als angehalten. */
   let lastReport = "";
   let sending = Promise.resolve();
+  /** Gleiches Video mit anderen Spuren: Bis es geladen ist, zählt die Stelle, an der es weitergehen soll. */
+  let arriving = null;
+  const at = () => arriving ?? video.currentTime;
   const report = (force) => {
     if (!isHost || !state) return sending;
     const playing = !video.paused && !video.ended && !video.seeking && video.readyState >= 3;
-    const key = `${playing}|${playing ? "" : video.currentTime}`;
+    const key = `${playing}|${playing ? "" : at()}`;
     if (!waiting) tell(...(playing ? (tooSlow ? [tooSlow, "bad"] : [T(state.members.length > 1 ? "Synchron" : "Läuft"), "good"]) : video.paused ? [T("Pausiert"), "still"] : [T("Wird geladen …")]));
     if (!force && key === lastReport) return sending;
     lastReport = key;
-    const body = { episode: state.episode, playing, position: video.currentTime, at: Math.round(Date.now() + clockOffset) };
+    const body = { episode: state.episode, playing, position: at(), at: Math.round(Date.now() + clockOffset) };
     sending = sending
       .then(() => post("state", body))
       .then((response) => response.json())
@@ -416,6 +419,7 @@
     tooSlow = lastReady = lastReport = "";
     video.playbackRate = 1;
     converted = state.converted;
+    arriving = isHost && state.position > 0 ? state.position : null;
     if (!converted) {
       video.src = `${url("video")}?folge=${state.episode}`;
       return;
@@ -423,6 +427,92 @@
     // Läuft der Film schon, gleich ein Stück voraus laden.
     if (!isHost && state.playing) meeting = hostPosition() + (lead = plan());
     loadConverted(isHost ? state.position : (meeting ?? hostPosition()));
+  };
+
+  /* ---------------- Tonspur und Untertitel ---------------- */
+
+  /* Die Tonspur und Untertitel im Bild gelten für alle, denn alle teilen sich eine Umwandlung. Untertitel als Text wählt jeder für sich. */
+  const TEXT = "skyfin-untertitel";
+  let wantedText = null; // { label, language } der gewählten Untertitel, gilt auch in der nächsten Folge
+  try {
+    wantedText = JSON.parse(localStorage.getItem(TEXT));
+  } catch {}
+  let textRun = 0;
+  let textTrack = null;
+  const showCues = () => {
+    const cues = textTrack && textTrack.track.activeCues ? [...textTrack.track.activeCues] : [];
+    $("cues").replaceChildren(...cues.map((cue) => {
+      const line = node("span", "", "");
+      line.append(cue.getCueAsHTML());
+      return line;
+    }));
+  };
+  const currentText = () => {
+    const texts = state.tracks.filter((track) => track.kind === "text");
+    if (!wantedText) return null;
+    return texts.find((track) => track.label === wantedText.label && track.language === wantedText.language) || texts.find((track) => track.language && track.language === wantedText.language) || null;
+  };
+  const loadText = async () => {
+    const run = ++textRun;
+    if (textTrack) {
+      URL.revokeObjectURL(textTrack.src);
+      textTrack.remove();
+    }
+    textTrack = null;
+    showCues();
+    $("tracks-note").textContent = "";
+    const wanted = currentText();
+    if (!wanted) return;
+    $("tracks-note").textContent = T("Untertitel werden geladen. Bei großen Dateien kann das beim ersten Mal einige Minuten dauern.");
+    let response = null;
+    do {
+      response = await fetch(url(`subtitles/${wanted.index}.vtt`)).catch(() => null);
+      if (run !== textRun) return;
+    } while (response && response.status === 202);
+    const text = response && response.ok ? await response.text() : "";
+    if (run !== textRun) return;
+    $("tracks-note").textContent = text ? "" : T("Diese Untertitel ließen sich nicht laden.");
+    if (!text) return;
+    textTrack = Object.assign(document.createElement("track"), { kind: "subtitles", label: wanted.label, src: URL.createObjectURL(new Blob([text], { type: "text/vtt" })) });
+    video.append(textTrack);
+    textTrack.track.mode = "hidden"; // gezeichnet wird selbst, damit die Leiste nichts verdeckt
+    textTrack.track.addEventListener("cuechange", showCues);
+  };
+
+  const fillSelect = (select, options, value) => {
+    const key = JSON.stringify(options);
+    if (select.dataset.key !== key) {
+      select.dataset.key = key;
+      select.replaceChildren(...options.map(([id, name]) => Object.assign(document.createElement("option"), { value: id, textContent: name })));
+    }
+    if (document.activeElement !== select) select.value = value;
+  };
+  const showTracks = () => {
+    const of = (kind) => state.tracks.filter((track) => track.kind === kind).map((track) => [String(track.index), track.label]);
+    const [audio, text, image] = [of("audio"), of("text"), of("image")];
+    $("audio-field").hidden = !isHost || audio.length < 2;
+    $("text-field").hidden = !text.length;
+    $("image-field").hidden = !isHost || !image.length;
+    $("open-tracks").hidden = $("audio-field").hidden && $("text-field").hidden && $("image-field").hidden;
+    const now = currentText();
+    fillSelect($("audio"), audio, String(state.audio));
+    fillSelect($("text"), [["", T("Aus")], ...text], now ? String(now.index) : "");
+    fillSelect($("image"), [["", T("Aus")], ...image], state.burned === null ? "" : String(state.burned));
+  };
+  let stayPaused = false;
+  const changeTracks = async () => {
+    const selects = [$("audio"), $("image")];
+    stayPaused = video.paused && !waiting;
+    selects.forEach((select) => (select.disabled = true));
+    $("tracks-note").textContent = T("Wird für alle umgestellt …");
+    const body = { episode: state.episode, audio: $("audio").value ? Number($("audio").value) : null, burned: $("image").value ? Number($("image").value) : null };
+    const response = await post("tracks", body).catch(() => null);
+    selects.forEach((select) => {
+      select.disabled = false;
+      select.blur();
+    });
+    $("tracks-note").textContent = response && response.ok ? "" : T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
+    if (state) showTracks();
   };
 
   /* ---------------- Anzeige und Chat ---------------- */
@@ -474,20 +564,38 @@
     $("chat").dataset.empty = isHost && state.members.length < 2 ? T("Noch niemand da. Über das Plus lädst du Freunde ein.") : T("Noch keine Nachrichten");
   };
 
+  /** Entfernen verlangt einen zweiten Klick. Merkt sich den Gast, weil die Liste laufend neu gezeichnet wird. */
+  let sure = null;
+  const kick = async (member) => {
+    if (sure !== member.id) {
+      sure = member.id;
+      setTimeout(() => sure === member.id && ((sure = null), state && showMembers()), 5000);
+      return showMembers();
+    }
+    sure = null;
+    const response = await post("kick", { id: member.id }).catch(() => null);
+    $("people-note").textContent = response && response.ok ? T("{0} ist draußen. Die PIN hat sich geändert, die alte gilt nicht mehr.", member.name) : T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
+  };
+
   const openDetails = new Set();
   const showMembers = () => {
     showFaces();
     $("members").replaceChildren(
-      ...state.members.map((member, index) => {
+      ...state.members.map((member) => {
         const line = node("li", member.state || "");
         line.append(face(member.host ? T("Gastgeber") : member.name, member.host, member.avatar), node("span", "name", member.host ? T("Gastgeber") : member.name));
         if (member.state) line.append(node("span", "state", T(STATES[member.state])));
         if (member.details) {
           const more = node("details", "details");
-          more.open = openDetails.has(index);
-          more.addEventListener("toggle", () => openDetails[more.open ? "add" : "delete"](index));
+          more.open = openDetails.has(member.id);
+          more.addEventListener("toggle", () => openDetails[more.open ? "add" : "delete"](member.id));
           more.append(node("summary", "", T("Messwerte")), node("span", "", member.details));
           line.append(more);
+        }
+        if (isHost && !member.host) {
+          const button = node("button", sure === member.id ? "kick danger" : "kick", sure === member.id ? T("Wirklich entfernen?") : T("Entfernen"));
+          button.addEventListener("click", () => kick(member));
+          line.append(button);
         }
         return line;
       })
@@ -502,7 +610,7 @@
     if (atEnd) list.scrollTop = list.scrollHeight;
   };
   /** Ein einzelnes Symbol aus der Leiste steigt im Bild auf, statt den Chat zu füllen. */
-  const REACTIONS = [...document.querySelectorAll("#emojis button")].map((button) => button.textContent);
+  const REACTIONS = [...document.querySelectorAll("#react-bar button")].map((button) => button.textContent);
   const react = (name, emoji) => {
     const bubble = node("span", "", emoji);
     bubble.append(node("small", "", name));
@@ -601,6 +709,7 @@
   const onState = (data) => {
     const first = !state;
     const changed = first || data.episode !== state.episode;
+    const newTitle = !first && data.title !== state.title;
     state = data;
     const [, title, subtitle] = data.title.match(/^(.+?)(?: – |: )(.+)$/) || [, data.title, ""];
     $("title").textContent = title;
@@ -612,8 +721,13 @@
     $("wish").hidden = isHost || !data.guestPause;
     label($("wish"), data.playing ? T("Für alle anhalten") : T("Für alle weiterschauen"));
     icon($("wish"), data.playing ? "pause" : "play");
-    if (changed) load();
+    if (changed) {
+      load();
+      if (first || newTitle) loadText();
+    }
+    showTracks();
     if (isHost) {
+      $("show-pin").value = data.pin;
       $("next").hidden = !data.next;
       label($("next"), T("Nächste Folge: {0}", data.next));
       $("guest-pause").checked = data.guestPause;
@@ -621,7 +735,11 @@
       if (changed && !first) {
         // Neue Folge: warten, bis alle geladen haben, und dann von selbst starten.
         stopCountdown();
-        waitForGuests();
+        if (stayPaused && data.position > 0) {
+          waiting = null;
+          report(true);
+        } else waitForGuests();
+        stayPaused = false;
         return;
       }
     }
@@ -635,6 +753,7 @@
         if (data.position > 0) video.currentTime = data.position;
         hostEvents();
       };
+      arriving = null;
       if (video.readyState >= 1) resume();
       else video.addEventListener("loadedmetadata", resume, { once: true });
     }
@@ -671,7 +790,7 @@
   const showTime = () => {
     if (!video.duration) return;
     $("seek").max = video.duration;
-    if (!dragging) $("seek").value = video.currentTime;
+    if (!dragging) $("seek").value = at();
     fill($("seek"));
     const at = Number($("seek").value);
     $("seek").setAttribute("aria-valuetext", timeText(at));
@@ -695,7 +814,7 @@
     stage.classList.remove("idle");
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
-      if (!video.paused && !dragging && !$("controls").matches(":hover") && !$("controls").querySelector(":focus-visible")) stage.classList.add("idle");
+      if (!video.paused && !dragging && $("react-bar").hidden && !$("controls").matches(":hover") && !$("controls").querySelector(":focus-visible")) stage.classList.add("idle");
       else wake();
     }, 3000);
   };
@@ -805,6 +924,37 @@
       $("message").addEventListener("blur", () => setTimeout(fit, 100));
     }
 
+    const reactBar = (open) => {
+      $("react-bar").hidden = !open;
+      $("open-react").setAttribute("aria-expanded", String(open));
+    };
+    $("open-react").addEventListener("click", () => reactBar($("react-bar").hidden));
+    video.addEventListener("pointerdown", () => reactBar(false));
+    $("open-tracks").addEventListener("click", () => {
+      $("settings").showModal();
+      const first = ["audio", "text", "image"].find((name) => !$(`${name}-field`).hidden);
+      $(isHost ? first : "text").focus();
+    });
+    $("audio").addEventListener("change", changeTracks);
+    $("image").addEventListener("change", changeTracks);
+    $("text").addEventListener("change", () => {
+      const track = state.tracks.find((one) => String(one.index) === $("text").value);
+      wantedText = track ? { label: track.label, language: track.language } : null;
+      try {
+        localStorage.setItem(TEXT, JSON.stringify(wantedText));
+      } catch {}
+      loadText();
+    });
+    // Beim Umstellen springt der Player des Gastgebers an die alte Stelle, sobald das neue Video da ist.
+    video.addEventListener("loadedmetadata", () => {
+      if (arriving === null || !isHost) return;
+      video.currentTime = arriving;
+      arriving = null;
+    });
+    // Im Vollbild des iPhones zeichnet nur der Browser selbst.
+    video.addEventListener("webkitbeginfullscreen", () => textTrack && (textTrack.track.mode = "showing"));
+    video.addEventListener("webkitendfullscreen", () => textTrack && (textTrack.track.mode = "hidden"));
+
     const showClock = () => {
       const now = Date.now();
       $("date").textContent = new Date(now).toLocaleDateString(document.documentElement.lang, { weekday: "short", day: "numeric", month: "numeric" });
@@ -847,6 +997,10 @@
     events.addEventListener("ended", () => {
       events.close();
       notice(T("Der Raum wurde beendet."));
+    });
+    events.addEventListener("removed", () => {
+      events.close();
+      notice(T("Der Gastgeber hat dich aus dem Raum entfernt."));
     });
     // Verlassene Seiten hält der Browser samt Verbindung im Hintergrund bereit: abmelden und bei der Rückkehr neu beginnen.
     addEventListener("pagehide", () => events.close());
@@ -915,7 +1069,7 @@
     $("chat-error").textContent = response && response.ok ? "" : response && response.status === 429 ? T("Etwas langsamer, bitte.") : T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
     if (response && response.ok) $("message").value = "";
   });
-  document.querySelectorAll("#emojis button").forEach((button) => button.addEventListener("click", () => post("chat", { text: button.textContent })));
+  document.querySelectorAll("#emojis button, #react-bar button").forEach((button) => button.addEventListener("click", () => post("chat", { text: button.textContent })));
   $("again").addEventListener("click", () => location.reload());
   /** Nur der Link. Die PIN muss jeder selbst eingeben, sonst genügte ein Foto vom Bildschirm zum Beitreten. */
   const drawCode = async () => {

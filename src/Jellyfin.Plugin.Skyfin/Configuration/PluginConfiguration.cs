@@ -275,6 +275,36 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Einschlaf-Timer im Player.</summary>
     public bool SleepTimer { get; set; } = true;
 
+    /// <summary>Bereich „Musik“ im Menü von Web und App: die Musikbibliothek, ohne sie ein Hinweis, wie man eine anlegt.</summary>
+    public bool Music { get; set; } = true;
+
+    /// <summary>Radio im Bereich „Musik“: Sender aus dem freien Verzeichnis radio-browser.info, Lieblingssender je Nutzer.</summary>
+    public bool Radio { get; set; } = true;
+
+    /// <summary>Liedtext zum laufenden Titel eines Senders, aus dem freien Verzeichnis lrclib.net.</summary>
+    public bool RadioLyrics { get; set; } = true;
+
+    /// <summary>Vorausgewähltes Land der Sender (zwei Buchstaben, z. B. DE). Leer: weltweit.</summary>
+    public string RadioCountry { get; set; } = "DE";
+
+    /// <summary>Eigene App im Spotify-Entwicklerportal; ohne sie gibt es den Reiter „Spotify“ nicht.</summary>
+    public string SpotifyClientId { get; set; } = string.Empty;
+
+    public string SpotifyClientSecret { get; set; } = string.Empty;
+
+    /// <summary>Frei gewählter Name dieses Zugangs; nur wichtig, wenn es mehrere gibt.</summary>
+    public string SpotifyKeyName { get; set; } = string.Empty;
+
+    /// <summary>Weitere Zugänge als JSON-Liste mit name, id und secret, z. B. von Mitbewohnern mit eigenem Entwicklerkonto.</summary>
+    public string SpotifyKeysJson { get; set; } = string.Empty;
+
+    /// <summary>Rückadresse, genau so auch im Entwicklerportal eingetragen: https://…/Skyfin/spotify/callback.</summary>
+    public string SpotifyRedirect { get; set; } = string.Empty;
+
+    [System.Xml.Serialization.XmlIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool SpotifyReady => Music && !string.IsNullOrWhiteSpace(SpotifyRedirect) && Spotify.SpotifyKey.All(this).Count > 0;
+
     /// <summary>Filmwünsche: Nutzer schlagen Filme und Serien vor, Administratoren entscheiden. Braucht den TMDb-Schlüssel.</summary>
     public bool Wishes { get; set; }
 

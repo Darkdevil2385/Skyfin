@@ -519,13 +519,13 @@
 
   const node = (name, className, textContent) => Object.assign(document.createElement(name), { className, textContent });
   const STATES = { sync: "Im Gleichtakt", loading: "Lädt …", slow: "Kommt nicht nach", click: "Muss noch auf „Mitschauen“ klicken" };
-  /** Gäste haben kein Konto und damit kein Bild: Anfangsbuchstabe, Farbe aus dem Namen. */
-  const face = (name, host, avatar) => {
+  /** Gäste über den Link haben kein Konto und damit kein Bild: Anfangsbuchstabe, Farbe aus dem Namen. Aus der Raumliste kommt das Profilbild mit. */
+  const face = (name, host, avatar, pictureOf) => {
     const round = node("span", host ? "face host" : "face", [...name][0].toUpperCase());
     round.setAttribute("aria-hidden", "true");
     round.style.setProperty("--hue", [...name].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) % 360, 7));
-    if (avatar) {
-      const picture = Object.assign(new Image(), { alt: "", src: `../avatars/${avatar}.webp` });
+    if (avatar || pictureOf) {
+      const picture = Object.assign(new Image(), { alt: "", src: avatar ? `../avatars/${avatar}.webp` : url(`picture/${pictureOf}`) });
       picture.addEventListener("error", () => picture.remove());
       round.append(picture);
     }
@@ -548,7 +548,7 @@
         const name = member.host ? T("Gastgeber") : member.name;
         const line = node("li", member.state || "");
         const button = node("button", "", "");
-        const round = face(name, member.host, member.avatar);
+        const round = face(name, member.host, member.avatar, member.picture && member.id);
         if (member.host) round.append(crown());
         button.append(round, node("span", "label", name));
         button.title = member.state ? `${name}: ${T(STATES[member.state])}` : name;
@@ -583,7 +583,7 @@
     $("members").replaceChildren(
       ...state.members.map((member) => {
         const line = node("li", member.state || "");
-        line.append(face(member.host ? T("Gastgeber") : member.name, member.host, member.avatar), node("span", "name", member.host ? T("Gastgeber") : member.name));
+        line.append(face(member.host ? T("Gastgeber") : member.name, member.host, member.avatar, member.picture && member.id), node("span", "name", member.host ? T("Gastgeber") : member.name));
         if (member.state) line.append(node("span", "state", T(STATES[member.state])));
         if (member.details) {
           const more = node("details", "details");

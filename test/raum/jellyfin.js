@@ -68,6 +68,12 @@ module.exports = async (req, res, url) => {
     if (wanted !== -1 && job.first > number) start(number); // ein anderer hat inzwischen woanders neu gestartet
     advance(job);
   }
-  res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": fs.statSync(path.join(DIR, `${wanted}.mp4`)).size });
-  fs.createReadStream(path.join(DIR, `${wanted}.mp4`)).pipe(res);
+  const data = fs.readFileSync(path.join(DIR, `${wanted}.mp4`));
+  // Wie beim echten ffmpeg: Der Ton liegt durchgehend um den Vorlauf des AAC-Encoders früher und beginnt damit vor null.
+  if (wanted >= 0) {
+    const at = data.lastIndexOf("tfdt") + 8;
+    data.writeBigInt64BE(data.readBigInt64BE(at) - 2048n, at);
+  }
+  res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": data.length });
+  res.end(data);
 };

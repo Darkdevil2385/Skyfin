@@ -48,6 +48,8 @@ public class ProfileController : ControllerBase
 
     public sealed record SwitchRequest([property: JsonPropertyName("pin")] string? Pin);
 
+    public sealed record TvRequest([property: JsonPropertyName("code")] string? Code, [property: JsonPropertyName("pin")] string? Pin);
+
     private Guid Me => Guid.TryParse(User.FindFirstValue("Jellyfin-UserId"), out var id) ? id : Guid.Empty;
 
     [HttpGet]
@@ -198,20 +200,9 @@ public class ProfileController : ControllerBase
     [HttpPost("{id:guid}/switch")]
     public Task<ActionResult> Switch([FromRoute] Guid id, [FromBody] SwitchRequest request) => Run(async () =>
     {
-        var group = _store.GroupOf(Me);
-        if (group?.Find(id) is not { } target
-            || _accounts.Find(id) is not { Disabled: false }
-            || _accounts.Find(group.Owner.UserId) is not { Disabled: false })
+        if (Refuse(id, request.Pin, out var group, out var target) is { } refusal)
         {
-            return Forbidden("group");
-        }
-
-        switch (_store.CheckPin(target, request.Pin))
-        {
-            case PinResult.Locked:
-                return Json(new { reason = "locked", minutes = (int)Math.Ceiling((target.LockedUntil - DateTime.UtcNow).TotalMinutes) }, StatusCodes.Status423Locked);
-            case PinResult.Wrong:
-                return Forbidden("pin");
+            return refusal;
         }
 
         if (id == Me)
@@ -219,11 +210,7 @@ public class ProfileController : ControllerBase
             return Json(new { same = true });
         }
 
-        // Hat der Administrator dem Inhaber Bibliotheken gegeben oder genommen, gilt das ab jetzt auch hier.
-        if (target != group.Owner)
-        {
-            await _accounts.ApplyAsync(id, group.Owner.UserId, target.Age).ConfigureAwait(false);
-        }
+        await RefreshAsync(group, target).ConfigureAwait(false);
 
         var device = new ProfileDevice(Claim("Client"), Claim("Version"), Claim("DeviceId"), Claim("Device"), HttpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty);
         var token = await _accounts.SignInAsync(id, device).ConfigureAwait(false);
@@ -231,6 +218,54 @@ public class ProfileController : ControllerBase
         await _accounts.SignOutAsync(Claim("Token")).ConfigureAwait(false);
         return Json(new { token, userId = id.ToString("N") });
     });
+
+    /// <summary>Meldet einen Fernseher als dieses Profil an: Er zeigt einen Quick-Connect-Code, hier wird er freigegeben.</summary>
+    [HttpPost("{id:guid}/tv")]
+    public Task<ActionResult> Tv([FromRoute] Guid id, [FromBody] TvRequest request) => Run(async () =>
+    {
+        var code = new string((request.Code ?? string.Empty).Where(c => !char.IsWhiteSpace(c)).ToArray());
+        if (code.Length != 6 || !code.All(char.IsAsciiDigit))
+        {
+            return Problem("code", StatusCodes.Status400BadRequest);
+        }
+
+        if (Refuse(id, request.Pin, out var group, out var target) is { } refusal)
+        {
+            return refusal;
+        }
+
+        await RefreshAsync(group, target).ConfigureAwait(false);
+        return await _accounts.ConnectAsync(id, code).ConfigureAwait(false) switch
+        {
+            TvResult.Connected => Json(new { connected = true }),
+            TvResult.Off => Problem("off", StatusCodes.Status409Conflict),
+            _ => Problem("code", StatusCodes.Status404NotFound)
+        };
+    });
+
+    /// <summary>In ein Profil kommt nur, wer zur selben Gruppe gehört und die PIN kennt. Null, wenn nichts dagegen spricht.</summary>
+    private ContentResult? Refuse(Guid id, string? pin, out ProfileGroup group, out Profile target)
+    {
+        group = _store.GroupOf(Me)!;
+        target = group?.Find(id)!;
+        if (target is null
+            || _accounts.Find(id) is not { Disabled: false }
+            || _accounts.Find(group!.Owner.UserId) is not { Disabled: false })
+        {
+            return Forbidden("group");
+        }
+
+        return _store.CheckPin(target, pin) switch
+        {
+            PinResult.Locked => Json(new { reason = "locked", minutes = (int)Math.Ceiling((target.LockedUntil - DateTime.UtcNow).TotalMinutes) }, StatusCodes.Status423Locked),
+            PinResult.Wrong => Forbidden("pin"),
+            _ => null
+        };
+    }
+
+    /// <summary>Hat der Administrator dem Inhaber Bibliotheken gegeben oder genommen, gilt das ab jetzt auch hier.</summary>
+    private Task RefreshAsync(ProfileGroup group, Profile target) =>
+        target == group.Owner ? Task.CompletedTask : _accounts.ApplyAsync(target.UserId, group.Owner.UserId, target.Age);
 
     private string Claim(string name) => User.FindFirstValue("Jellyfin-" + name) ?? string.Empty;
 
@@ -281,6 +316,7 @@ public class ProfileController : ControllerBase
         {
             current = Me.ToString("N"),
             manage,
+            tv = _accounts.QuickConnect,
             max = ProfileStore.MaxProfiles,
             profiles = all
                 .Select(p => (Profile: p, Account: _accounts.Find(p.UserId)))

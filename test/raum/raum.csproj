@@ -7,11 +7,11 @@
     <Plugin>../../src/Jellyfin.Plugin.Skyfin</Plugin>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(Plugin)/Rooms/Room.cs;$(Plugin)/Rooms/RoomStream.cs;$(Plugin)/Rooms/RoomController.cs;$(Plugin)/Avatars.cs;$(Plugin)/Profiles/ProfileStore.cs;$(Plugin)/Profiles/IProfileAccounts.cs;$(Plugin)/Profiles/ProfileController.cs;$(Plugin)/Profiles/ScreenTime.cs;$(Plugin)/Rooms/RoomSubtitles.cs;$(Plugin)/Wishes/WishStore.cs;$(Plugin)/Wishes/IWishWorld.cs;$(Plugin)/Wishes/WishController.cs" />
+    <Compile Include="$(Plugin)/Rooms/Room.cs;$(Plugin)/Rooms/RoomStream.cs;$(Plugin)/Rooms/RoomController.cs;$(Plugin)/Avatars.cs;$(Plugin)/Profiles/ProfileStore.cs;$(Plugin)/Profiles/IProfileAccounts.cs;$(Plugin)/Profiles/ProfileController.cs;$(Plugin)/Profiles/ScreenTime.cs;$(Plugin)/Rooms/RoomSubtitles.cs;$(Plugin)/Links/LinkStore.cs;$(Plugin)/Links/ILinkAccounts.cs;$(Plugin)/Links/LinkController.cs;$(Plugin)/Wishes/WishStore.cs;$(Plugin)/Wishes/IWishWorld.cs;$(Plugin)/Wishes/WishController.cs" />
     <EmbeddedResource Include="$(Plugin)/Web/hls.js;$(Plugin)/Web/qr.js" LogicalName="Jellyfin.Plugin.Skyfin.Web.%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Plugin)/Web/avatars/Mix/*" LogicalName="Jellyfin.Plugin.Skyfin.Web.avatars.Mix.%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Plugin)/Web/avatars/Film/*" LogicalName="Jellyfin.Plugin.Skyfin.Web.avatars.Film.%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Plugin)/Web/avatars/Games/*" LogicalName="Jellyfin.Plugin.Skyfin.Web.avatars.Games.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="$(Plugin)/Web/room.*" LogicalName="Jellyfin.Plugin.Skyfin.Web.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Plugin)/Web/room.*;$(Plugin)/Web/tv.*;$(Plugin)/Web/logo.png" LogicalName="Jellyfin.Plugin.Skyfin.Web.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -79,6 +79,48 @@ async function access() {
   check("Laufende Übertragung bricht ab", cut, `${bytes} Byte danach`);
 }
 
+/** Raumliste: wer welche Räume sieht und wie man mit Konto beitritt. */
+async function list() {
+  console.log("Raumliste");
+  const as = (token) => ({ Authorization: `MediaBrowser Token="${token}"` });
+  const rooms = async (token) => (await (await fetch(ROOMS, { headers: as(token) })).json()).rooms;
+  const enter = (id, token, pin) => fetch(`${ROOMS}/${id}/enter`, { method: "POST", headers: { ...(token && as(token)), "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+  check("Liste ohne Anmeldung abgelehnt", (await status(ROOMS)) === 401);
+  const a = await openRoom("m12");
+  check("Raum ohne Gastgeber steht nicht darin", (await rooms("sam")).length === 0);
+  const host = cookieOf(await join(a.id, { hostKey: a.hostKey }));
+  const line = new AbortController(); // offen gehalten über hostNews
+  const hostNews = (await fetch(`${ROOMS}/${a.id}/events`, { headers: { cookie: host }, signal: line.signal })).body.getReader();
+  await hostNews.read();
+  const { pin } = await (await fetch(`${ROOMS}/${a.id}/me`, { headers: { cookie: host } })).json();
+  const text = JSON.stringify(await rooms("sam"));
+  const [seen] = JSON.parse(text);
+  check("Raum mit Titel, Gastgeber und Plätzen", seen && seen.id === a.id && seen.title === "Testfilm mit Ton" && seen.host === "Alex" && !seen.mine && seen.guests === 0 && seen.max === 4, text);
+  check("Liste verrät weder PIN noch Schlüssel", !text.includes(pin) && !text.includes(a.hostKey));
+  check("Eigener Raum ist gekennzeichnet", (await rooms("admin"))[0].mine === true);
+  check("Altersgrenze: Raum unsichtbar und nicht betretbar", (await rooms("mia")).length === 0 && (await enter(a.id, "mia", pin)).status === 404);
+  check("Beitritt ohne Anmeldung abgelehnt", (await enter(a.id, "", pin)).status === 401);
+  const bad = pin === "000000" ? "000001" : "000000";
+  const wrong = [];
+  for (let i = 0; i < 6; i++) wrong.push((await enter(a.id, "fremd", bad)).status);
+  check("Nach fünf falschen PINs gesperrt", wrong.join() === "403,403,403,403,429,429", wrong.join());
+  const reply = await enter(a.id, "sam", pin);
+  check("Die Sperre trifft nur dieses Konto", reply.status === 204 && (await join(a.id, { name: "Link", pin })).status === 204);
+  const guest = cookieOf(reply);
+  const guestLine = new AbortController();
+  const events = (await fetch(`${ROOMS}/${a.id}/events`, { headers: { cookie: guest }, signal: guestLine.signal })).body.getReader();
+  const news = JSON.parse(new TextDecoder().decode((await events.read()).value).replace(/^data: /, ""));
+  const sam = news.members.find((member) => !member.host);
+  check("Name kommt vom Konto", sam.name === "Sam" && sam.picture === true && news.pin === null, JSON.stringify(sam));
+  const face = await fetch(`${ROOMS}/${a.id}/picture/${sam.id}`, { headers: { cookie: guest } });
+  check("Profilbild nur für Teilnehmer", face.status === 200 && face.headers.get("content-type") === "image/webp" && (await status(`${ROOMS}/${a.id}/picture/${sam.id}`)) === 404);
+  check("Liste zählt die Gäste", (await rooms("sam"))[0].guests === 1);
+  guestLine.abort();
+  await hostNews.cancel();
+  for (let i = 0; i < 40 && (await rooms("sam")).length; i++) await wait(100);
+  check("Geht der Gastgeber, verschwindet der Raum aus der Liste", (await rooms("sam")).length === 0);
+}
+
 const jobs = () => fetch(`${BASE}/mock/transcode`).then((r) => r.json());
 
 async function converted() {
@@ -622,6 +664,11 @@ async function shakyLine(clumsy) {
     await extras();
     process.exit(failed ? 1 : 0);
   }
+  if (process.argv[3] === "liste") {
+    await access();
+    await list();
+    process.exit(failed ? 1 : 0);
+  }
   if (process.argv[3] === "spuren") {
     await tracks();
     process.exit(failed ? 1 : 0);
@@ -635,6 +682,7 @@ async function shakyLine(clumsy) {
     process.exit(failed ? 1 : 0);
   }
   await access();
+  await list();
   await converted();
   await sync("m11", 0);
   shotPrefix = "mkv-";

@@ -41,6 +41,10 @@ public class RoomController : ControllerBase
         [property: JsonPropertyName("hostKey")] string? HostKey,
         [property: JsonPropertyName("avatar")] string? Avatar = null);
 
+    public sealed record EnterRequest(
+        [property: JsonPropertyName("pin")] string? Pin,
+        [property: JsonPropertyName("avatar")] string? Avatar = null);
+
     public sealed record AvatarRequest([property: JsonPropertyName("avatar")] string? Avatar);
 
     public sealed record StateRequest(
@@ -81,7 +85,7 @@ public class RoomController : ControllerBase
             return NotFound();
         }
 
-        if (!Guid.TryParse(User.FindFirstValue("Jellyfin-UserId"), out var userId) || userId == Guid.Empty)
+        if (Account() is not { } userId)
         {
             return Forbid();
         }
@@ -112,6 +116,57 @@ public class RoomController : ControllerBase
 
         room.Ended.Register(() => _ = StopAsync(_media, room.Video, _logger));
         return Json(new { id = room.Id, hostKey = room.HostKey });
+    }
+
+    /// <summary>Die offenen Räume, deren Film dieses Konto sehen darf. Die PIN steht nicht dabei; sie gibt der Gastgeber weiter.</summary>
+    [HttpGet]
+    [Authorize]
+    public ActionResult List()
+    {
+        if (!_media.Enabled)
+        {
+            return NotFound();
+        }
+
+        if (Account() is not { } userId)
+        {
+            return Forbid();
+        }
+
+        var rooms = _rooms.All
+            .Select(room => (Room: room, Now: room.Glance(), room.Video))
+            .Where(r => r.Now.Open && _media.Visible(r.Video.ItemId, userId))
+            .OrderBy(r => r.Video.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Select(r => new
+            {
+                id = r.Room.Id,
+                title = r.Video.Title,
+                poster = r.Video.PosterId.ToString("N"),
+                rating = r.Video.Rating,
+                host = _media.User(r.Room.OwnerId)?.Name,
+                mine = r.Room.OwnerId == userId,
+                playing = r.Now.Playing,
+                position = r.Now.Position,
+                guests = r.Now.Guests,
+                max = Room.MaxGuests
+            });
+        return Json(new { rooms });
+    }
+
+    /// <summary>Beitritt aus der Raumliste: Name und Bild kommen vom Konto, die PIN braucht es trotzdem.</summary>
+    [HttpPost("{id}/enter")]
+    [Authorize]
+    public ActionResult Enter([FromRoute] string id, [FromBody] EnterRequest request)
+    {
+        if (Account() is not { } userId || _media.User(userId) is not { } user)
+        {
+            return Forbid();
+        }
+
+        var room = Find(id);
+        return room is null || !_media.Visible(room.Video.ItemId, userId)
+            ? NotFound()
+            : Welcome(room, room.Join(Clean(user.Name, 30), request.Pin?.Trim(), out var member, userId, user.Picture), member, request.Avatar);
     }
 
     /// <summary>Die Raumseite. Sie ist für jeden Raum gleich und verrät nicht, ob es ihn gibt oder was läuft.</summary>
@@ -163,32 +218,28 @@ public class RoomController : ControllerBase
         RoomMember? member;
         if (request.HostKey is not null)
         {
-            member = room.JoinAsHost(request.HostKey);
-            if (member is null)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden);
-            }
+            member = room.JoinAsHost(request.HostKey, _media.User(room.OwnerId)?.Picture);
+            return Welcome(room, member is null ? JoinResult.WrongPin : JoinResult.Ok, member, request.Avatar);
         }
-        else
+
+        var name = Clean(request.Name, 30);
+        return name.Length == 0 ? BadRequest() : Welcome(room, room.Join(name, request.Pin?.Trim(), out member), member, request.Avatar);
+    }
+
+    /// <summary>Wer hineindarf, bekommt sein Cookie, sonst sagt der Status den Grund.</summary>
+    private ActionResult Welcome(Room room, JoinResult result, RoomMember? member, string? avatar)
+    {
+        switch (result)
         {
-            var name = Clean(request.Name, 30);
-            if (name.Length == 0)
-            {
-                return BadRequest();
-            }
-
-            switch (room.Join(name, request.Pin?.Trim(), out member))
-            {
-                case JoinResult.WrongPin:
-                    return StatusCode(StatusCodes.Status403Forbidden);
-                case JoinResult.Locked:
-                    return StatusCode(StatusCodes.Status429TooManyRequests);
-                case JoinResult.Full:
-                    return StatusCode(StatusCodes.Status409Conflict);
-            }
+            case JoinResult.WrongPin:
+                return StatusCode(StatusCodes.Status403Forbidden);
+            case JoinResult.Locked:
+                return StatusCode(StatusCodes.Status429TooManyRequests);
+            case JoinResult.Full:
+                return StatusCode(StatusCodes.Status409Conflict);
         }
 
-        member!.Avatar = Avatars.Check(request.Avatar);
+        member!.Avatar = Avatars.Check(avatar);
         Response.Cookies.Append(CookieName, member.Token, new CookieOptions
         {
             HttpOnly = true,
@@ -198,6 +249,30 @@ public class RoomController : ControllerBase
             Path = $"{Request.PathBase}/Skyfin/rooms/{room.Id}"
         });
         return NoContent();
+    }
+
+    /// <summary>Profilbild eines Teilnehmers, der mit seinem Konto da ist.</summary>
+    [HttpGet("{id}/picture/{number:int}")]
+    [AllowAnonymous]
+    public ActionResult Picture([FromRoute] string id, [FromRoute] int number)
+    {
+        var room = Find(id);
+        if (room is null || Member(room) is null || room.Picture(number) is not { } path || !System.IO.File.Exists(path))
+        {
+            return NotFound();
+        }
+
+        var type = Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            ".gif" => "image/gif",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            _ => null
+        };
+        Response.Headers.CacheControl = "private, max-age=3600";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return type is null ? NotFound() : PhysicalFile(path, type);
     }
 
     /// <summary>Uhrzeit des Servers, damit jeder Browser die Abweichung seiner eigenen Uhr kennt.</summary>
@@ -644,6 +719,8 @@ public class RoomController : ControllerBase
             logger.LogWarning(ex, "Skyfin: Umwandlung des Gruppenraums ließ sich nicht beenden");
         }
     }
+
+    private Guid? Account() => Guid.TryParse(User.FindFirstValue("Jellyfin-UserId"), out var id) && id != Guid.Empty ? id : null;
 
     private Room? Find(string id) => _media.Enabled ? _rooms.Get(id) : null;
 

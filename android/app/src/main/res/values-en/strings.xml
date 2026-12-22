@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_title">Welcome to Skyfin</string>
+    <string name="server_hint">Address, e.g. jellyfin.local:8096</string>
+    <string name="server_connect">Connect</string>
+    <string name="server_found">Found. Choose your server.</string>
+    <string name="server_searching">Looking for your server on the home network …</string>
+    <string name="server_busy">Connecting …</string>
+    <string name="server_wrong">No Jellyfin server answers at this address.</string>
+    <string name="server_lost">The server cannot be reached right now.</string>
+    <string name="server_retry">Try again</string>
+    <string name="plugin_missing">This server needs Skyfin 1.0.4.14 or newer.</string>
+    <string name="exit_title">Close Skyfin?</string>
+    <string name="exit">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="server_change">Change server</string>
+    <string name="play_failed">Playback did not work.</string>
+    <string name="screen_over">Screen time is over for now.</string>
+    <string name="server_step">Step 1 of 2: find your server</string>
+    <string name="server_none">No server found. Enter the address.</string>
+    <string name="server_manual">Enter the address myself</string>
+    <string name="server_again">Search again</string>
+</resources>

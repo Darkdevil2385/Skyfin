@@ -13,6 +13,12 @@ public sealed record RoomVideo(string Title, string Path, string ContentType, Ur
 {
     public Guid ItemId { get; init; }
 
+    /// <summary>Wessen Plakat für dieses Video steht: bei Folgen die Serie.</summary>
+    public Guid PosterId { get; init; }
+
+    /// <summary>Altersfreigabe, bei Folgen ohne eigene die der Serie. Die Kinderansicht filtert damit die Raumliste.</summary>
+    public string? Rating { get; init; }
+
     /// <summary>Alle Tonspuren und Untertitel, zwischen denen der Raum wählen kann.</summary>
     public IReadOnlyList<RoomTrack> Tracks { get; init; } = [];
 
@@ -39,6 +45,9 @@ public sealed record RoomTrack(int Index, string Kind, string Label, string? Lan
     }
 }
 
+/// <summary>Ein angemeldeter Nutzer; <paramref name="Picture"/> ist der Pfad seines Profilbilds auf dem Server.</summary>
+public sealed record RoomUser(string Name, string? Picture);
+
 public sealed record RoomNext(Guid ItemId, string Title);
 
 /// <summary>Wie es bei einem Gast läuft, von dessen Player gemeldet.</summary>
@@ -62,6 +71,11 @@ public interface IRoomMedia
     /// <param name="audio">Gewünschte Tonspur; ohne Angabe die voreingestellte.</param>
     /// <param name="burned">Untertitel, die fest ins Bild sollen.</param>
     RoomVideo? Find(Guid itemId, Guid userId, RoomTrack? audio = null, RoomTrack? burned = null);
+
+    /// <summary>Darf der Nutzer diesen Eintrag sehen? Nur dann erfährt er, dass es dazu einen Raum gibt.</summary>
+    bool Visible(Guid itemId, Guid userId);
+
+    RoomUser? User(Guid userId);
 
     /// <summary>Die Folge danach; null bei Filmen und nach der letzten Folge.</summary>
     RoomNext? Next(Guid itemId, Guid userId);
@@ -88,6 +102,9 @@ public sealed class RoomMember
 
     /// <summary>Einer der mitgelieferten Avatare oder null.</summary>
     public string? Avatar { get; set; }
+
+    /// <summary>Pfad des Profilbilds, wenn jemand mit seinem Konto da ist. Verlässt den Server nie.</summary>
+    public string? Picture { get; init; }
 
     public int Connections { get; set; }
 
@@ -130,9 +147,8 @@ public sealed class Room
 
     private readonly CancellationTokenSource _ended = new();
 
-    private int _wrongPins;
-
-    private DateTime _lockedUntil;
+    /// <summary>Falsche PINs je Konto, alle Gäste ohne Konto zählen gemeinsam (leere Kennung). So sperrt niemand aus der Raumliste die anderen aus.</summary>
+    private readonly Dictionary<Guid, (int Wrong, DateTime LockedUntil)> _tries = [];
 
     private bool _playing;
 
@@ -212,33 +228,50 @@ public sealed class Room
         }
     }
 
-    public RoomMember? JoinAsHost(string? key)
+    /// <summary>Was in der Raumliste steht.</summary>
+    public (bool Open, bool Playing, double Position, int Guests) Glance()
     {
         lock (_gate)
         {
-            return Same(key, HostKey) ? Add(string.Empty, true) : null;
+            var here = _members.Values.Where(m => m.Connections > 0).ToList();
+            // Ohne Gastgeber steht der Film; so ein vergessener Raum nützt niemandem.
+            return (here.Exists(m => m.IsHost), _playing, Position, here.Count(m => !m.IsHost));
         }
     }
 
-    public JoinResult Join(string name, string? pin, out RoomMember? member)
+    public RoomMember? JoinAsHost(string? key, string? picture = null)
+    {
+        lock (_gate)
+        {
+            return Same(key, HostKey) ? Add(string.Empty, true, picture) : null;
+        }
+    }
+
+    /// <param name="name">Wie der Gast heißt.</param>
+    /// <param name="pin">Die eingegebene PIN.</param>
+    /// <param name="member">Der neue Gast, wenn es geklappt hat.</param>
+    /// <param name="userId">Das Konto, sonst leer.</param>
+    /// <param name="picture">Pfad des Profilbilds.</param>
+    public JoinResult Join(string name, string? pin, out RoomMember? member, Guid userId = default, string? picture = null)
     {
         member = null;
         lock (_gate)
         {
-            if (DateTime.UtcNow < _lockedUntil)
+            var (wrong, lockedUntil) = _tries.GetValueOrDefault(userId);
+            if (DateTime.UtcNow < lockedUntil)
             {
                 return JoinResult.Locked;
             }
 
             if (!Same(pin, Pin))
             {
-                if (++_wrongPins < MaxWrongPins)
+                if (++wrong < MaxWrongPins)
                 {
+                    _tries[userId] = (wrong, default);
                     return JoinResult.WrongPin;
                 }
 
-                _wrongPins = 0;
-                _lockedUntil = DateTime.UtcNow + LockTime;
+                _tries[userId] = (0, DateTime.UtcNow + LockTime);
                 return JoinResult.Locked;
             }
 
@@ -247,7 +280,7 @@ public sealed class Room
                 return JoinResult.Full;
             }
 
-            member = Add(name, false);
+            member = Add(name, false, picture);
             return JoinResult.Ok;
         }
     }
@@ -485,9 +518,18 @@ public sealed class Room
         }
     }
 
-    private RoomMember Add(string name, bool isHost)
+    /// <summary>Pfad des Profilbilds eines Teilnehmers.</summary>
+    public string? Picture(int number)
     {
-        var member = new RoomMember { Number = ++_lastMember, Token = RandomNumberGenerator.GetHexString(32, lowercase: true), Name = name, IsHost = isHost };
+        lock (_gate)
+        {
+            return _members.Values.FirstOrDefault(m => m.Number == number)?.Picture;
+        }
+    }
+
+    private RoomMember Add(string name, bool isHost, string? picture)
+    {
+        var member = new RoomMember { Number = ++_lastMember, Token = RandomNumberGenerator.GetHexString(32, lowercase: true), Name = name, IsHost = isHost, Picture = picture };
         _members[member.Token] = member;
         return member;
     }
@@ -523,7 +565,7 @@ public sealed class Room
             ["burned"] = Video.Burned?.Index,
             ["tracks"] = Video.Tracks.Select(t => new { index = t.Index, kind = t.Kind, label = t.Label, language = t.Language }),
             ["members"] = _members.Values.Where(m => m.Connections > 0)
-                .Select(m => new Dictionary<string, object?> { ["id"] = m.Number, ["name"] = m.Name, ["host"] = m.IsHost, ["avatar"] = m.Avatar, ["ready"] = m.IsHost || m.Ready, ["state"] = m.IsHost ? null : m.Status.State, ["details"] = forHost ? m.Status.Details : null })
+                .Select(m => new Dictionary<string, object?> { ["id"] = m.Number, ["name"] = m.Name, ["host"] = m.IsHost, ["avatar"] = m.Avatar, ["picture"] = m.Picture is not null, ["ready"] = m.IsHost || m.Ready, ["state"] = m.IsHost ? null : m.Status.State, ["details"] = forHost ? m.Status.Details : null })
         });
 
     public static double Milliseconds(DateTime time) => (time - DateTime.UnixEpoch).TotalMilliseconds;
@@ -540,6 +582,8 @@ public sealed class RoomStore
     private const int MaxRooms = 20;
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Room> _rooms = new(StringComparer.Ordinal);
+
+    public IEnumerable<Room> All => _rooms.Values.Where(r => !r.Ended.IsCancellationRequested);
 
     public Room? Get(string id) => _rooms.TryGetValue(id, out var room) && !room.Ended.IsCancellationRequested ? room : null;
 

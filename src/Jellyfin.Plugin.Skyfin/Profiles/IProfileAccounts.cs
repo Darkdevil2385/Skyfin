@@ -6,11 +6,22 @@ public sealed record ProfileAccount(Guid Id, string Name, bool Admin, bool Restr
 /// <summary>Von welchem Gerät die Anfrage kommt; die neue Sitzung gehört zum selben.</summary>
 public sealed record ProfileDevice(string App, string Version, string Id, string Name, string Address);
 
+/// <summary>Unknown: Den Code gibt es nicht (mehr). Off: Quick Connect ist auf dem Server ausgeschaltet.</summary>
+public enum TvResult
+{
+    Connected,
+    Unknown,
+    Off
+}
+
 /// <summary>Verbindung zu den Konten. Im Testserver steht dahinter ein Ersatz.</summary>
 public interface IProfileAccounts
 {
     /// <summary>Off, Admins oder All: wer Profile anlegen darf.</summary>
     string Mode { get; }
+
+    /// <summary>Ist Quick Connect auf dem Server eingeschaltet? Ohne zeigt auch der Fernseher keinen Code.</summary>
+    bool QuickConnect { get; }
 
     ProfileAccount? Find(Guid id);
 
@@ -28,4 +39,7 @@ public interface IProfileAccounts
     Task<string> SignInAsync(Guid id, ProfileDevice device);
 
     Task SignOutAsync(string token);
+
+    /// <summary>Gibt den Quick-Connect-Code eines anderen Geräts frei; es meldet sich dann als dieses Konto an.</summary>
+    Task<TvResult> ConnectAsync(Guid id, string code);
 }

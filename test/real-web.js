@@ -17,7 +17,9 @@ process.on("exit", () => child.kill());
 
 const policy = { IsAdministrator: true, EnableUserPreferenceAccess: true, EnableMediaPlayback: true, EnableAllFolders: true, EnableContentDeletion: true, EnableContentDownloading: true, EnableAudioPlaybackTranscoding: true, EnableVideoPlaybackTranscoding: true, EnableCollectionManagement: true, EnableSubtitleManagement: true, AuthenticationProviderId: "x", PasswordResetProviderId: "x", SyncPlayAccess: "CreateAndJoinGroups" };
 const configuration = { AudioLanguagePreference: "ger", PlayDefaultAudioTrack: true, SubtitleLanguagePreference: "", SubtitleMode: "Default", HidePlayedInLatest: true, EnableNextEpisodeAutoPlay: true, OrderedViews: [], LatestItemsExcludes: [], MyMediaExcludes: [], GroupedFolders: [] };
-const user = { Id: "u1", Name: "Alex", ServerId: "srv", HasPassword: true, HasConfiguredPassword: true, Policy: policy, Configuration: configuration };
+// Mit SKYFIN_USER=111…1 passen Nutzer und Profile aus test/raum zusammen (Anmelden per QR-Code, „Wer schaut?“).
+const USER = process.env.SKYFIN_USER || "u1";
+const user = { Id: USER, Name: "Alex", ServerId: "srv", HasPassword: true, HasConfiguredPassword: true, Policy: policy, Configuration: configuration };
 const info = { Id: "srv", ServerName: "Skyfin", Version: "12.1.0", ProductName: "Jellyfin Server", StartupWizardCompleted: true, CastReceiverApplications: [{ Id: "c1", Name: "Stable" }], LocalAddress: `http://localhost:${PORT}` };
 const cultures = [["German", "de", "ger"], ["English", "en", "eng"], ["French", "fr", "fre"]].map(([Name, two, three]) => ({ Name, DisplayName: Name, TwoLetterISOLanguageName: two, ThreeLetterISOLanguageName: three, ThreeLetterISOLanguageNames: [three] }));
 const folder = (Id, Name, extra) => ({ Id, Name, ServerId: "srv", Type: "Folder", IsFolder: true, LockedFields: [], Genres: [], Tags: [], Studios: [], People: [], ProviderIds: {}, ImageTags: {}, BackdropImageTags: [], UserData: {}, ...extra });
@@ -29,7 +31,7 @@ const editable = {
 
 const answers = {
   "/system/info/public": info, "/system/info": info, "/system/endpoint": { IsLocal: true, IsInNetwork: true },
-  "/users/me": user, "/users/u1": user, "/users/public": [], "/users": [user],
+  "/users/me": user, "/users/u1": user, [`/users/${USER}`]: user, "/users/public": [], "/users": [user],
   "/branding/configuration": { LoginDisclaimer: "", CustomCss: "", SplashscreenEnabled: false }, "/quickconnect/enabled": false,
   "/localization/cultures": cultures, "/localization/countries": [{ Name: "DE", DisplayName: "Deutschland", TwoLetterISORegionName: "DE" }],
   "/localization/parentalratings": [{ Name: "FSK-6", Value: 6 }, { Name: "FSK-12", Value: 12 }],
@@ -44,7 +46,7 @@ const send = (res, data, status = 200) => {
   res.end(JSON.stringify(data));
 };
 const pass = (req, res, host, port, change) => {
-  const up = http.request({ hostname: host, port, method: req.method, path: req.url, headers: { accept: req.headers.accept || "*/*", host: `${host}:${port}`, ...(port === MOCK && req.headers.cookie && { cookie: req.headers.cookie }) } }, (from) => {
+  const up = http.request({ hostname: host, port, method: req.method, path: req.url, headers: { accept: req.headers.accept || "*/*", host: `${host}:${port}`, ...(port === MOCK && req.headers.cookie && { cookie: req.headers.cookie }), ...(port === MOCK && /^\/Skyfin\//i.test(req.url) && { authorization: req.headers.authorization || "", "content-type": req.headers["content-type"] || "" }) } }, (from) => {
     if (!change) {
       res.writeHead(from.statusCode, from.headers);
       return from.pipe(res);
@@ -65,10 +67,11 @@ const pass = (req, res, host, port, change) => {
 };
 
 const servers = { Servers: [{ Id: "srv", Name: "Skyfin", ManualAddress: `http://localhost:${PORT}`, LastConnectionMode: 2, DateLastAccessed: 1, AccessToken: "nur-test", UserId: "u1" }] };
-const head = `<script>localStorage.setItem("jellyfin_credentials",${JSON.stringify(JSON.stringify(servers))});localStorage.setItem("enableAutoLogin","true");</script>
+const head = `<script>if(!sessionStorage.getItem("skyfin-app"))localStorage.setItem("jellyfin_credentials",${JSON.stringify(JSON.stringify(servers))});localStorage.setItem("enableAutoLogin","true");</script>
 <link rel="stylesheet" id="skyfin-theme" href="/Skyfin/theme.css"><link rel="stylesheet" id="skyfin-style" href="/Skyfin/skyfin.css"><script defer src="/Skyfin/skyfin.js"></script></head>`;
 
 let denied = false;
+let signedOut = false;
 let picture = null;
 
 http
@@ -76,6 +79,9 @@ http
     const p = req.url.split("?")[0].toLowerCase().replace(/\/$/, "") || "/";
     // Ungültige Anmeldung nachstellen: /mock/401 schaltet um, danach lehnt der Server die Plugin-Abfragen ab.
     if (p === "/mock/401") return send(res, (denied = !denied));
+    // /mock/abgemeldet schaltet um: Die Oberfläche beginnt mit Jellyfins Anmeldeseite, jedes Passwort stimmt.
+    if (p === "/mock/abgemeldet") return send(res, (signedOut = !signedOut));
+    if (p === "/users/authenticatebyname") return send(res, { User: user, SessionInfo: { Id: "sess1", UserId: "u1" }, AccessToken: "nur-test", ServerId: "srv" });
     if (denied && (p === "/plugins" || p === "/packages")) return send(res, {}, 401);
     // Einstellungsseite des Plugins in der echten Oberfläche: /web/#/configurationpage?name=Skyfin
     if (p === "/web/configurationpage") {
@@ -106,7 +112,7 @@ http
     }
     if (p === "/web" || p === "/web/index.html") {
       return pass(req, res, TARGET.hostname, TARGET.port || 80, (html) =>
-        html.replace(/<(link|script|style)[^>]*data-skyfin[^>]*>(?:[\s\S]*?<\/\1>)?/gi, (hit, tag) => (tag.toLowerCase() === "link" ? "" : "")).replace("</head>", head)
+        html.replace(/<(link|script|style)[^>]*data-skyfin[^>]*>(?:[\s\S]*?<\/\1>)?/gi, (hit, tag) => (tag.toLowerCase() === "link" ? "" : "")).replace("</head>", signedOut ? head.replace(/<script>[\s\S]*?<\/script>/, "") : head)
       );
     }
     if (p.startsWith("/web/")) return req.method === "GET" ? pass(req, res, TARGET.hostname, TARGET.port || 80) : send(res, {}, 405);
@@ -122,7 +128,7 @@ http
     if (/^\/(users\/u1\/)?items\/f\d+$/.test(p)) return send(res, { ...editable, Id: p.split("/").pop(), Name: "ABCDEFGHIJ"[Number(p.slice(-1)) - 1] || "A" });
     if (/^\/(users\/u1\/)?items\/lib\d$/.test(p)) return send(res, libraries[Number(p.slice(-1)) - 1]);
     if (/^\/(users\/u1\/)?items$/.test(p) && /parentid=lib1/i.test(req.url)) return send(res, { Items: [..."ABCDEFGHIJ"].map((name, i) => folder(`f${i + 1}`, name)), TotalRecordCount: 10 });
-    if (req.method === "POST" && !p.startsWith("/displaypreferences/")) {
+    if (req.method === "POST" && !p.startsWith("/displaypreferences/") && !/\/playbackinfo$|^\/sessions\/playing|^\/skyfin\/(tv|profiles)(\/|$)/.test(p)) {
       res.writeHead(204);
       return res.end();
     }

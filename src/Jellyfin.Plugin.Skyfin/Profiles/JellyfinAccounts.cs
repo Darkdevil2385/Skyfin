@@ -2,9 +2,12 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
+using MediaBrowser.Common.Extensions;
+using MediaBrowser.Controller.Authentication;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
+using MediaBrowser.Controller.QuickConnect;
 using MediaBrowser.Controller.Session;
 
 namespace Jellyfin.Plugin.Skyfin.Profiles;
@@ -20,15 +23,20 @@ public sealed partial class JellyfinAccounts : IProfileAccounts
 
     private readonly IServerConfigurationManager _configuration;
 
-    public JellyfinAccounts(IUserManager users, ISessionManager sessions, IProviderManager images, IServerConfigurationManager configuration)
+    private readonly IQuickConnect _quickConnect;
+
+    public JellyfinAccounts(IUserManager users, ISessionManager sessions, IProviderManager images, IServerConfigurationManager configuration, IQuickConnect quickConnect)
     {
         _users = users;
         _sessions = sessions;
         _images = images;
         _configuration = configuration;
+        _quickConnect = quickConnect;
     }
 
     public string Mode => Plugin.Instance?.Configuration.Profiles ?? "Off";
+
+    public bool QuickConnect => _quickConnect.IsEnabled;
 
     public ProfileAccount? Find(Guid id)
     {
@@ -173,6 +181,28 @@ public sealed partial class JellyfinAccounts : IProfileAccounts
     }
 
     public Task SignOutAsync(string token) => _sessions.Logout(token);
+
+    public async Task<TvResult> ConnectAsync(Guid id, string code)
+    {
+        if (!QuickConnect)
+        {
+            return TvResult.Off;
+        }
+
+        try
+        {
+            return await _quickConnect.AuthorizeRequest(id, code).ConfigureAwait(false) ? TvResult.Connected : TvResult.Unknown;
+        }
+        catch (Exception ex) when (ex is ResourceNotFoundException or InvalidOperationException)
+        {
+            // Vertippt, abgelaufen oder schon benutzt.
+            return TvResult.Unknown;
+        }
+        catch (AuthenticationException)
+        {
+            return TvResult.Off;
+        }
+    }
 
     [GeneratedRegex(@"[^\w \-'._@+]")]
     private static partial Regex NotAllowed();

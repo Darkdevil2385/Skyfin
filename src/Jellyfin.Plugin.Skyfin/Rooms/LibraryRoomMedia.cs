@@ -78,6 +78,8 @@ public sealed class LibraryRoomMedia : IRoomMedia
         return video with
         {
             ItemId = item.Id,
+            PosterId = item is Episode { SeriesId: var series } && series != Guid.Empty ? series : item.Id,
+            Rating = item.OfficialRatingForComparison,
             Tracks = tracks,
             Audio = sound,
             Burned = picture,
@@ -86,6 +88,11 @@ public sealed class LibraryRoomMedia : IRoomMedia
     }
 
     private string Server => _host.GetApiUrlForLocalAccess(IPAddress.Loopback, false).TrimEnd('/');
+
+    public bool Visible(Guid itemId, Guid userId) => _library.GetItemById<Video>(itemId, userId) is not null;
+
+    public RoomUser? User(Guid userId) =>
+        _users.GetUserById(userId) is { } user ? new RoomUser(user.Username, user.ProfileImage?.Path is { } path && File.Exists(path) ? path : null) : null;
 
     public RoomNext? Next(Guid itemId, Guid userId)
     {

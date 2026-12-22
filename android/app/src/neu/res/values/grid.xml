@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Am Anfang einer Liste darf die Auswahl hinaus: nach links ins Menü, nach oben in den Kopf. -->
+    <style name="Grid">
+        <item name="focusOutFront">true</item>
+        <item name="focusOutEnd">false</item>
+    </style>
+</resources>

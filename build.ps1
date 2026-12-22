@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.0.4.12",
+    [string]$Version = "1.0.4.25",
     [string]$TargetAbi = "12.1.0.0",
     # Auf Englisch: Der Text erscheint im Plugin-Katalog und im Release auf GitHub.
     [string]$Changelog = "Skyfin $Version",
@@ -17,14 +17,6 @@ $out = Join-Path $dist "Skyfin_$Version"
 
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 
-# Im dist-Ordner liegt immer nur die aktuelle Version, ältere wandern nach "Vorgänger".
-$older = Join-Path $dist "Vorgänger"
-Get-ChildItem $dist -Filter "Skyfin_*" -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -notin @("Skyfin_$Version", "Skyfin_$Version.zip") } |
-    ForEach-Object {
-        New-Item -ItemType Directory -Force $older | Out-Null
-        Move-Item $_.FullName (Join-Path $older $_.Name) -Force
-    }
 dotnet publish $project -c Release -o (Join-Path $root "dist\publish") /p:AssemblyVersion=$Version /p:FileVersion=$Version
 if ($LASTEXITCODE -ne 0) { throw "Build fehlgeschlagen" }
 
@@ -57,6 +49,9 @@ $zip = Join-Path $dist "Skyfin_$Version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $out "*") -DestinationPath $zip
 Remove-Item (Join-Path $root "dist\publish") -Recurse -Force
+
+# Vorne liegt nur die aktuelle Version, in "Vorgänger" die fünf davor.
+& (Join-Path $root "tools\aufraeumen.ps1") -Folder $dist
 
 if ($Test) {
     Write-Host "Testpaket: $zip"

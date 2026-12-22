@@ -18,7 +18,11 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Profiles.IProfileAccounts, Profiles.JellyfinAccounts>();
         serviceCollection.AddSingleton<Profiles.IScreenSessions, Profiles.JellyfinScreenSessions>();
         serviceCollection.AddHostedService<Profiles.ScreenWatcher>();
+        serviceCollection.AddSingleton<Links.LinkStore>();
+        serviceCollection.AddSingleton<Links.ILinkAccounts, Links.JellyfinLinkAccounts>();
         serviceCollection.AddSingleton(_ => new Wishes.WishStore(Path.Combine(Plugin.Instance!.DataPath, "wishes.json")));
         serviceCollection.AddSingleton<Wishes.IWishWorld, Wishes.JellyfinWishes>();
+        serviceCollection.AddSingleton(_ => new Radio.RadioStore(Path.Combine(Plugin.Instance!.DataPath, "radio.json")));
+        serviceCollection.AddSingleton(_ => new Spotify.SpotifyStore(Path.Combine(Plugin.Instance!.DataPath, "spotify.json")));
     }
 }

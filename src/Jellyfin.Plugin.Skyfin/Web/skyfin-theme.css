@@ -20,7 +20,7 @@
    Inter und Material Symbols. Nur ändern, wenn andere Fonts geladen werden sollen.
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
+/* Inter lädt skyfin.js nach (Fonts.inter): Ein @import hielte die ganze Seite auf, bis die fremde Adresse antwortet. */
 @font-face {
   font-family: Material Symbols Rounded Minimal;
   font-style: normal;
@@ -296,7 +296,7 @@ body {
 select {
   text-overflow: ellipsis;
 }
-.layout-desktop > body:has(> audio[src]) {
+.layout-desktop > body.skyfin-audio {
   --primaryItemPageNegativeSpace: calc(14vh + 5em);
   --secondaryItemPageNegativeSpace: calc(60vh + 5em);
 }
@@ -308,6 +308,11 @@ select {
    5) Icons
    Material-Icons Darstellung, Fill-Weight und Icon-Inhalte.
    ========================================================================== */
+
+/* Am Fernseher Jellyfins eigene kleine Symbolschrift: Die große von Google hat über 5 MB und kostet bei jedem Start Sekunden. */
+html.skyfin-tv {
+  --iconPack: "Material Icons";
+}
 
 .material-icons {
   display: inline-block;
@@ -3745,21 +3750,21 @@ html {
 }
 
 /* Login im Skyfin-Design. Das Bild kommt aus tools/prepare-login.ps1, das auch die Vorschau unten einträgt. */
-html:has(#loginPage) {
+html.skyfin-login:not(#_) {
   --skyfin-login-preview: url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAA0JCgsKCA0LCwsPDg0QFCEVFBISFCgdHhghMCoyMS8qLi00O0tANDhHOS0uQllCR05QVFVUMz9dY1xSYktTVFH/2wBDAQ4PDxQRFCcVFSdRNi42UVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVH/wAARCAASACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDjrCFBEjeYqDcuWI55zx79Ko3KgTsQwYZ69a6W6Swa3hjt7UxzPzhpBz2HFYV/avbylHXa3pnNOlUUlYK1NxdyG3jR3G84HtXSG1TU4RtcLb28eFUEAIB756/zrnLUZlVRjJPcVfu55lttv2hzHnaFwAM/StnzcuhzXjzajyT5MRzztHP41mzEmRskmiiuWnudtXYYpIU49KszAbScc4oorpexwr4j/9k=");
   --loginPageText: var(--skyfin-brand, "Skyfin");
   background: rgb(var(--skyfin-g-bg-rgb, 12, 14, 22)) !important;
 }
 
-html:has(#loginPage) .backgroundContainer,
-html:has(#loginPage) .backdropContainer {
+html.skyfin-login:not(#_) .backgroundContainer,
+html.skyfin-login:not(#_) .backdropContainer {
   display: none !important;
 }
 
-html:has(#loginPage) .MuiAppBar-root,
-html:has(#loginPage) .MuiAppBar-root.MuiPaper-root,
-html:has(#loginPage) .MuiAppBar-root.MuiPaper-elevation,
-html:has(#loginPage) .skinHeader {
+html.skyfin-login:not(#_) .MuiAppBar-root,
+html.skyfin-login:not(#_) .MuiAppBar-root.MuiPaper-root,
+html.skyfin-login:not(#_) .MuiAppBar-root.MuiPaper-elevation,
+html.skyfin-login:not(#_) .skinHeader {
   background: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important;

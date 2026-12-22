@@ -38,6 +38,7 @@ module.exports = () => {
   }
   window.Dashboard = { showLoadingMsg() {}, hideLoadingMsg() {}, processPluginConfigurationUpdateResult() {}, alert() {} };
   window.ApiClient = {
+    serverAddress: () => "https://jellyfin.example.com",
     getPluginConfiguration: () => Promise.resolve(JSON.parse(JSON.stringify(window.__config))),
     updatePluginConfiguration: (id, c) => { window.__saved = c; window.__skyfin = window.__skyfin || {}; window.__skyfin.refresh = async () => { window.__refreshed = (window.__refreshed || 0) + 1; }; return Promise.resolve({}); },
     getUrl: (p, q) => "/" + p + (q ? "?" + new URLSearchParams(q) : ""), getJSON: json, ajax: (o) => fetch(o.url, { method: o.type, body: o.data }),

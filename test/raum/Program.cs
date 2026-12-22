@@ -2,6 +2,7 @@
 // Wird über test/mock-server.js (Port 8097) angesprochen, der /Skyfin/rooms hierher weiterleitet.
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using Jellyfin.Plugin.Skyfin.Links;
 using Jellyfin.Plugin.Skyfin.Profiles;
 using Jellyfin.Plugin.Skyfin.Rooms;
 using Jellyfin.Plugin.Skyfin.Wishes;
@@ -18,6 +19,8 @@ builder.Services.AddSingleton<IRoomMedia, TestMedia>();
 var profiles = Environment.GetEnvironmentVariable("PROFILES_FILE") ?? Path.Combine(Path.GetTempPath(), $"skyfin-profile-{Environment.ProcessId}.json");
 builder.Services.AddSingleton(_ => new ProfileStore(profiles));
 builder.Services.AddSingleton<IProfileAccounts>(TestAccounts.Instance);
+builder.Services.AddSingleton<LinkStore>();
+builder.Services.AddSingleton<ILinkAccounts, TestLinks>();
 // Bildschirmzeit: jede Sekunde statt alle zehn, die Uhr lässt sich vorstellen (siehe /mock/screen).
 ScreenWatcher.Period = TimeSpan.FromSeconds(1);
 ScreenWatcher.MaxStep = TimeSpan.FromDays(2);
@@ -44,6 +47,14 @@ app.MapPost("/mock/screen", (Guid? user, string? state, string? session, double?
 
     return TestScreens.Instance.Log;
 });
+// Welcher Fernseher wurde als wer angemeldet? ?an=false schaltet Quick Connect aus.
+app.MapGet("/mock/tv", (bool? an) =>
+{
+    TestAccounts.Instance.QuickConnect = an ?? TestAccounts.Instance.QuickConnect;
+    return TestAccounts.Instance.Televisions;
+});
+// Wie lange gilt der QR-Code? In Sekunden.
+app.MapPost("/mock/tv-dauer", (double sekunden) => { LinkStore.Lifetime = TimeSpan.FromSeconds(sekunden); });
 app.MapPost("/mock/wunsch-da", (long id) => TestWishes.Library.Add(id));
 app.Run();
 
@@ -70,6 +81,8 @@ internal sealed class TestMedia : IRoomMedia
         return video with
         {
             ItemId = itemId,
+            PosterId = itemId,
+            Rating = "FSK-12",
             Tracks = Tracks,
             Audio = audio,
             Burned = burned,
@@ -77,6 +90,14 @@ internal sealed class TestMedia : IRoomMedia
             Conversion = video.Conversion is null ? null : new Uri($"{video.Conversion}&audioStreamIndex={audio.Index}&subtitleStreamIndex={burned?.Index}")
         };
     }
+
+    /// <summary>Mia hat eine Altersgrenze und darf keinen der Filme sehen.</summary>
+    public bool Visible(Guid itemId, Guid userId) => TestAccounts.Instance.Find(userId) is { Restricted: false };
+
+    /// <summary>Als Profilbild dient ein mitgelieferter Avatar, aber nur bei Sam.</summary>
+    public RoomUser? User(Guid userId) => TestAccounts.Instance.Find(userId) is { } user
+        ? new RoomUser(user.Name, user.Name == "Sam" ? Directory.GetFiles(Path.GetFullPath("../../src/Jellyfin.Plugin.Skyfin/Web/avatars"), "*.webp", SearchOption.AllDirectories).Order().First() : null)
+        : null;
 
     private static RoomVideo? Base(Guid itemId) => itemId.ToString("N")[^1] switch
     {
@@ -250,10 +271,63 @@ internal sealed class TestAccounts : IProfileAccounts
         return Task.FromResult(token);
     }
 
+    public bool QuickConnect { get; set; } = true;
+
+    /// <summary>Fernseher zum Schein: Diese Codes zeigt gerade einer an, jeder gilt einmal.</summary>
+    public HashSet<string> Codes { get; } = ["111111", "222222", "333333", "444444"];
+
+    public Dictionary<string, string> Televisions { get; } = [];
+
+    public Task<TvResult> ConnectAsync(Guid id, string code)
+    {
+        if (!QuickConnect)
+        {
+            return Task.FromResult(TvResult.Off);
+        }
+
+        if (!Codes.Remove(code))
+        {
+            return Task.FromResult(TvResult.Unknown);
+        }
+
+        Televisions[code] = _all[id].Name;
+        return Task.FromResult(TvResult.Connected);
+    }
+
     public Task SignOutAsync(string token)
     {
         Tokens.Remove(token);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Anmeldung zum Schein: Alex, Sam und Mia mit dem Passwort „geheim“; „Gesperrt“ darf nie, bei „Kaputt“ stürzt die Prüfung ab.</summary>
+internal sealed class TestLinks : ILinkAccounts
+{
+    public string ServerName => "Testserver";
+
+    public async Task<(LinkResult Result, LinkSignIn? SignIn)> SignInAsync(string name, string password, LinkDevice device, string address)
+    {
+        await Task.Delay(100);
+        if (name == "Kaputt")
+        {
+            throw new InvalidOperationException("Absicht");
+        }
+
+        if (name == "Gesperrt")
+        {
+            return (LinkResult.Refused, null);
+        }
+
+        var id = name.ToLowerInvariant() switch { "alex" => '1', "sam" => '2', "mia" => '3', _ => '0' };
+        if (id == '0' || password != "geheim")
+        {
+            return (LinkResult.Wrong, null);
+        }
+
+        var user = Guid.Parse(new string(id, 32));
+        var token = await TestAccounts.Instance.SignInAsync(user, new ProfileDevice(device.App, device.Version, device.Id, device.Name, address));
+        return (LinkResult.Ok, new LinkSignIn(token, user.ToString("N")));
     }
 }
 
@@ -277,7 +351,9 @@ internal sealed class TestAuth(IOptionsMonitor<AuthenticationSchemeOptions> opti
                 : AuthenticateResult.Fail("unbekannt"));
         }
 
-        var identity = new ClaimsIdentity([new Claim("Jellyfin-UserId", "11111111-1111-1111-1111-111111111111"), new Claim("Jellyfin-Token", "geheimer-schluessel")], "Test");
+        var known = System.Text.RegularExpressions.Regex.Match(Request.Headers.Authorization.ToString(), "Token=\"([^\"]*)\"").Groups[1].Value;
+        var account = TestAccounts.Instance.Tokens.TryGetValue(known, out var one) ? one : Guid.Parse(new string('1', 32));
+        var identity = new ClaimsIdentity([new Claim("Jellyfin-UserId", account.ToString("N")), new Claim("Jellyfin-Token", "geheimer-schluessel")], "Test");
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), "Test")));
     }
 }

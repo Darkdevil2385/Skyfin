@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#15121c">
+  <title>Skyfin</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="tv/tv.css">
+</head>
+<body>
+  <main>
+    <img src="logo.png" alt="" width="72" height="72">
+
+    <section id="wait"><p data-t>Wird geladen …</p></section>
+
+    <form id="code-form" hidden>
+      <h1 data-t>Fernseher anmelden</h1>
+      <p data-t>Gib den Code ein, den dein Fernseher zeigt.</p>
+      <label><span data-t>Code</span><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" required></label>
+      <p class="error" id="code-error" role="alert"></p>
+      <button data-t>Weiter</button>
+    </form>
+
+    <form id="login" method="post" hidden>
+      <h1 id="device"></h1>
+      <p id="server"></p>
+      <label><span data-t>Benutzer</span><input id="name" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="256" required></label>
+      <label><span data-t>Passwort</span><input id="password" name="password" type="password" autocomplete="current-password" maxlength="1024"></label>
+      <p class="error" id="error" role="alert"></p>
+      <button id="go" data-t>Anmelden</button>
+      <p class="hint" data-t>Melde dich nur an, wenn du den QR-Code gerade selbst an deinem Fernseher gescannt hast. Dein Passwort prüft der Server, der Fernseher bekommt es nicht.</p>
+    </form>
+
+    <section id="done" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <h1 data-t>Geschafft!</h1>
+      <p data-t>Dein Fernseher ist angemeldet. Du kannst diese Seite schließen.</p>
+    </section>
+  </main>
+  <script src="tv/tv.js"></script>
+</body>
+</html>

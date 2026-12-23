@@ -688,6 +688,71 @@ public class SkyfinController : ControllerBase
     }
 
     /// <summary>
+    /// Bei welchen Streaming-Diensten ein Titel im eingestellten Land im Abo oder kostenlos läuft, laut TMDb (Daten von JustWatch).
+    /// Antworten werden zwölf Stunden zwischengespeichert.
+    /// </summary>
+    [HttpGet("providers")]
+    [Authorize]
+    public async Task<ActionResult> GetProviders([FromQuery] string? tmdbId, [FromQuery] string? type)
+    {
+        var config = Plugin.Instance?.Configuration;
+        var key = (config?.TmdbApiKey ?? string.Empty).Trim();
+        if (config is null || !config.StreamingHint || key.Length == 0 || string.IsNullOrEmpty(tmdbId) || tmdbId.Length > 12 || !tmdbId.All(char.IsAsciiDigit))
+        {
+            return Content("[]", "application/json; charset=utf-8");
+        }
+
+        var kind = string.Equals(type, "tv", StringComparison.OrdinalIgnoreCase) ? "tv" : "movie";
+        var region = NormalizeRegion(config.CinemaRegion);
+        var cacheKey = $"providers/{region}/{kind}/{tmdbId}";
+        if (TrailerCache.TryGetValue(cacheKey, out var cached) && cached.Expires > DateTime.UtcNow)
+        {
+            return Content(cached.Json, "application/json; charset=utf-8");
+        }
+
+        try
+        {
+            using var result = await TmdbGetAsync(key, $"{kind}/{tmdbId}/watch/providers?language=en").ConfigureAwait(false);
+            if (result.Document is null && result.Status != 404)
+            {
+                return Content("[]", "application/json; charset=utf-8");
+            }
+
+            var list = new List<(string Name, string Logo, bool Free)>();
+            if (result.Document is { } document && document.RootElement.TryGetProperty("results", out var lands) && lands.TryGetProperty(region, out var local))
+            {
+                foreach (var group in new[] { "flatrate", "free", "ads" })
+                {
+                    if (!local.TryGetProperty(group, out var entries) || entries.ValueKind != JsonValueKind.Array)
+                    {
+                        continue;
+                    }
+
+                    foreach (var entry in entries.EnumerateArray())
+                    {
+                        var name = entry.TryGetProperty("provider_name", out var title) ? title.GetString() ?? string.Empty : string.Empty;
+                        var logo = entry.TryGetProperty("logo_path", out var path) && path.ValueKind == JsonValueKind.String ? path.GetString()! : string.Empty;
+                        // „Netflix Standard with Ads“ neben „Netflix“ sagt nichts Neues.
+                        if (name.Length > 0 && !list.Any(one => name.StartsWith(one.Name, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            list.RemoveAll(one => one.Name.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase));
+                            list.Add((name, logo, group != "flatrate"));
+                        }
+                    }
+                }
+            }
+
+            var json = JsonSerializer.Serialize(list.Take(8).Select(one => new { name = one.Name, logo = one.Logo, free = one.Free }));
+            TrailerCache[cacheKey] = (DateTime.UtcNow.AddHours(12), json);
+            return Content(json, "application/json; charset=utf-8");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return Content("[]", "application/json; charset=utf-8");
+        }
+    }
+
+    /// <summary>
     /// Nächste Folge der genannten Serien (TMDb-Nummern, durch Komma getrennt), sofern sie in den nächsten 60 Tagen läuft.
     /// Die Nummern liefert der Browser aus der Bibliothek des Nutzers. Je Serie wird sechs Stunden zwischengespeichert.
     /// </summary>
@@ -1174,9 +1239,15 @@ public class SkyfinController : ControllerBase
             ["navStyle"] = config.NavStyle is "Top" or "Bottom" ? config.NavStyle : "Side",
             ["yearReview"] = config.YearReview,
             ["music"] = config.Music,
+            ["musicMine"] = config.MusicMine,
             ["radio"] = config.Music && config.Radio,
             ["radioLyrics"] = config.RadioLyrics,
             ["spotify"] = config.SpotifyReady,
+            ["podcasts"] = config.Music && config.Podcasts,
+            ["mediathek"] = config.Mediathek,
+            ["streamingHint"] = config.StreamingHint && !string.IsNullOrWhiteSpace(config.TmdbApiKey),
+            ["streamsPlace"] = config.StreamsPlace is "Details" or "Off" ? config.StreamsPlace : "Header",
+            ["streamsLook"] = config.StreamsLook is "Logo" ? "Logo" : "Full",
             ["radioCountry"] = config.RadioCountry is { Length: 2 } country && country.All(char.IsAsciiLetter) ? country.ToUpperInvariant() : string.Empty,
             ["groupRooms"] = config.GroupRooms,
             ["profiles"] = config.Profiles is "Admins" or "All",

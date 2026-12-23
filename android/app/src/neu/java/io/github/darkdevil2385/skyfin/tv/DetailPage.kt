@@ -66,6 +66,7 @@ class DetailPage(tv: TvActivity, private var item: Item) : Page(tv) {
     private var run = 0
     private var stale = false
     private var visible = false
+    private val streams = row(tv)
 
     init {
         frame.put(list, left = 0, right = 0)
@@ -77,6 +78,8 @@ class DetailPage(tv: TvActivity, private var item: Item) : Page(tv) {
         head.put(name, 620.dp, top = 6.dp)
         head.put(facts, MATCH, top = 12.dp)
         head.put(airing, 600.dp, top = 10.dp)
+        head.put(streams, WRAP, top = 10.dp)
+        streams.visibility = View.GONE
         head.put(genres, 600.dp, top = 10.dp)
         head.put(saying, 600.dp, top = 8.dp)
         head.put(overview, 600.dp, top = 10.dp)
@@ -290,6 +293,21 @@ class DetailPage(tv: TvActivity, private var item: Item) : Page(tv) {
 
     private var parted = false
 
+    /** „Läuft auch bei …“: Streaming-Dienste, bei denen der Titel im Abo oder kostenlos zu sehen ist (JustWatch über TMDb). */
+    private fun services(now: Item): List<JSONObject> {
+        val number = Movies.number(now.json, "Tmdb")
+        if (!Config.flag("streamingHint") || Config.now.text("streamsPlace") == "Off" || number.isEmpty() || now.type !in setOf("Movie", "Series")) return emptyList()
+        return Api.array("Skyfin/providers", "tmdbId" to number, "type" to if (now.type == "Series") "tv" else "movie").objects()
+    }
+
+    private fun paintServices(list: List<JSONObject>) {
+        streams.removeAllViews()
+        streams.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+        if (list.isEmpty()) return
+        streams.put(label(tv, 13f, look.text).apply { text = tr("Läuft auch bei", "Also streaming on") })
+        Services.into(streams, list.take(if (Services.bare) 8 else 4), 8.dp)
+    }
+
     /** Mitwirkende und Technik der gewählten Fassung. */
     private fun lower() {
         if (item.type !in setOf("Movie", "Episode", "Video", "MusicVideo")) return
@@ -338,6 +356,17 @@ class DetailPage(tv: TvActivity, private var item: Item) : Page(tv) {
     private fun more(mine: Int) {
         val now = item
         val type = now.type
+        background({ services(now) }) { answer ->
+            if (mine != run) return@background
+            val found = answer.getOrDefault(emptyList())
+            if (Config.now.text("streamsPlace") != "Details") return@background paintServices(found)
+            if (found.isEmpty()) return@background
+            now.json.put(Services.KEY, org.json.JSONArray(found))
+            if (type == "Series") panel.refreshDetails() else {
+                infos = Infos.build(tv, now)
+                fill()
+            }
+        }
         background({
             val found = Api.all(listOf<() -> Row?>(
                 { if (type == "Movie") reel(now) else null },

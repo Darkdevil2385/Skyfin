@@ -171,6 +171,7 @@ class TvActivity : Activity(), Choice {
             Music.stop()
             SpotifyPlayer.stop()
             Spotify.pick("", "")
+            Podcasts.forget()
         }
         Account.save(this, account)
         Api.account = account
@@ -497,7 +498,7 @@ class TvActivity : Activity(), Choice {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) Clock.key = event.eventTime
         if (event.keyCode == KeyEvent.KEYCODE_MENU && door == null) {
-            if (event.action == KeyEvent.ACTION_UP) currentFocus?.takeIf { it is CardView || it is TrackRow }?.performLongClick() ?: nav.entry()?.requestFocus()
+            if (event.action == KeyEvent.ACTION_UP) currentFocus?.takeIf { it is CardView || it is TrackRow || it is StationCard || it is EpisodeRow || it is MediaCard }?.performLongClick() ?: nav.entry()?.requestFocus()
             return true
         }
         // Tasten für Musik auf der Fernbedienung, egal wo man gerade ist. Vorrang hat, was gerade zu hören ist.
@@ -648,14 +649,18 @@ class TvActivity : Activity(), Choice {
         list.add(Entry("search", R.drawable.i_search, tr("Suche", "Search")) { top(SearchPage(this)) })
         list.add(Entry("home", R.drawable.i_home, tr("Startseite", "Home")) { home(); page?.focus() })
         if (Music.active) list.add(Entry("music-now", R.drawable.i_sound, tr("Jetzt läuft", "Now playing")) { top(NowPlayingPage(this)) })
-        // Mit dem Bereich „Musik“ des Plugins steht die erste Musikbibliothek darin statt einzeln im Menü; weitere bleiben eigene Einträge.
-        val hub = Config.flag("music")
-        val inside = if (hub) views.firstOrNull { it.text("CollectionType") == "music" } else null
-        if (hub) list.add(Entry("music", R.drawable.i_music, tr("Musik", "Music")) { music() })
+        // Gibt es im Bereich „Musik“ nur „Meine Musik“, ist er die Musikbibliothek selbst. Sonst steht sie als eigener Punkt im Menü.
+        val parts = Tabs.music
+        val hub = Config.flag("music") && parts.isNotEmpty()
+        val inside = if (hub && parts == listOf("mine")) views.firstOrNull { it.text("CollectionType") == "music" } else null
+        if (hub) list.add(Entry("music", if (inside != null) R.drawable.i_music else R.drawable.i_headphones, tr("Musik", "Music")) { music() })
         views.filter { it !== inside }.forEach { view ->
             val icon = mapOf("movies" to R.drawable.i_movie, "tvshows" to R.drawable.i_tv, "livetv" to R.drawable.i_live, "music" to R.drawable.i_music, "musicvideos" to R.drawable.i_music, "homevideos" to R.drawable.i_photo, "photos" to R.drawable.i_photo, "playlists" to R.drawable.i_list)[view.text("CollectionType")] ?: R.drawable.i_folder
-            list.add(Entry(key(view.text("Id")), icon, view.text("Name")) { top(Tabs.page(this, view)) })
+            // Die Musikbibliothek hieße meist genauso wie der Bereich.
+            val same = hub && view.text("CollectionType") == "music" && view.text("Name").trim().equals(tr("Musik", "Music"), true)
+            list.add(Entry(key(view.text("Id")), icon, if (same) tr("Musikbibliothek", "Music library") else view.text("Name")) { top(Tabs.page(this, view)) })
         }
+        if (Config.flag("mediathek")) list.add(Entry("mediathek", R.drawable.i_video, tr("Mediatheken", "Media libraries")) { top(MediathekPage(this)) })
         list.add(Entry("favorites", R.drawable.i_heart, tr("Favoriten", "Favorites")) { top(FavoritesPage(this)) })
         if (Config.flag("randomPicker", true)) list.add(Entry("random", R.drawable.i_dice, tr("Was schau ich heute?", "What to watch?")) { top(PickPage(this)) })
         if (Config.flag("yearReview", true)) list.add(Entry("year", R.drawable.i_year, tr("Dein Jahr", "Your year")) { top(YearPage(this)) })
@@ -670,18 +675,12 @@ class TvActivity : Activity(), Choice {
         return list
     }
 
-    /** Bereich „Musik“: die erste Musikbibliothek mit ihren Reitern und das Radio. Ohne Bibliothek geht es beim Radio los. */
+    /** Bereich „Musik“ mit seinen Reitern. „Meine Musik“ ist die erste Musikbibliothek; ohne sie geht es beim nächsten Reiter los. */
     private fun music() {
-        val library = views.firstOrNull { it.text("CollectionType") == "music" }
+        val parts = Tabs.music
+        val library = views.firstOrNull { it.text("CollectionType") == "music" }.takeIf { "mine" in parts }
         val none = JSONObject().put("Id", "").put("Name", tr("Musik", "Music")).put("CollectionType", "music")
-        top(
-            when {
-                library != null -> Tabs.page(this, library, menu = "music")
-                Config.flag("radio") -> Tabs.page(this, none, "radio", "music")
-                Spotify.available -> Tabs.page(this, none, "spotify", "music")
-                else -> Tabs.page(this, none, "mine", "music")
-            }
-        )
+        top(if (library != null) Tabs.page(this, library, menu = "music") else Tabs.page(this, none, parts.firstOrNull { it != "mine" } ?: "mine", "music"))
     }
 
     /** Führt [run] nur aus, wenn noch Bildschirmzeit übrig ist. */
@@ -696,6 +695,13 @@ class TvActivity : Activity(), Choice {
         if (!Music.playing || Music.now?.id != station.id) Music.radio(station)
         // Im Reiter „Radio“ steht der große Player schon oben.
         val here = page as? RadioPage
+        if (here != null) here.playing() else if (page !is NowPlayingPage) open(NowPlayingPage(this))
+    }
+
+    /** Eine Podcast-Folge; läuft sie schon, nur den Player zeigen. */
+    fun listenPodcast(episode: Item) = inTime {
+        if (Music.now?.id != episode.id) Music.podcast(episode) else if (!Music.playing) Music.toggle()
+        val here = page as? PodcastPage
         if (here != null) here.playing() else if (page !is NowPlayingPage) open(NowPlayingPage(this))
     }
 
@@ -779,6 +785,7 @@ class TvActivity : Activity(), Choice {
             "Playlist" -> if (item.json.text("MediaType") == "Video") open(LibraryPage(this, item.name, "", inside, "Recursive" to false, kind = Kind.SQUARE, memory = "", start = "ParentIndexNumber,IndexNumber")) else open(AlbumPage(this, item))
             "Audio" -> listen(item)
             Music.RADIO -> Radio.play(this, item)
+            Music.PODCAST -> Podcasts.play(this, item)
             "Folder", "PhotoAlbum", "CollectionFolder", "UserView" -> open(LibraryPage(this, item.name, "", inside, "Recursive" to false, kind = Kind.WIDE, memory = "ordner"))
             "Photo" -> PhotoView(this, item).show()
             else -> if (item.playable) play(item) else web("#/details?id=${item.id}")

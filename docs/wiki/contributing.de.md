@@ -32,7 +32,9 @@ Benötigt das .NET SDK 10 und PowerShell.
 ./build.ps1 -Version <Version>
 ```
 
-Das Paket liegt danach in `dist`. Zum Entwickeln ohne eigenen Server gibt es einen Testserver mit erfundenen Titeln:
+Das Paket liegt danach in `dist`. Die App für den Fernseher liegt im Ordner `android`. Sie braucht JDK 17 oder neuer und das Android SDK und wird mit Gradle gebaut (`gradle assembleNeuRelease`). Ohne den Schlüssel des Projekts entsteht eine App mit deinem eigenen Testschlüssel. Sie lässt sich nicht über die veröffentlichte installieren.
+
+Zum Entwickeln ohne eigenen Server gibt es einen Testserver mit erfundenen Titeln:
 
 ```powershell
 node test/mock-server.js

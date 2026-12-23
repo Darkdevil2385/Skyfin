@@ -1,5 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
+}
+
+// Der Schlüssel liegt außerhalb des Projekts. Ohne ihn entsteht eine App mit dem Testschlüssel, die sich nicht über die veröffentlichte installieren lässt.
+val key = Properties().apply {
+    val file = File(System.getenv("SKYFIN_KEY") ?: "${System.getProperty("user.home")}/Android/skyfin-schluessel/key.properties")
+    if (file.exists()) file.reader().use { load(it) }
 }
 
 android {
@@ -14,7 +22,16 @@ android {
         versionName = "0.2.0"
     }
 
-    // „klassisch“ zeigt die Weboberfläche, „neu“ zeichnet selbst und lädt nur noch Daten. Beide lassen sich nebeneinander installieren.
+    signingConfigs {
+        if (key.isNotEmpty()) create("release") {
+            storeFile = file(key.getProperty("storeFile"))
+            storePassword = key.getProperty("storePassword")
+            keyAlias = key.getProperty("keyAlias")
+            keyPassword = key.getProperty("keyPassword")
+        }
+    }
+
+    // „neu“ ist die veröffentlichte App „Skyfin“: Sie zeichnet selbst und lädt nur Daten. „klassisch“ zeigt die Weboberfläche und war der erste Versuch.
     flavorDimensions += "art"
     productFlavors {
         create("klassisch") {
@@ -22,17 +39,16 @@ android {
         }
         create("neu") {
             dimension = "art"
-            applicationIdSuffix = ".neu"
-            versionCode = 18
-            versionName = "0.15.1"
+            applicationIdSuffix = ".tv"
+            versionCode = 22
+            versionName = "1.0.5"
         }
     }
 
     buildTypes {
         release {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Prototyp: mit dem Testschlüssel dieses Rechners signiert. Vor einer Veröffentlichung braucht es einen eigenen.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

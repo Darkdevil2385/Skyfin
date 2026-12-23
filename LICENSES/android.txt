@@ -1,0 +1,20 @@
+Skyfin for Android TV
+Copyright (c) Darkdevil2385
+Licensed under the GNU General Public License, version 3.
+Source code and license text: https://github.com/Darkdevil2385/Skyfin
+
+The app contains the following libraries. They are licensed under the
+Apache License, Version 2.0 (LICENSES/Apache-2.0.txt, in the app below):
+
+- AndroidX, including Media3 (ExoPlayer), Leanback, RecyclerView, WebKit
+  and ProfileInstaller: Copyright The Android Open Source Project
+- Kotlin standard library: Copyright JetBrains s.r.o. and contributors
+- Guava: Copyright The Guava Authors
+- ZXing core: Copyright ZXing authors
+- Material Icons: Copyright Google LLC
+
+Skyfin is an independent project and is not affiliated with Jellyfin,
+Spotify or any broadcaster.
+
+--------------------------------------------------------------------------
+

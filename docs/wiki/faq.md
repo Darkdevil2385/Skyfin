@@ -13,6 +13,7 @@ Click your name in the menu. This opens the profile menu:
 | Profile | Picture and password |
 | Settings | Jellyfin's settings: display, home, playback, subtitles and controls |
 | Dashboard | Jellyfin's administration (administrators only) |
+| Create profiles, Manage profiles | [Profiles](profiles.md), if turned on |
 | Metadata manager | Edit titles, descriptions and images (administrators only) |
 | Customize Skyfin | Your own look, home screen, menu and language |
 | Choose avatar | 17 built-in profile pictures |
@@ -32,6 +33,10 @@ Click your name in the menu. This opens the profile menu:
 | choose and sort the rows of the home screen | Customize Skyfin → Home → Custom rows |
 | move the menu or hide items | Customize Skyfin → Menu |
 | change the language | Customize Skyfin → Language |
+| create or switch profiles | Create profiles or Switch profile, if your administrator turned [profiles](profiles.md) on |
+| listen to radio or podcasts | Menu → Music |
+| watch programmes from public broadcasters | Menu → Media libraries |
+| request a missing movie | Menu → Requests |
 | turn on the kids view | Customize Skyfin → Design → Kids view |
 | go back to the defaults | Customize Skyfin → Reset everything to server default |
 | find a random movie | Menu → What to watch? |
@@ -48,19 +53,22 @@ All of these are in the dashboard under **Plugins → Skyfin**. The search field
 
 | I want to … | Section |
 | --- | --- |
-| set colors and cards for everyone | Colors & design |
+| set colors and cards for everyone | Design & colors |
 | use my own fonts | Fonts |
-| change the image of the login page | Login page |
-| enter the name of my server | Header & layout |
-| set the rows for everyone | Rows |
+| change the image of the login page or the server name | Login page |
+| set the layout of the home screen | Header & slider |
+| set the rows for everyone, or turn on the Top 10 | Rows & order |
 | decide what appears in "Continue watching" | Continue watching |
 | turn logos, badges and ratings on or off | Titles & ratings |
-| turn on "Watch together" or set the kids view | Extras & kids |
-| set the language and date format | Language & clock |
-| enter a TMDb or OMDb key | Online services |
-| add my own CSS | Views & theme |
-| find titles without an image or match | Library check |
-| check whether Skyfin is active | Status & integration |
+| turn music, radio, podcasts or media libraries on or off | Music & media libraries |
+| turn on profiles or set the kids view | Profiles & kids |
+| let users request movies | Requests |
+| turn on "Watch together" | Watch Party |
+| set the language and date format | Menu & controls |
+| enter a TMDb, OMDb or Spotify key | Online services |
+| add my own CSS | Design & colors → Theme & CSS |
+| find titles without an image or match | System & maintenance → Library check |
+| check whether Skyfin is active | System & maintenance → Status |
 
 More about this: [Settings for administrators](admin-settings.md)
 
@@ -84,16 +92,38 @@ Yes, it is only a view. For real protection, use the parental controls in the da
 **There is no "Watch together" button.**
 It is off by default. An administrator can [turn it on](watch-together.md#turn-it-on).
 
+**Is there an app for my TV?**
+Yes, for Android TV and Google TV: [download and install it](tv-app.md). There is no app for iOS, Apple TV, Samsung or LG.
+
+**My TV refuses to install the update of the app.**
+Android only updates an app if both versions have the same signature. Uninstall the old app, then install the new one from [this repository](https://github.com/Darkdevil2385/Skyfin/releases/latest).
+
+**There is no Spotify tab.**
+It appears once an administrator has [set up Spotify](music-and-media.md#spotify). Kids and accounts with parental controls do not see it.
+
 **Does Skyfin change my library?**
 No. Translated titles and posters are only displayed, the library stays as it is.
 
 **Which other services does Skyfin use?**
-Your browser loads fonts from Google Fonts, posters for upcoming releases and translated titles from TMDb, and trailers from YouTube. Your TMDb and OMDb keys stay on the server.
+Your keys stay on the server. Administrators can turn off everything listed here except for the fonts.
+
+| Service | For what | Who connects |
+| --- | --- | --- |
+| Google Fonts | fonts in the browser | your browser |
+| TMDb (with data from JustWatch) | upcoming releases, translated titles, requests, "Also on" | your server, images also your device |
+| OMDb | ratings, only with your own key | your server |
+| YouTube | trailers | your device |
+| radio-browser.info | radio directory | your server |
+| lrclib.net | lyrics for the radio, only artist and title are sent | your server |
+| Apple Podcasts | podcast directory | your server |
+| MediathekViewWeb | programmes of public broadcasters | your server |
+| Stations, podcast hosts, broadcasters | playback and images | your device |
+| Spotify | only for connected accounts | your server and your browser |
 
 ## Something is not working
 
 **I still see the normal Jellyfin interface.**
-Reload the page with Ctrl+F5. If that does not help, look in the dashboard under **Plugins → Skyfin → Status & integration**.
+Reload the page with Ctrl+F5. If that does not help, look in the dashboard under **Plugins → Skyfin → System & maintenance**.
 
 **Skyfin files return error 503.**
 On Linux, the plugin files usually do not belong to the user `jellyfin`. See [Installing manually](installation.md#installing-manually). If there is a caching proxy in front of the server, clear its cache as well.

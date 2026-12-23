@@ -180,6 +180,35 @@ class Split(context: Context, private val choice: Choice) : FrameLayout(context)
     }
 }
 
+/** Streaming-Dienste aus „Läuft auch bei …“, je nach Einstellung mit Namen oder nur als Logo. */
+object Services {
+    /** Unter diesem Namen liegen sie am Titel, wenn sie unter „Informationen“ stehen sollen. */
+    const val KEY = "skyfinServices"
+
+    val bare get() = Config.now.text("streamsLook") == "Logo"
+
+    fun into(line: LinearLayout, list: List<JSONObject>, first: Int, source: Boolean = true) {
+        val look = Look.now
+        val context = line.context
+        list.forEachIndexed { at, one ->
+            val logo = Cinema.image(one.text("logo"), "w92")
+            val name = if (one.optBoolean("free")) tr("${one.text("name")} (kostenlos)", "${one.text("name")} (free)") else one.text("name")
+            val gap = if (at == 0) first else 8.dp
+            if (bare && logo != null) {
+                line.put(Cover(context, 26.dp, 6f.dp, R.drawable.i_tv).apply { set(logo); contentDescription = name }, 26.dp, 26.dp, start = gap)
+                return@forEachIndexed
+            }
+            val chip = row(context)
+            chip.background = box(fade(look.background, 0.45f), 7f.dp, fade(look.text, 0.22f))
+            chip.setPadding(6.dp, 4.dp, 9.dp, 4.dp)
+            if (logo != null) chip.put(Cover(context, 18.dp, 4f.dp, R.drawable.i_tv).apply { set(logo) }, 18.dp, 18.dp)
+            chip.put(label(context, 12f, look.text, true).apply { text = name }, start = 6.dp)
+            line.put(chip, start = gap)
+        }
+        if (source) line.put(label(context, 11f, fade(look.text, 0.5f)).apply { text = "JustWatch" }, start = 10.dp)
+    }
+}
+
 /** „Informationen“: Eckdaten und die Dateien eines Titels als Karten, immer zwei nebeneinander. */
 object Infos {
     private fun facts(item: Item): List<Pair<String, String>> {
@@ -212,7 +241,7 @@ object Infos {
         setPadding(14.dp, 12.dp, 14.dp, 13.dp)
     }
 
-    private fun details(context: Context, facts: List<Pair<String, String>>, columns: Int) = frame(context).apply {
+    private fun details(context: Context, facts: List<Pair<String, String>>, columns: Int, services: List<JSONObject>) = frame(context).apply {
         val look = Look.now
         put(head(context, R.drawable.i_info, "Details"))
         facts.chunked(columns).forEach { some ->
@@ -225,6 +254,12 @@ object Infos {
                 }
                 line.addView(cell, LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = 12.dp })
             }
+        }
+        if (services.isNotEmpty()) {
+            put(label(context, 10f, look.soft).apply { text = tr("Läuft auch bei", "Also streaming on").uppercase(); letterSpacing = 0.04f }, top = 11.dp)
+            // Mit Namen passen neben den Dateiangaben nur drei nebeneinander.
+            val lines = services.take(if (Services.bare) 9 else 6).chunked(if (Services.bare) 9 else 3)
+            lines.forEachIndexed { at, some -> Services.into(put(row(context), MATCH, top = 5.dp), some, 0, at == lines.lastIndex) }
         }
     }
 
@@ -261,7 +296,7 @@ object Infos {
         val facts = facts(item)
         val sources = item.json.list("MediaSources").take(3)
         val cards = ArrayList<View>()
-        if (facts.isNotEmpty()) cards.add(details(context, facts, if (sources.isEmpty()) 5 else 4))
+        if (facts.isNotEmpty()) cards.add(details(context, facts, if (sources.isEmpty()) 5 else 4, item.json.list(Services.KEY)))
         sources.forEachIndexed { at, source -> cards.add(media(context, source, if (sources.size > 1) source.text("Name").ifEmpty { tr("Fassung ${at + 1}", "Version ${at + 1}") } else tr("Medien", "Media"))) }
         return cards.chunked(2).mapIndexed { at, pair ->
             column(context).apply {

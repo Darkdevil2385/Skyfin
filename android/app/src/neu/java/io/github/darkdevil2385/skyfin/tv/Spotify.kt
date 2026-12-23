@@ -253,6 +253,7 @@ class SpotifyPage(tv: TvActivity, title: String, tabs: Tabs) : Page(tv) {
         grid.adapter = cards
         list.adapter = tracks
         list.verticalSpacing = 2.dp
+        list.cut()
         head.clipChildren = false
         head.put(headCover, 72.dp, 72.dp)
         val about = column(tv)

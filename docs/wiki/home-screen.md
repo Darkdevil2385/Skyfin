@@ -42,10 +42,17 @@ Choose the layout under **Customize Skyfin → Home layout**.
 - **My list**: everything you added with "Add to list" and have not finished yet. This is the same as your Jellyfin favorites.
 - **Recently added** for each library
 - **Coming up for you** and **Coming soon**, see below
+- **Top 10 on this server**: the most watched movies and shows, see below
 - **Now available**: titles you set a reminder for, as soon as they are in your library
 - More to choose from: recently released, suggestions, genres, studios, favorites and live TV
 
 You can also create **your own rows with filters**, for example "Comedies under 100 minutes, unwatched only". See [Customize Skyfin](customize.md#home-screen-rows).
+
+### Top 10 on this server
+
+What was watched most on your server, separately for movies and shows. An administrator can turn it on under **Plugins → Skyfin → Rows & order → Additional rows**.
+
+![Top 10 on this server](images/top10.webp)
 
 ### Coming up for you
 

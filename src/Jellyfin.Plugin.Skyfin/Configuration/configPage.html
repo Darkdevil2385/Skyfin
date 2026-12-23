@@ -67,6 +67,11 @@
             .sfc-list > .sfc-toggle input { order: 2; }
             .sfc-list > :first-child { padding-top: 0.2em; }
             .sfc-list > :last-child { padding-bottom: 0; }
+            .sfc-list > .sfc-sub { position: relative; padding-left: 1.7em; }
+            .sfc-list > .sfc-sub2 { padding-left: 3.4em; }
+            .sfc-list > .sfc-sub::before { content: ""; position: absolute; top: 0.5em; bottom: 0.5em; left: 0.5em; width: 2px; border-radius: 2px; background: var(--sfc-accent); opacity: 0.55; }
+            .sfc-list > .sfc-sub2::before { left: 2.2em; opacity: 0.3; }
+            .sfc-list > .sfc-sub.is-idle { opacity: 0.45; }
             .sfc-control { display: flex; justify-content: flex-end; }
             .sfc-range { display: grid; grid-template-columns: minmax(0, 1fr) 5.2em; gap: 0.9em; align-items: center; }
             .sfc-field .sfc-range input[type="range"] { width: 100%; height: 1.6em; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; accent-color: var(--sfc-accent); cursor: pointer; }
@@ -302,6 +307,7 @@
                         <button type="button" class="sfc-tab" data-tab="menu"><span class="material-icons">menu</span><span>Menü &amp; Bedienung</span></button>
                         <div class="sfc-group">Medien &amp; Wiedergabe</div>
                         <button type="button" class="sfc-tab" data-tab="titles"><span class="material-icons">star_half</span><span>Titel &amp; Bewertungen</span></button>
+                        <button type="button" class="sfc-tab" data-tab="music"><span class="material-icons">headphones</span><span>Musik &amp; Mediatheken</span></button>
                         <button type="button" class="sfc-tab" data-tab="player"><span class="material-icons">smart_display</span><span>Player &amp; Trailer</span></button>
                         <div class="sfc-group">Nutzer &amp; Gruppen</div>
                         <button type="button" class="sfc-tab" data-tab="profiles"><span class="material-icons">switch_account</span><span>Profile &amp; Kinder</span></button>
@@ -868,24 +874,9 @@
                                     </div>
                                     <label class="sfc-toggle" data-keywords="zufall würfeln was schau ich heute vorschlag filter"><input type="checkbox" id="RandomPicker" /><span>„Was schau ich heute?“ im Menü<small>Würfelt einen Film oder eine Serie aus der Bibliothek, auf Wunsch gefiltert nach Genre, Länge, Altersfreigabe, Bewertung und nur Ungesehenem.</small></span></label>
                                     <label class="sfc-toggle" data-keywords="jahr rückblick statistik stunden genres"><input type="checkbox" id="YearReview" /><span>„Dein Jahr“ im Menü<small>Jahresrückblick mit gesehenen Filmen, Folgen und Stunden, Lieblingsgenres, meistgeschauten Serien und Verlauf über das Jahr.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="musik alben interpreten playlists lieder songs audio"><input type="checkbox" id="Music" /><span>„Musik“ im Menü<small>Ein fester Bereich für Musik in Web und Fernseher-App, auch wenn es noch keine Musikbibliothek gibt. Die Musikbibliothek steht dann dort statt einzeln im Menü.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="radio sender radiosender webradio stream musik"><input type="checkbox" id="Radio" /><span>Radio im Bereich „Musik“<small>Tausende Sender aus dem freien Verzeichnis radio-browser.info, mit Suche, Genres und eigenen Lieblingssendern je Nutzer. Der Server fragt das Verzeichnis, gespielt wird direkt vom Sender.</small></span></label>
-                                    <label class="sfc-toggle" data-keywords="radio liedtext songtext lyrics titel lrclib"><input type="checkbox" id="RadioLyrics" /><span>Liedtext zum Radio<small>Nennt ein Sender den laufenden Titel, zeigt die Fernseher-App den Liedtext dazu. Der Server fragt dafür das freie Verzeichnis lrclib.net und schickt nur Interpret und Titel.</small></span></label>
-                                    <div class="sfc-field" data-keywords="radio land sender beliebt">
-                                        <label for="RadioCountry">Radiosender aus</label>
-                                        <select id="RadioCountry">
-                                            <option value="DE">Deutschland</option>
-                                            <option value="AT">Österreich</option>
-                                            <option value="CH">Schweiz</option>
-                                            <option value="NL">Niederlande</option>
-                                            <option value="GB">Großbritannien</option>
-                                            <option value="US">USA</option>
-                                            <option value="">Aller Welt</option>
-                                        </select>
-                                        <div class="sfc-hint">Vorauswahl für „Beliebt“, die Genres und die Suche. Ein anderes Land lässt sich beim Radio jederzeit wählen.</div>
-                                    </div>
                                 </div>
                             </section>
+                            <button type="button" class="sfc-link" data-goto="Music"><span class="material-icons">north_east</span><span>Musik, Radio, Podcasts und Mediatheken</span></button>
                             <section class="sfc-section">
                                 <h3>Bedienung</h3>
                                 <div class="sfc-list">
@@ -990,8 +981,64 @@
                                 <h3>Trailer &amp; Filmreihen</h3>
                                 <div class="sfc-list">
                                     <label class="sfc-toggle" data-keywords="youtube video vorschau"><input type="checkbox" id="TrailersEnabled" /><span>Trailer-Knopf anzeigen<small>Im Kopfbereich der Startseite und auf Detailseiten. Der Trailer läuft in einem Fenster über der Seite und kommt von YouTube.</small></span></label>
+                                    <label class="sfc-toggle" data-keywords="streaming netflix prime disney läuft auch bei anbieter justwatch"><input type="checkbox" id="StreamingHint" /><span>„Läuft auch bei …“ anzeigen <button type="button" class="sfc-need" data-need="TmdbApiKey"></button><small>Nennt bei Filmen und Serien die Streaming-Dienste, bei denen der Titel im Abo oder kostenlos läuft. Die Angaben kommen über TMDb von JustWatch. Es gilt das Land der Kino- und Streaming-Starts.</small></span></label>
+                                    <div class="sfc-field sfc-sub" data-keywords="streaming läuft auch bei kopfbereich informationen details platz">
+                                        <label for="StreamsPlace">„Läuft auch bei“ zeigen</label>
+                                        <select id="StreamsPlace">
+                                            <option value="Header">Im Kopfbereich</option>
+                                            <option value="Details">Unter „Informationen“</option>
+                                            <option value="Off">Nicht anzeigen</option>
+                                        </select>
+                                        <div class="sfc-hint">Vorgabe für alle. Jeder Nutzer kann es unter „Skyfin anpassen“ für sich ändern.</div>
+                                    </div>
+                                    <div class="sfc-field sfc-sub" data-keywords="streaming läuft auch bei logo name schrift">
+                                        <label for="StreamsLook">Streaming-Dienste als</label>
+                                        <select id="StreamsLook">
+                                            <option value="Full">Logo und Name</option>
+                                            <option value="Logo">Nur Logo</option>
+                                        </select>
+                                    </div>
                                     <label class="sfc-toggle" data-keywords="filmreihe reihe sammlung collection teile tmdb"><input type="checkbox" id="MovieCollections" /><span>Filmreihen auf der Detailseite anzeigen <button type="button" class="sfc-need" data-need="TmdbApiKey"></button><small>Zeigt bei einem Film die vorhandenen Teile seiner Reihe, zum Beispiel alle Teile von „Zurück in die Zukunft“. Fehlende Teile werden ausgelassen, ab zwei vorhandenen Teilen erscheint die Reihe. Braucht den TMDb-Schlüssel. Es wird nichts in der Bibliothek angelegt: Ausschalten entfernt die Anzeige wieder vollständig.</small></span></label>
                                     <label class="sfc-toggle" data-keywords="neuauflage remake verfilmung realfilm gleicher titel"><input type="checkbox" id="GroupRemakes" /><span>Neuauflagen zusammenlegen<small>Filme mit genau demselben Titel gehören zusammen, zum Beispiel „Aladdin“ von 1992 und von 2019. Auf der Detailseite erscheint die Reihe „Weitere Verfilmungen“, und in der Sortierung „Name (Filmreihen zusammen)“ stehen sie beieinander, der ältere zuerst. Braucht keinen TMDb-Schlüssel und ändert nichts an der Bibliothek.</small></span></label>
+                                </div>
+                            </section>
+                            </div>
+                        </div>
+                        <div class="sfc-panel" data-tab="music">
+                            <div class="sfc-panel-head"><span>Medien &amp; Wiedergabe</span><h2>Musik &amp; Mediatheken</h2><p>Welche Bereiche es gibt und was darin steht</p></div>
+                            <div class="sfc-subtabs"><button type="button" data-sub="music">Musik</button><button type="button" data-sub="media">Mediatheken</button></div>
+                            <div class="sfc-pane" data-sub="music">
+                            <section class="sfc-section">
+                                <h3>Musik</h3><p class="sfc-lead" id="skyfinMusicInfo"></p>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="musik alben interpreten playlists lieder songs audio"><input type="checkbox" id="Music" /><span>Bereich „Musik“ im Menü<small>Ein eigener Menüpunkt in Web und Fernseher-App. Was darin steht, legst du darunter fest. Die Musikbibliothek von Jellyfin steht davon getrennt im Menü.</small></span></label>
+                                    <label class="sfc-toggle sfc-sub" data-keywords="meine musik alben bibliothek ordner ausblenden reiter"><input type="checkbox" id="MusicMine" /><span>Meine Musik<small>Reiter mit den Alben aus der Musikbibliothek. Ausschalten, wenn es keine eigene Musik gibt oder sie nur über den Ordner im Menü geöffnet werden soll.</small></span></label>
+                                    <label class="sfc-toggle sfc-sub" data-keywords="radio sender radiosender webradio stream musik"><input type="checkbox" id="Radio" /><span>Radio<small>Tausende Sender aus dem freien Verzeichnis radio-browser.info, mit Suche, Genres und eigenen Lieblingssendern je Nutzer. Der Server fragt das Verzeichnis, gespielt wird direkt vom Sender.</small></span></label>
+                                    <div class="sfc-field sfc-sub sfc-sub2" data-keywords="radio land sender beliebt">
+                                        <label for="RadioCountry">Radiosender aus</label>
+                                        <select id="RadioCountry">
+                                            <option value="DE">Deutschland</option>
+                                            <option value="AT">Österreich</option>
+                                            <option value="CH">Schweiz</option>
+                                            <option value="NL">Niederlande</option>
+                                            <option value="GB">Großbritannien</option>
+                                            <option value="US">USA</option>
+                                            <option value="">Aller Welt</option>
+                                        </select>
+                                        <div class="sfc-hint">Vorauswahl für „Beliebt“, die Genres und die Suche. Ein anderes Land lässt sich beim Radio jederzeit wählen.</div>
+                                    </div>
+                                    <label class="sfc-toggle sfc-sub sfc-sub2" data-keywords="radio liedtext songtext lyrics titel lrclib"><input type="checkbox" id="RadioLyrics" /><span>Liedtext zum Radio<small>Nennt ein Sender den laufenden Titel, zeigt die Fernseher-App den Liedtext dazu. Der Server fragt dafür das freie Verzeichnis lrclib.net und schickt nur Interpret und Titel.</small></span></label>
+                                    <label class="sfc-toggle sfc-sub" data-keywords="podcast podcasts folgen abo hören"><input type="checkbox" id="Podcasts" /><span>Podcasts<small>Suchen, abonnieren und dort weiterhören, wo man aufgehört hat, je Nutzer. Gesucht wird im freien Verzeichnis von Apple, gespielt wird direkt vom Anbieter. Ein Konto oder Schlüssel ist nicht nötig. Kinderprofile sehen nur Podcasts für Kinder.</small></span></label>
+                                    <label class="sfc-toggle sfc-sub" data-keywords="spotify musik ausschalten reiter"><input type="checkbox" id="SpotifyEnabled" /><span>Spotify<small>Braucht einen Zugang unter „Online-Dienste → Spotify“. Ausgeschaltet verschwindet nur der Reiter; Zugänge und verbundene Konten bleiben gespeichert.</small></span></label>
+                                </div>
+                            </section>
+                            <button type="button" class="sfc-link" data-goto="SpotifyClientId"><span class="material-icons">north_east</span><span>Spotify-Zugang eintragen</span></button>
+                            </div>
+                            <div class="sfc-pane" data-sub="media">
+                            <section class="sfc-section">
+                                <h3>Mediatheken</h3>
+                                <div class="sfc-list">
+                                    <label class="sfc-toggle" data-keywords="mediathek mediatheken ard zdf arte kika sendungen fernsehen orf srf"><input type="checkbox" id="Mediathek" /><span>„Mediatheken“ im Menü<small>Sendungen von ARD, ZDF, ARTE, KiKA, ORF, SRF und anderen, mit Suche, Rubriken und Merkliste. Gesucht wird im freien Verzeichnis MediathekViewWeb, gespielt wird direkt vom Sender, von dort kommen auch die Titelbilder. Manche Sendungen gibt es nur in ihrem Land. Kinderprofile sehen nur KiKA und ZDFtivi.</small></span></label>
                                 </div>
                             </section>
                             </div>
@@ -1020,7 +1067,7 @@
                                 <h3>Profile unter einem Login</h3>
                                 <div class="sfc-list">
                                     <div class="sfc-field" data-keywords="profil profile wer schaut netflix login konto kinder pin familie">
-                                        <label for="Profiles">Mehrere Profile unter einem Login (Prototyp)</label>
+                                        <label for="Profiles">Mehrere Profile unter einem Login</label>
                                         <select id="Profiles">
                                             <option value="Off">Aus</option>
                                             <option value="Admins">An – nur Administratoren legen Profile an</option>
@@ -1076,7 +1123,7 @@
                             <section class="sfc-section">
                                 <h3>Gruppenraum</h3>
                                 <div class="sfc-list">
-                                    <label class="sfc-toggle" data-keywords="gruppe raum gemeinsam gäste einladen pin link watch party"><input type="checkbox" id="GroupRooms" /><span>Gemeinsam schauen (Prototyp)<small>Knopf auf Film- und Folgenseiten: öffnet einen Raum, in den per Link und PIN auch Gäste ohne Konto eingeladen werden können. Angemeldete Nutzer finden offene Räume im Menü unter „Räume“ und brauchen nur die PIN. Gäste sehen nur das Video des Raums. Die Raumseite ist ohne Anmeldung erreichbar.</small></span></label>
+                                    <label class="sfc-toggle" data-keywords="gruppe raum gemeinsam gäste einladen pin link watch party"><input type="checkbox" id="GroupRooms" /><span>Gemeinsam schauen<small>Knopf auf Film- und Folgenseiten: öffnet einen Raum, in den per Link und PIN auch Gäste ohne Konto eingeladen werden können. Angemeldete Nutzer finden offene Räume im Menü unter „Räume“ und brauchen nur die PIN. Gäste sehen nur das Video des Raums. Die Raumseite ist ohne Anmeldung erreichbar.</small></span></label>
                                     <div class="sfc-field" data-keywords="gruppe raum gemeinsam gäste datenrate qualität bitrate leitung upload">
                                         <label for="GroupRoomMegabits">Gruppenraum: Datenrate je Zuschauer (Mbit/s)</label>
                                         <input type="number" id="GroupRoomMegabits" min="1" max="40" />
@@ -1338,9 +1385,9 @@
                 var checkboxes = ['HomeEnabled', 'PagesEnabled', 'HideNativeHomeSections', 'SliderIncludeMovies',
                     'SliderIncludeSeries', 'SliderOnlyUnplayed', 'RewatchNextUp', 'HomeClickToPlay', 'ShowClock', 'ShowDate', 'ShowLogos',
                     'ShowOfficialRating', 'ShowCommunityRating', 'ShowCriticRating', 'ShowTechBadges', 'DetailEnhancements',
-                    'PatchIndexFileFallback', 'AutoRestartOnToggle', 'TrailersEnabled', 'MovieCollections', 'GroupRemakes', 'CollectionNextUp', 'ReduceMotion', 'BackdropZoom', 'HeroTrailer', 'RandomPicker', 'CinemaStreaming', 'NewEpisodeBadge', 'CardPreview', 'KeyboardShortcuts', 'YearReview', 'GroupRooms', 'PlayerNextEpisodes', 'SleepTimer', 'Wishes', 'Music', 'Radio', 'RadioLyrics'];
+                    'PatchIndexFileFallback', 'AutoRestartOnToggle', 'TrailersEnabled', 'MovieCollections', 'GroupRemakes', 'CollectionNextUp', 'ReduceMotion', 'BackdropZoom', 'HeroTrailer', 'RandomPicker', 'CinemaStreaming', 'NewEpisodeBadge', 'CardPreview', 'KeyboardShortcuts', 'YearReview', 'GroupRooms', 'PlayerNextEpisodes', 'SleepTimer', 'Wishes', 'Music', 'MusicMine', 'Radio', 'RadioLyrics', 'Podcasts', 'SpotifyEnabled', 'Mediathek', 'StreamingHint'];
                 var numbers = ['LoginDimPercent', 'RowItemLimit', 'SliderIntervalSeconds', 'SliderItemCount', 'HoverResumeSeconds', 'MaxDaysNextUp', 'UiScalePercent', 'LogoScalePercent', 'CardRadius', 'CardSizePercent', 'CardGapPercent', 'BackdropDimPercent', 'BackdropBlur', 'HeroTrailerDelaySeconds', 'ResumeMinMinutes', 'ResumeMinPercent', 'ResumeMaxPercent', 'ResumeMaxDays', 'NewBadgeDays', 'KidsMaxAge', 'GroupRoomMegabits', 'TopDays'];
-                var texts = ['LoginBackground', 'LoginColor', 'UiLanguage', 'TitleTranslation', 'DateTimeFormat', 'ErrorReports', 'HeaderMode', 'ThemeColors', 'BackdropStyle', 'ThemeMode', 'ThemeUrl', 'CustomCss', 'HomeRowsMode', 'TmdbApiKey', 'HeroSize', 'FontFamily', 'FontHeading', 'FontMenu', 'CardTitles', 'GenreCards', 'HomeLayout', 'NavStyle', 'BrandName', 'CinemaRow', 'CinemaRegion', 'HeroTrailerMode', 'ImageQuality', 'ResumeTypes', 'MyListRow', 'TopRow', 'KidsMode', 'Profiles', 'UpcomingEpisodesRow', 'OmdbApiKey', 'RatingsSource', 'NightMode', 'NightTheme', 'NightFrom', 'NightTo', 'RadioCountry', 'SpotifyRedirect', 'SpotifyClientId', 'SpotifyClientSecret', 'SpotifyKeyName'];
+                var texts = ['LoginBackground', 'LoginColor', 'UiLanguage', 'TitleTranslation', 'DateTimeFormat', 'ErrorReports', 'HeaderMode', 'ThemeColors', 'BackdropStyle', 'ThemeMode', 'ThemeUrl', 'CustomCss', 'HomeRowsMode', 'TmdbApiKey', 'HeroSize', 'FontFamily', 'FontHeading', 'FontMenu', 'CardTitles', 'GenreCards', 'HomeLayout', 'NavStyle', 'BrandName', 'CinemaRow', 'CinemaRegion', 'HeroTrailerMode', 'ImageQuality', 'ResumeTypes', 'MyListRow', 'TopRow', 'KidsMode', 'Profiles', 'UpcomingEpisodesRow', 'OmdbApiKey', 'RatingsSource', 'NightMode', 'NightTheme', 'NightFrom', 'NightTo', 'RadioCountry', 'StreamsPlace', 'StreamsLook', 'SpotifyRedirect', 'SpotifyClientId', 'SpotifyClientSecret', 'SpotifyKeyName'];
                 var colors = { CustomAccentColor: '#741bf8', CustomBackgroundColor: '#15121c', CustomTextColor: '#e8dff0' };
                 var rowTypes = [
                     ['ContinueWatchingCombined', T('Weiterschauen & Als nächstes (kombiniert)'), false],
@@ -1389,9 +1436,25 @@
                     var night = page.querySelector('#NightMode').value;
                     page.querySelector('#skyfinNightTheme').style.display = night === 'Off' ? 'none' : '';
                     page.querySelector('#skyfinNightTime').style.display = night === 'Time' ? '' : 'none';
+                    syncAreas();
                     syncSubtabs();
                 }
                 page.querySelector('#NightMode').addEventListener('change', syncVisibility);
+
+                /* Was zu einem ausgeschalteten Punkt gehört, ist blass; darüber steht, was im Bereich „Musik“ übrig bleibt. */
+                function syncAreas() {
+                    var on = function (id) { return page.querySelector('#' + id).checked; };
+                    var idle = function (id, off) { page.querySelector('#' + id).closest('.sfc-sub').classList.toggle('is-idle', off); };
+                    ['MusicMine', 'Radio', 'Podcasts', 'SpotifyEnabled'].forEach(function (id) { idle(id, !on('Music')); });
+                    ['RadioCountry', 'RadioLyrics'].forEach(function (id) { idle(id, !on('Music') || !on('Radio')); });
+                    ['StreamsPlace', 'StreamsLook'].forEach(function (id) { idle(id, !on('StreamingHint')); });
+                    var parts = [['MusicMine', T('Meine Musik')], ['Radio', 'Radio'], ['Podcasts', 'Podcasts'], ['SpotifyEnabled', 'Spotify']]
+                        .filter(function (part) { return on(part[0]); }).map(function (part) { return part[1]; });
+                    page.querySelector('#skyfinMusicInfo').textContent = !on('Music') || !parts.length
+                        ? T('Der Bereich „Musik“ erscheint nicht im Menü.')
+                        : T('Im Menü steht:') + ' ' + T('Musik') + ' → ' + parts.join(' · ');
+                }
+                ['Music', 'MusicMine', 'Radio', 'Podcasts', 'SpotifyEnabled', 'StreamingHint'].forEach(function (id) { page.querySelector('#' + id).addEventListener('change', syncAreas); });
 
                 var wrap = page.querySelector('.sfc-wrap');
                 var side = page.querySelector('.sfc-side');

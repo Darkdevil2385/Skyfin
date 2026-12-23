@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/assets/plugin.png",
     "versions": [
       {
+        "version": "1.0.5.0",
+        "changelog": "New: an app for Android TV and Google TV (Skyfin-TV.apk, see the release on GitHub). Profiles under one login with \"Who's watching?\", PIN and screen time. A music area with your own music, radio, podcasts and Spotify (own Premium account), plus the media libraries of German-language public broadcasters. Requests for missing titles, Top 10 on your server, sleep timer, a list of open rooms, \"Also on\" for streaming services. The settings page has a new structure, and the home, movie and show pages load much faster. Everything new can be turned off by an administrator.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/Darkdevil2385/Skyfin/main/plugin/Skyfin_1.0.5.0.zip",
+        "checksum": "80b419434af82a3e586ff9a1bd6eb23b",
+        "timestamp": "2026-12-23T13:09:59Z"
+      },
+      {
         "version": "1.0.4.0",
         "changelog": "Kids view: the age limit now applies everywhere in Skyfin, including library, search, genres, favorites, similar titles and direct links. Titles without an age rating are hidden in the kids view.",
         "targetAbi": "12.1.0.0",

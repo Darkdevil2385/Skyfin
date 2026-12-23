@@ -32,7 +32,7 @@ val Item.artists get() = json.names("Artists").ifEmpty { listOfNotNull(json.text
 
 /** Quadratisches Cover mit runden Ecken. */
 @SuppressLint("ViewConstructor")
-class Cover(context: Context, private val size: Int, corner: Float = 10f.dp) : ImageView(context), Frame {
+class Cover(context: Context, private val size: Int, corner: Float = 10f.dp, private val none: Int = R.drawable.i_music) : ImageView(context), Frame {
     @Volatile
     override var wanted: String? = null
 
@@ -54,9 +54,9 @@ class Cover(context: Context, private val size: Int, corner: Float = 10f.dp) : I
             imageTintList = null
             setImageBitmap(picture.bitmap)
         } else {
-            // Ohne Bild: eine Note in der Mitte.
+            // Ohne Bild: ein Zeichen in der Mitte.
             scaleType = ScaleType.CENTER_INSIDE
-            setImageResource(R.drawable.i_music)
+            setImageResource(none)
             imageTintList = android.content.res.ColorStateList.valueOf(fade(Look.now.text, 0.35f))
             setPadding(width / 4, width / 4, width / 4, width / 4)
         }
@@ -355,7 +355,7 @@ class NowPlayingPage(tv: TvActivity) : Page(tv) {
     private var lyricsFor = ""
     private var lit = -1
     private var reading = false
-    private var wasLive = false
+    private var kind = 0
     private var known = emptyList<String>()
     private var current = -1
     private val follow: () -> Unit = { paint() }
@@ -441,7 +441,7 @@ class NowPlayingPage(tv: TvActivity) : Page(tv) {
     /** Von rechts nach links geht es zur Steuerung, nicht gleich ins Menü. */
     override fun key(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_DPAD_LEFT || !right.hasFocus()) return false
-        if (showWords.isFocused && !Music.live) return false
+        if (showWords.isFocused && !Music.live && !Music.talk) return false
         if (showWords.isFocused || showQueue.isFocused || queue.hasFocus() || words.isFocused) {
             toggle.requestFocus()
             return true
@@ -491,6 +491,8 @@ class NowPlayingPage(tv: TvActivity) : Page(tv) {
         val city = live && !look.light
         if (city && scene.drawable == null) scene.setImageBitmap(Scene.of(false))
         scene.visibility = if (city) View.VISIBLE else View.GONE
+        val talk = Music.talk
+        if (talk) album.text = song?.let(Podcasts::date).orEmpty()
         tag.text = if (!Music.active) "" else if (!Music.playing) tr("PAUSIERT", "PAUSED") else if (live) "LIVE" else tr("JETZT LÄUFT", "NOW PLAYING")
         dot.background = box(if (Music.playing) (if (live) NowBox.RED else look.accentShown) else fade(look.text, 0.4f), 9f.dp)
         dot.visibility = if (Music.active) View.VISIBLE else View.GONE
@@ -498,6 +500,11 @@ class NowPlayingPage(tv: TvActivity) : Page(tv) {
         // Beim Radio gibt es keine Zeit, kein Vor und Zurück und keine Warteschlange, dafür Liedtext und Lieblingssender.
         val fixed = if (live) View.GONE else View.VISIBLE
         listOf(bar, since, left, back, forward, mix, again, showQueue).forEach { it.visibility = fixed }
+        // Podcasts: springen statt blättern, rechts die Beschreibung der Folge.
+        if (talk) listOf(mix, again, showQueue).forEach { it.visibility = View.GONE }
+        back.set(if (talk) R.drawable.i_replay10 else R.drawable.i_previous, if (talk) tr("10 Sekunden zurück", "Back 10 seconds") else tr("Zurück", "Previous"))
+        forward.set(if (talk) R.drawable.i_forward30 else R.drawable.i_next, if (talk) tr("30 Sekunden vor", "Forward 30 seconds") else tr("Weiter", "Next"))
+        if (talk) forward.nextFocusRightId = this.words.id else forward.nextFocusRightId = View.NO_ID
         val words = Config.flag("radioLyrics")
         showWords.visibility = if (live && !words) View.GONE else View.VISIBLE
         liked.visibility = if (live) View.VISIBLE else View.GONE
@@ -506,10 +513,12 @@ class NowPlayingPage(tv: TvActivity) : Page(tv) {
             liked.set(R.drawable.i_heart, if (known) tr("Lieblingssender", "Favorite station") else tr("Merken", "Add to favorites"))
             liked.mark(known)
         }
-        if (live != wasLive) {
-            wasLive = live
+        val now = if (live) 1 else if (talk) 2 else 0
+        if (now != kind) {
+            kind = now
             lyricsFor = ""
-            choose(live && words)
+            showWords.set(R.drawable.i_subtitle, if (talk) tr("Beschreibung", "Description") else tr("Liedtext", "Lyrics"))
+            choose(live && words || talk)
             if (live) queue.visibility = View.GONE
         }
         toggle.set(if (Music.playing) R.drawable.i_pause else R.drawable.i_play, if (Music.playing) tr("Pause", "Pause") else tr("Abspielen", "Play"))
@@ -561,6 +570,18 @@ class NowPlayingPage(tv: TvActivity) : Page(tv) {
         }
         if (Music.live) return loadRadioLyrics()
         if (song.id == lyricsFor) return
+        if (Music.talk) {
+            lyricsFor = song.id
+            lyrics = emptyList()
+            lines.removeAllViews()
+            val text = song.json.getJSONObject("episode").text("text")
+            text.lines().filter { it.isNotBlank() }.forEach { line -> lines.put(label(tv, 16f, look.text, lines = 60).apply { this.text = line.trim(); setLineSpacing(3f.dp, 1f) }, MATCH, top = 8.dp) }
+            empty.text = tr("Zu dieser Folge gibt es keine Beschreibung.", "There is no description for this episode.")
+            empty.visibility = if (text.isBlank()) View.VISIBLE else View.GONE
+            words.isFocusable = text.isNotBlank()
+            words.scrollTo(0, 0)
+            return
+        }
         lyricsFor = song.id
         lines.removeAllViews()
         lit = -1

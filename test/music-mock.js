@@ -155,8 +155,9 @@ const wav = (song) => {
 };
 
 // Radio: Testsender mit Stichwörtern; ihr Datenstrom ist ein langer leiser Ton vom Testserver.
-const radioNames = ["Welle Nord", "Radio Kobalt", "Hafenfunk", "Pop 24", "Rockstation", "Nachrichten Aktuell", "Jazz Lounge", "Klassik Radio Test", "Schlagerwelle", "Dance FM", "Hip-Hop Hits", "Achtziger Radio", "Chillout Zone", "Oldie Express", "Kinderfunk", "Stadtradio", "Inselwelle", "Morgenmagazin", "Nachtexpress", "Weltempfänger", ...Array.from({ length: 24 }, (_, i) => `Testfunk ${i + 1}`)];
+const radioNames = ["Welle Nord", "Radio Kobalt", "Hafenfunk", "Pop 24", "Rockstation", "Nachrichten Aktuell", "Jazz Lounge", "Klassik Radio Test", "Schlagerwelle", "Dance FM", "Hip-Hop Hits", "Achtziger Radio", "Chillout Zone", "Oldie Express", "Kinderfunk", "Stadtradio", "Inselwelle", "Morgenmagazin", "Nachtexpress", "Weltempfänger", ...Array.from({ length: process.env.MOCK_SHOTS ? 0 : 24 }, (_, i) => `Testfunk ${i + 1}`)];
 const radioTags = ["pop", "rock", "news", "jazz", "classical", "schlager", "dance", "hip-hop", "80s", "chillout", "oldies", "kids"];
+const fitting = ["pop, rock", "pop, dance", "oldies, jazz", "pop", "rock", "news", "jazz, chillout", "classical", "schlager", "dance", "hip-hop", "80s, pop", "chillout", "oldies", "kids", "pop, news", "oldies", "news", "rock", "news, classical"];
 // Logos, wie Sender sie wirklich haben: weiß oder dunkel auf durchsichtig, voll gefüllt, winzig.
 const logos = {};
 const logo = (k) => {
@@ -187,7 +188,7 @@ const stations = (host) =>
     favicon: i % 6 === 1 ? "" : i % 6 === 5 ? `http://${host}/Items/st${i}/Images/Primary?format=png&fillWidth=200&fillHeight=200` : `http://${host}/mock/logo/${[0, 0, 1, 2, 3][i % 6]}.png?${i}`,
     country: i % 5 === 4 ? "Austria" : "Germany",
     countryCode: i % 5 === 4 ? "AT" : "DE",
-    tags: [radioTags[i % radioTags.length], radioTags[(i + 3) % radioTags.length]].join(", "),
+    tags: (process.env.MOCK_SHOTS && fitting[i]) || [radioTags[i % radioTags.length], radioTags[(i + 3) % radioTags.length]].join(", "),
     codec: "MP3",
     bitrate: 128,
     hls: false,
@@ -317,3 +318,5 @@ module.exports = (req, res, url, p, json) => {
   const pool = albums.filter((a) => !artist || artists[a.artist].Id === artist || (a.guest != null && artists[a.guest].Id === artist)).map(albumItem);
   return json(res, page(pool, q)), true;
 };
+
+module.exports.wav = wav;

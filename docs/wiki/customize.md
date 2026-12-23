@@ -73,4 +73,4 @@ Skyfin is available in English and German. "Automatic" uses the same language as
 
 ---
 
-[← Watch together](watch-together.md) · [Overview](README.md) · [Extras →](extras.md)
+[← Profiles and kids](profiles.md) · [Overview](README.md) · [Extras →](extras.md)

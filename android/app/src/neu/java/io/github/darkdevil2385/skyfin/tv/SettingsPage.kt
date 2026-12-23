@@ -260,6 +260,7 @@ class SettingsPage(tv: TvActivity) : Page(tv) {
         design()
         home()
         menu()
+        titles()
         playback()
         if (at.isNotEmpty()) {
             (body.findViewWithTag<View>(at)?.takeIf { it.isFocusable } ?: body.findViewWithTag<View>(at.substringBeforeLast('-') + "-name") ?: save).requestFocus()
@@ -797,6 +798,26 @@ class SettingsPage(tv: TvActivity) : Page(tv) {
         note(tr("Dein Profil bleibt immer im Menü.", "Your profile always stays in the menu."))
     }
 
+    /* ---------------------------------------------------------------- Filme und Serien */
+
+    /** Liegt wie die Sprache neben dem Design; leer heißt: wie der Server es vorgibt. */
+    private fun Section.own(key: String, name: String, options: List<Pair<String, String>>) {
+        val all = listOf("" to tr("Vorgabe des Servers", "Server default")) + options
+        val at = all.indexOfFirst { it.first == draft.text(key) }.coerceAtLeast(0)
+        cell(select(key, name, all[at].second) {
+            pick(name, all.map { it.second }, at, {}) { chosen ->
+                if (chosen == 0) draft.remove(key) else draft.put(key, all[chosen].first)
+                done(key)
+            }
+        })
+    }
+
+    private fun titles() = Section(tr("Filme & Serien", "Movies & shows")).run {
+        if (!Config.server.optBoolean("streamingHint")) return@run note(tr("„Läuft auch bei“ ist auf diesem Server ausgeschaltet.", "“Also streaming on” is turned off on this server."))
+        own("streamsPlace", tr("„Läuft auch bei“ zeigen", "Show “Also streaming on”"), listOf("Header" to tr("Im Kopfbereich", "In the header"), "Details" to tr("Unter „Informationen“", "Under “Information”"), "Off" to tr("Nicht anzeigen", "Don’t show")))
+        if (current.text("streamsPlace") != "Off") own("streamsLook", tr("Streaming-Dienste als", "Streaming services as"), listOf("Full" to tr("Logo und Name", "Logo and name"), "Logo" to tr("Nur Logo", "Logo only")))
+    }
+
     /* ---------------------------------------------------------------- Wiedergabe */
 
     /** Wie [choice], aber für die Wiedergabe: Die liegt nicht im Design und zeigt sich nicht in der Vorschau der Startseite. */
@@ -852,8 +873,12 @@ class SettingsPage(tv: TvActivity) : Page(tv) {
         panel.put(label(tv, 12f, look.soft).apply { text = tr("Gilt nur für dein Profil – auf allen Geräten.", "Applies to your profile only – on all devices.") }, WRAP, WRAP, left = 16.dp, top = 37.dp)
         panel.put(jumps, MATCH, 30.dp, left = 6.dp, top = 57.dp)
         panel.put(View(tv).apply { background = ColorDrawable(fade(look.text, 0.1f)) }, MATCH, 1, top = 89.dp)
-        listOf(tr("Sprache", "Language"), "Design", tr("Startseite", "Home screen"), tr("Menü", "Menu"), tr("Wiedergabe", "Playback")).forEachIndexed { at, name ->
+        listOf(tr("Sprache", "Language"), "Design", tr("Startseite", "Home screen"), tr("Menü", "Menu"), tr("Titel", "Titles"), tr("Wiedergabe", "Playback")).forEachIndexed { at, name ->
             jumps.put(TabView(tv, name), WRAP, 30.dp).apply {
+                // Sechs Reiter nebeneinander.
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 13f.dp)
+                setPadding(8.dp, 0, 8.dp, 0)
+                isSingleLine = true
                 setOnFocusChangeListener { _, has -> if (has) { mark(at); body.getChildAt(at)?.let { scroll.smoothScrollTo(0, it.top) } } }
                 setOnClickListener { enter(at) }
             }
@@ -875,7 +900,7 @@ class SettingsPage(tv: TvActivity) : Page(tv) {
         buttons.addView(save)
         buttons.addView(Pill(tv, R.drawable.i_close, tr("Abbrechen", "Cancel")) { leave() })
         reset = side.put(Pill(tv, R.drawable.i_replay, tr("Alles auf Servervorgabe", "Reset to server defaults")) {
-            listOf("design", "rows", "nav", "navStyle", "language").forEach(draft::remove)
+            listOf("design", "rows", "nav", "navStyle", "language", "streamsPlace", "streamsLook").forEach(draft::remove)
             play.keys().asSequence().toList().forEach(play::remove)
             current = Config.compose(draft)
             wear()

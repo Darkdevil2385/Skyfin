@@ -222,6 +222,12 @@ class SeriesPanel(private val tv: TvActivity, private val choice: Choice) : Line
         (panels["wie"] as? RowList)?.fill(rows)
     }
 
+    /** „Läuft auch bei …“ kommt nach; steht der Reiter schon offen, entsteht er neu. */
+    fun refreshDetails() {
+        panels.remove("details") ?: return
+        if (tab == "details" && !room.hasFocus()) show()
+    }
+
     private fun begin(): Item? = parts.firstOrNull { it.id == next?.json?.text("SeasonId") } ?: next?.json?.takeIf { it.has("ParentIndexNumber") }?.let { follow -> parts.firstOrNull { it.json.optInt("IndexNumber", -1) == follow.optInt("ParentIndexNumber") } }
         ?: parts.firstOrNull { !it.played && it.json.optInt("IndexNumber") > 0 } ?: parts.firstOrNull()
 

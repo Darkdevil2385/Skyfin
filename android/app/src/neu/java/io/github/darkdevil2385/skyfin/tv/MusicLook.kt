@@ -262,6 +262,9 @@ class Sheet(context: Context, private val by: Int, private val deep: (View) -> B
     }
 }
 
+/** Oben abschneiden, was aus einer Liste hinausgerollt ist: Darüber steht der Kopf eines Albums oder Podcasts. */
+fun RecyclerView.cut() = addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ -> clipBounds = android.graphics.Rect(0, 0, right - left, bottom - top) }
+
 /** In welcher Reihe eines Rasters eine Ansicht steht. */
 fun RecyclerView.line(view: View, columns: Int): Int = (findContainingItemView(view)?.let(::getChildAdapterPosition) ?: 0).coerceAtLeast(0) / columns
 

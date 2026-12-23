@@ -3,7 +3,7 @@
 # Watch together
 
 > [!NOTE]
-> This feature is new and still being tested. It is **off by default**. [Feedback is very welcome.](https://github.com/Darkdevil2385/Skyfin/issues/new)
+> This feature is **off by default**. [Feedback is very welcome.](https://github.com/Darkdevil2385/Skyfin/issues/new)
 
 Watch a movie or an episode together, each on your own device. Guests do not need a Jellyfin account, only a link and a PIN.
 
@@ -11,9 +11,11 @@ Watch a movie or an episode together, each on your own device. Guests do not nee
 
 ## Turn it on
 
-1. In the dashboard, open **Plugins → Skyfin → Extras & kids**.
+1. In the dashboard, open **Plugins → Skyfin → Watch Party**.
 2. Turn on **Watch together** and save.
 3. Reload the web interface.
+
+![Turning on Watch together](images/settings-party.webp)
 
 Before you invite friends from outside your home network, check two things:
 
@@ -39,6 +41,10 @@ Open the link, enter a name and the PIN, and choose an avatar if you like. The b
 ![Joining a room](images/room-join.webp)
 
 <img src="images/room-phone.webp" alt="The room on a phone" width="280">
+
+## Rooms in the menu
+
+Signed-in users find all open rooms in the menu under **Rooms** and only need the PIN. This also works in the [TV app](tv-app.md), which can open a room as well.
 
 ## In the room
 
@@ -66,4 +72,4 @@ Open the link, enter a name and the PIN, and choose an avatar if you like. The b
 
 ---
 
-[← Movies and shows](movies-and-shows.md) · [Overview](README.md) · [Customize Skyfin →](customize.md)
+[← Movies and shows](movies-and-shows.md) · [Overview](README.md) · [TV app →](tv-app.md)

@@ -20,14 +20,9 @@ A look back at your year: movies, episodes and hours, favorite genres, most watc
 
 ![The avatar gallery](images/avatars.webp)
 
-## Kids view
+## Sleep timer
 
-A playful design with large, round cards. Home screen, library, search, genres and favorites only show titles up to the chosen age limit. Titles without an age rating and "Coming soon" are hidden. It turns on by itself for accounts with parental controls up to age 12.
-
-![Home screen in the kids view](images/kids.webp)
-
-> [!IMPORTANT]
-> The kids view is a view, not a lock. For real protection, use the parental controls of the Jellyfin account under **Dashboard → Users → Access**.
+The moon button in the player stops playback after 15 to 90 minutes, or at the end of the title. One minute before, Skyfin asks whether you want to continue.
 
 ## Keyboard shortcuts
 

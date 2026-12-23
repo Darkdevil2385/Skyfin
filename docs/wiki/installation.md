@@ -23,6 +23,10 @@ sudo chown -R jellyfin:jellyfin /var/lib/jellyfin/plugins/Skyfin_<version>
 sudo systemctl restart jellyfin
 ```
 
+## TV app
+
+The app for Android TV and Google TV is a separate download: [install the TV app](tv-app.md#install).
+
 ## After the installation
 
 The settings are in the dashboard under **Plugins → Skyfin**. They are the defaults for everyone. Each user makes their own changes in the profile menu under **Customize Skyfin**.

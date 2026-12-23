@@ -86,6 +86,7 @@ if (ENGLISH) {
 }
 /** Übrige feste Texte der Testdaten für MOCK_LANG=en. */
 const WORDS_EN = [
+  ...require("./english").words,
   ["Ein Fund am Strand stellt alles infrage, was die Crew über die Insel zu wissen glaubte.", "Something found on the beach calls into question everything the crew thought they knew about the island."],
   ["Eine Serie voller Geheimnisse, Freundschaft und unerwarteter Wendungen in einer kleinen Stadt.", "A show full of secrets, friendship and unexpected twists in a small town."],
   ["Das Abenteuer geht weiter.", "The adventure continues."], ["Alle Teile der Reihe.", "All parts of the series."],
@@ -249,7 +250,7 @@ const views = [
   { Type: "CollectionFolder", Id: "lib2", Name: "Serien", CollectionType: "tvshows" },
   { Type: "CollectionFolder", Id: "lib3", Name: "Sammlungen", CollectionType: "boxsets" },
   ...(process.argv.includes("profile") ? [{ Type: "UserView", Id: "lib4", Name: "Live-TV", CollectionType: "livetv" }] : []),
-  ...(process.argv.includes("profile") ? [{ Type: "CollectionFolder", Id: "lib5", Name: "Musik", CollectionType: "music" }] : []),
+  ...(SHOTS || process.argv.includes("profile") ? [{ Type: "CollectionFolder", Id: "lib5", Name: "Musik", CollectionType: "music" }] : []),
 ];
 
 const json = (res, data, status = 200) => {
@@ -356,7 +357,7 @@ const reports = [];
 const timers = new Set();
 /** Offene Leitungen der App; /mock/melden?typ=UserDataChanged&item=m1&stand=50 schickt allen eine Meldung. */
 const lines = new Set();
-const GUIDE = process.argv.includes("profile");
+const GUIDE = process.argv.includes("profile") || SHOTS;
 const frame = (text) => {
   const data = Buffer.from(text);
   return Buffer.concat([data.length < 126 ? Buffer.from([129, data.length]) : Buffer.from([129, 126, data.length >> 8, data.length & 255]), data]);
@@ -493,6 +494,7 @@ http
       return res.end(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part("IHDR", head), part("IDAT", zlib.deflateSync(raw, { level: 1 })), part("IEND", Buffer.alloc(0))]));
     }
     if (p.startsWith("/Videos/") || p.startsWith("/mock/transcode")) return require("./raum/jellyfin")(req, res, url);
+    if (p === "/Skyfin/rooms/assets/hls.js") return void res.writeHead(200, { "Content-Type": "application/javascript", "Cache-Control": "public, max-age=86400" }).end(fs.readFileSync(path.join(WEB, "hls.js")));
     // Gruppenraum: läuft als echter Plugin-Code in test/raum (Port 8101, „dotnet run --project test/raum“).
     if (/^\/Skyfin\/(rooms|profiles|wishes|tv)(\/|$)/.test(p) || /^\/mock\/(wunsch-da|tv-dauer)$/.test(p)) {
       // Wie beim Plugin: Die Kennung gehört in die Adresse, nicht in den Inhalt.
@@ -630,7 +632,7 @@ http
       try {
         overlay = JSON.parse(fs.readFileSync(path.join(__dirname, "dev-config.json"), "utf8"));
       } catch {}
-      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", groupRooms: true, movieCollections: true, topRow: "Top", wishes: true, profiles: PROFILES, languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], music: true, radio: true, radioLyrics: true, spotify: true, radioCountry: "DE", ...overlay, ...(/klassisch=1/.test(req.headers.cookie || "") && { detailLayout: "Classic" }), ...(/kinder=1/.test(req.headers.cookie || "") && { kidsMode: "On", kidsMaxAge: 6 }), ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
+      return json(res, { themeMode: "None", sliderIntervalSeconds: 5, uiLanguage: "de", groupRooms: true, movieCollections: true, topRow: "Top", wishes: true, profiles: PROFILES, languages: ["de", ...fs.readdirSync(path.join(WEB, "lang")).map((name) => name.slice(0, 2))].sort(), titleTranslation: "All", metadataLanguages: ["de"], music: true, radio: true, radioLyrics: true, spotify: true, radioCountry: "DE", podcasts: true, mediathek: true, streamingHint: true, ...require("./online-mock").flags, ...overlay, ...(/klassisch=1/.test(req.headers.cookie || "") && { detailLayout: "Classic" }), ...(/kinder=1/.test(req.headers.cookie || "") && { kidsMode: "On", kidsMaxAge: 6 }), ...(SHOTS && { streamingHint: false, cinemaRow: "Off" }), ...(ENGLISH && { uiLanguage: "en", metadataLanguages: ["en"] }), version: String(Date.now()) });
     }
     // Avatar eines Profils: Das Kennzeichen ist sein Name, siehe TestAccounts.
     const face = /^\/Users\/\w+\/Images\/Primary$/.test(p) && /^(\w+)\/([^/\\]+)$/.exec(url.searchParams.get("tag") || "");
@@ -645,6 +647,13 @@ http
       // Die Android-App kann kein SVG: Sie verlangt ein Format und bekommt PNG.
       if (url.searchParams.get("format") || /webp,image\/png,image\/jpeg$/.test(req.headers.accept || "")) {
         res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=31536000" });
+        // MOCK_PLAKATE: fertige Plakate aus tools/app-plakate.js, für Bilder der App in docs.
+        if (process.env.MOCK_PLAKATE) {
+          const other = /^m\d+$/.test(img[1]) ? `m${img[1].slice(1) % titles.length}` : `e${[...img[1]].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 12}`;
+          const type = img[2] === "Thumb" ? "Backdrop" : img[2];
+          const ready = [`${img[1]}-${type}`, `${other}-${type}`, `${other}-Primary`].map((name) => path.join(process.env.MOCK_PLAKATE, `${name}.png`)).find(fs.existsSync);
+          if (ready) return res.end(fs.readFileSync(ready));
+        }
         return res.end(png(img[1], img[2], Number(url.searchParams.get("fillWidth")), Number(url.searchParams.get("fillHeight"))));
       }
       res.writeHead(200, { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*", ...(url.searchParams.get("tag") && { "Cache-Control": "public, max-age=31536000" }) });
@@ -663,6 +672,7 @@ http
     }
     if (p === "/mock/last-play") return json(res, lastPlayCommand);
     // Musik nur für die Android-App (Testserver mit „profile“).
+    if (require("./online-mock")(req, res, url, p, json)) return;
     if (GUIDE && require("./music-mock")(req, res, url, p, json)) return;
     // /mock/musik?an=0 nimmt die Musikbibliothek weg, um den Hinweis im Bereich „Musik“ zu sehen.
     if (p === "/mock/musik") return (MUSIC = url.searchParams.get("an") !== "0"), json(res, { music: MUSIC });

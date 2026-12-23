@@ -10484,3 +10484,365 @@ html[data-motion="reduced"] .skyfin-station-beat i {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Podcasts und Mediatheken */
+.skyfin-podcast-cover,
+.skyfin-podcast-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  background: rgba(var(--skyfin-fg-rgb), 0.08);
+}
+
+.skyfin-podcast-cover {
+  width: calc(170 * var(--skyfin-dp));
+  aspect-ratio: 1;
+  align-self: start;
+  border-radius: calc(12 * var(--skyfin-dp));
+}
+
+.skyfin-podcast-art {
+  width: 100%;
+  height: 100%;
+}
+
+.skyfin-spotify-head .skyfin-podcast-cover img,
+.skyfin-podcast-art img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.skyfin-podcast-cover .material-icons,
+.skyfin-podcast-art .material-icons {
+  font-size: calc(64 * var(--skyfin-dp));
+  opacity: 0.5;
+}
+
+.skyfin-podcast-text {
+  display: -webkit-box;
+  max-width: 80ch;
+  overflow: hidden;
+  color: rgba(var(--skyfin-fg-rgb), 0.78);
+  line-height: 1.45;
+  white-space: pre-line;
+  cursor: pointer;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.skyfin-podcast-text.is-expanded {
+  display: block;
+}
+
+.skyfin-podcast-row {
+  padding-block: calc(11 * var(--skyfin-dp));
+  border-bottom: 1px solid rgba(var(--skyfin-fg-rgb), 0.07);
+}
+
+.skyfin-podcast-row.is-current {
+  background: rgba(var(--skyfin-accent-rgb), 0.16);
+}
+
+.skyfin-podcast-row.is-done .skyfin-spotify-words {
+  opacity: 0.55;
+}
+
+.skyfin-podcast-lead {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(46 * var(--skyfin-dp));
+  height: calc(46 * var(--skyfin-dp));
+  overflow: hidden;
+  border-radius: calc(8 * var(--skyfin-dp));
+  background: rgba(var(--skyfin-fg-rgb), 0.08);
+}
+
+.skyfin-podcast-lead > * {
+  grid-area: 1 / 1;
+}
+
+.skyfin-podcast-lead img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.skyfin-podcast-lead img ~ .material-icons {
+  padding: calc(3 * var(--skyfin-dp));
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+
+.skyfin-spotify-words .skyfin-podcast-about {
+  display: -webkit-box;
+  margin-top: calc(3 * var(--skyfin-dp));
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.skyfin-podcast-line {
+  display: block;
+  height: 3px;
+  margin-top: calc(5 * var(--skyfin-dp));
+  border-radius: 3px;
+  background: rgba(var(--skyfin-fg-rgb), 0.16);
+}
+
+.skyfin-podcast-line[hidden] {
+  display: none;
+}
+
+.skyfin-podcast-line i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: rgb(var(--skyfin-accent-rgb));
+}
+
+.skyfin-podcast-row .skyfin-podcast-line {
+  width: min(calc(220 * var(--skyfin-dp)), 100%);
+}
+
+.skyfin-podcast-done {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(40 * var(--skyfin-dp));
+  height: calc(40 * var(--skyfin-dp));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: rgba(var(--skyfin-fg-rgb), 0.5);
+  cursor: pointer;
+}
+
+.skyfin-podcast-done:hover,
+.skyfin-podcast-done:focus-visible {
+  background: rgba(var(--skyfin-fg-rgb), 0.12);
+  color: var(--skyfin-on-surface);
+}
+
+.skyfin-spotify-tracks > .skyfin-btn {
+  justify-self: start;
+  margin-top: calc(12 * var(--skyfin-dp));
+}
+
+.skyfin-spotify-tracks > .skyfin-btn[hidden] {
+  display: none;
+}
+
+.skyfin-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(210 * var(--skyfin-dp)), 1fr));
+  gap: calc(20 * var(--skyfin-dp)) calc(16 * var(--skyfin-dp));
+  width: 100%;
+}
+
+.skyfin-media-art {
+  aspect-ratio: 16 / 9;
+  padding: calc(12 * var(--skyfin-dp));
+  background: radial-gradient(120% 130% at 100% 0%, rgba(255, 255, 255, 0.24), transparent 55%), linear-gradient(140deg, var(--tone), color-mix(in srgb, var(--tone) 42%, #07060d));
+  color: #fff;
+}
+
+.skyfin-media-topic {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.skyfin-media-image {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.skyfin-media-art.has-image .skyfin-media-image {
+  opacity: 1;
+}
+
+.skyfin-media-art.has-image .skyfin-media-topic {
+  visibility: hidden;
+}
+
+.skyfin-media-art.has-image .skyfin-media-channel,
+.skyfin-media-art.has-image .skyfin-media-length {
+  background: rgba(0, 0, 0, 0.66);
+}
+
+.skyfin-media-channel,
+.skyfin-media-length {
+  position: absolute;
+  padding: calc(2 * var(--skyfin-dp)) calc(7 * var(--skyfin-dp));
+  border-radius: calc(5 * var(--skyfin-dp));
+  background: rgba(0, 0, 0, 0.42);
+  font-size: 0.74em;
+  font-weight: 600;
+}
+
+.skyfin-media-channel {
+  top: calc(8 * var(--skyfin-dp));
+  left: calc(8 * var(--skyfin-dp));
+}
+
+.skyfin-media-length {
+  right: calc(8 * var(--skyfin-dp));
+  bottom: calc(9 * var(--skyfin-dp));
+}
+
+.skyfin-media-art .skyfin-podcast-line {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  margin: 0;
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.skyfin-media-art .skyfin-podcast-line i {
+  background: #fff;
+}
+
+.skyfin-media-player {
+  position: fixed;
+  z-index: 100000;
+  inset: 0;
+  display: grid;
+  background: #000;
+  color: #fff;
+}
+
+.skyfin-media-player video {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  outline: none;
+}
+
+.skyfin-media-head {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px 46px;
+  background: linear-gradient(rgba(0, 0, 0, 0.75), transparent);
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+
+.skyfin-media-head > * {
+  pointer-events: auto;
+}
+
+.skyfin-media-head .skyfin-pick-close {
+  position: static;
+  color: #fff;
+}
+
+.skyfin-media-player.is-idle {
+  cursor: none;
+}
+
+.skyfin-media-player.is-idle .skyfin-media-head {
+  opacity: 0;
+}
+
+.skyfin-media-words {
+  display: grid;
+  min-width: 0;
+}
+
+.skyfin-media-words > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.skyfin-media-words span {
+  font-size: 0.86em;
+  opacity: 0.75;
+}
+
+.skyfin-media-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.8);
+  text-align: center;
+  pointer-events: none;
+}
+
+.skyfin-media-note > * {
+  max-width: 46ch;
+  margin: 0;
+  pointer-events: auto;
+}
+
+.skyfin-media-note[hidden] {
+  display: none;
+}
+
+.skyfin-dv-streams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8 * var(--skyfin-dp));
+  font-size: 0.92em;
+}
+
+.skyfin-dv-streams small {
+  opacity: 0.5;
+}
+
+.skyfin-provider-bare {
+  display: inline-flex;
+}
+
+.skyfin-provider-bare img {
+  width: calc(30 * var(--skyfin-dp));
+  height: calc(30 * var(--skyfin-dp));
+  border-radius: calc(7 * var(--skyfin-dp));
+  object-fit: cover;
+}
+
+.skyfin-info-streams {
+  grid-column: 1 / -1;
+}
+
+@media (hover: none) {
+  .skyfin-media-art .skyfin-radio-heart {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .skyfin-podcast-cover {
+    width: 96px;
+  }
+
+  .skyfin-media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}

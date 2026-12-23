@@ -269,6 +269,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun tv(): Boolean = this@MainActivity.tv
 
+        /** Wer in der App schon gewählt ist; die Webseite fragt dann nicht noch einmal „Wer schaut?“. */
+        @JavascriptInterface
+        fun profile(): String = if (route == null) "" else Account.load(this@MainActivity)?.userId.orEmpty()
+
         /** Damit am Handy steht, welches Gerät angemeldet wird. */
         @JavascriptInterface
         fun device(): String = Account.deviceName(this@MainActivity)

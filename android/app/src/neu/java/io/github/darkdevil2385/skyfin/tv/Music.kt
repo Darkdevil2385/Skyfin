@@ -25,6 +25,9 @@ object Music {
     /** Art eines Radiosenders in der Warteschlange; er kommt nicht von Jellyfin. */
     const val RADIO = "SkyfinRadio"
 
+    /** Art einer Podcast-Folge; auch sie kommt nicht von Jellyfin, hat aber Anfang, Ende und eine gemerkte Stelle. */
+    const val PODCAST = "SkyfinPodcast"
+
     /** Was der Fernseher selbst abspielt; alles andere rechnet der Server um. */
     private const val CONTAINERS = "opus,webm|opus,mp3,aac,m4a|aac,m4b|aac,flac,webma,webm|webma,wav,ogg"
 
@@ -56,6 +59,9 @@ object Music {
 
     /** Ein Radiosender läuft: kein Ende, kein Vor und Zurück. */
     val live get() = now?.type == RADIO
+
+    /** Ein Podcast läuft: Vor und Zurück springen in der Folge. */
+    val talk get() = now?.type == PODCAST
 
     /** Was der Sender gerade nennt, meist „Interpret - Titel“; leer, wenn er nichts mitschickt. */
     var song = ""
@@ -90,6 +96,8 @@ object Music {
 
     private fun media(item: Item) = if (item.type == RADIO) {
         MediaItem.Builder().setMediaId(item.id).setUri(item.json.text("url")).apply { if (item.json.optBoolean("hls")) setMimeType(MimeTypes.APPLICATION_M3U8) }.build()
+    } else if (item.type == PODCAST) {
+        MediaItem.Builder().setMediaId(item.id).setUri(item.json.getJSONObject("episode").text("url")).build()
     } else MediaItem.Builder().setMediaId(item.id).setUri(
         Api.url(
             "Audio/${item.id}/universal", "UserId" to Api.userId, "MaxStreamingBitrate" to 140_000_000, "Container" to CONTAINERS,
@@ -115,6 +123,7 @@ object Music {
         }
         SpotifyPlayer.pause()
         val p = player()
+        p.setPlaybackSpeed(1f)
         p.setMediaItems(queue.map(::media), at, 0)
         p.prepare()
         p.play()
@@ -134,11 +143,39 @@ object Music {
         SpotifyPlayer.pause()
         val p = player()
         p.repeatMode = Player.REPEAT_MODE_OFF
+        p.setPlaybackSpeed(1f)
         p.setMediaItems(listOf(media(station)), 0, 0)
         p.prepare()
         p.play()
         main.removeCallbacks(tick)
         changed()
+    }
+
+    /** Eine Folge spielen, ab der gemerkten Stelle. */
+    fun podcast(episode: Item) {
+        finish()
+        queue.clear()
+        queue.add(episode)
+        order = null
+        at = 0
+        song = ""
+        SpotifyPlayer.pause()
+        val start = Podcasts.position(episode) * 1000
+        val p = player()
+        p.repeatMode = Player.REPEAT_MODE_OFF
+        p.setPlaybackSpeed(Podcasts.speed)
+        p.setMediaItems(listOf(media(episode)), 0, start)
+        p.prepare()
+        p.play()
+        main.removeCallbacks(tick)
+        main.postDelayed(tick, 10_000)
+        changed()
+    }
+
+    /** Tempo für Podcasts; Musik läuft immer normal. */
+    fun pace(speed: Float) {
+        Podcasts.speed = speed
+        if (talk) player?.setPlaybackSpeed(speed)
     }
 
     fun toggle() {
@@ -166,17 +203,19 @@ object Music {
 
     fun next() {
         val p = player ?: return
+        if (talk) return seek(position + 30_000)
         if (p.hasNextMediaItem()) p.seekToNextMediaItem()
     }
 
     /** Wie bei jedem Player: Ist der Titel schon ein paar Sekunden gelaufen, geht es an seinen Anfang. */
     fun previous() {
         val p = player ?: return
+        if (talk) return seek(position - 10_000)
         if (p.currentPosition > 3000 || !p.hasPreviousMediaItem()) p.seekTo(0) else p.seekToPreviousMediaItem()
     }
 
     fun seek(to: Long) {
-        player?.seekTo(to.coerceIn(0, length))
+        player?.seekTo(to.coerceIn(0, length.coerceAtLeast(0)))
     }
 
     fun jump(index: Int) {
@@ -188,7 +227,7 @@ object Music {
 
     fun cycleRepeat() {
         val p = player ?: return
-        if (live) return
+        if (live || talk) return
         p.repeatMode = when (p.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
@@ -200,7 +239,7 @@ object Music {
     /** Mischen: Der laufende Titel bleibt, alle anderen kommen danach durcheinander. Ausschalten stellt die alte Reihenfolge her. */
     fun toggleShuffle() {
         val current = now ?: return
-        if (live) return
+        if (live || talk) return
         val before = order
         if (before == null) {
             order = queue.toList()
@@ -234,7 +273,7 @@ object Music {
     private fun insert(items: List<Item>, place: Int) {
         val songs = items.filter { it.type == "Audio" }
         if (songs.isEmpty()) return
-        if (!active || live) return play(songs)
+        if (!active || live || talk) return play(songs)
         player?.addMediaItems(place, songs.map(::media))
         queue.addAll(place, songs)
         order = order?.plus(songs)
@@ -301,6 +340,15 @@ object Music {
     private fun report(path: String, item: Item? = reported, at: Long = position) {
         val one = item ?: return
         if (one.type == RADIO) return
+        if (one.type == PODCAST) {
+            // Den Anfang nicht melden: Er löschte die gemerkte Stelle, bevor es überhaupt losgeht.
+            if (path == "Sessions/Playing" || player?.playbackState == Player.STATE_IDLE) return
+            val whole = player?.duration?.takeIf { it > 0 } ?: return
+            val note = Podcasts.note(one, at / 1000, whole / 1000, player?.playbackState == Player.STATE_ENDED)
+            val text = note.toString()
+            reports.execute { runCatching { Api.request("POST", "${Api.server}/Skyfin/podcasts/progress", JSONObject(text)) } }
+            return
+        }
         val body = JSONObject()
             .put("ItemId", one.id)
             .put("PositionTicks", at * TICKS)
@@ -312,7 +360,8 @@ object Music {
 
     /** Der laufende Titel ist vorbei oder wird verlassen. */
     private fun finish() {
-        reported?.let { report("Sessions/Playing/Stopped", it, lastPosition) }
+        // Bei Podcasts zählt die genaue Stelle; der Player steht hier noch auf der alten Folge.
+        reported?.let { report("Sessions/Playing/Stopped", it, if (it.type == PODCAST) position else lastPosition) }
         reported = null
     }
 
@@ -360,7 +409,7 @@ object Music {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            trouble?.invoke(if (live) tr("Der Sender antwortet gerade nicht.", "The station is not responding right now.") else tr("Dieses Lied lässt sich nicht abspielen.", "This song cannot be played."))
+            trouble?.invoke(if (live) tr("Der Sender antwortet gerade nicht.", "The station is not responding right now.") else if (talk) tr("Diese Folge lässt sich gerade nicht abspielen.", "This episode cannot be played right now.") else tr("Dieses Lied lässt sich nicht abspielen.", "This song cannot be played."))
             val p = player ?: return
             // Das nächste versuchen, statt ganz aufzuhören.
             if (p.hasNextMediaItem()) {

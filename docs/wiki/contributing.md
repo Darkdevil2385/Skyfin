@@ -32,7 +32,9 @@ Requires the .NET SDK 10 and PowerShell.
 ./build.ps1 -Version <version>
 ```
 
-The package ends up in `dist`. To develop without your own server, there is a test server with made-up titles:
+The package ends up in `dist`. The TV app is in the folder `android`. It needs JDK 17 or later and the Android SDK, and is built with Gradle (`gradle assembleNeuRelease`). Without the project's signing key you get an app with your own test key, which cannot be installed over the published one.
+
+To develop without your own server, there is a test server with made-up titles:
 
 ```powershell
 node test/mock-server.js

@@ -8,7 +8,7 @@ import json, os, subprocess, sys, tempfile, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "bilder")
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-PORT = 8098
+PORT = 8140 + ("en" in sys.argv[1:2])
 BASE = f"http://localhost:{PORT}"
 PAGE = BASE + "/web/index.html"
 

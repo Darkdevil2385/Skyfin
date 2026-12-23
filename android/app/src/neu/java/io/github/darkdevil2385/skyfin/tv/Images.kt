@@ -38,6 +38,9 @@ interface Bake {
 /** Bilder laden und behalten: erst im Arbeitsspeicher, dann auf dem Gerät, zuletzt beim Server. */
 object Images {
     const val SET = "set:"
+
+    /** „page:“ und die Seite einer Sendung: Der Server sagt, welches Titelbild dazu gehört. */
+    const val PAGE = "page:"
     private const val DISK = 160L shl 20
 
     private val memory = object : LruCache<String, Picture>((Runtime.getRuntime().maxMemory() / 4).coerceIn(24L shl 20, 72L shl 20).toInt()) {
@@ -94,9 +97,14 @@ object Images {
         return part.renameTo(target)
     }
 
+    private fun cover(page: String, target: File): Boolean {
+        val image = Api.get("Skyfin/mediathek/image", "page" to page).text("image")
+        return image.isNotEmpty() && fetch(image, target)
+    }
+
     private fun load(url: String, shape: Bake?): Picture? {
         val file = place(url)
-        if (file.exists()) file.setLastModified(System.currentTimeMillis()) else if (!(if (url.startsWith(SET)) compose(url, file) else fetch(url, file))) return null
+        if (file.exists()) file.setLastModified(System.currentTimeMillis()) else if (!(if (url.startsWith(SET)) compose(url, file) else if (url.startsWith(PAGE)) cover(url.removePrefix(PAGE), file) else fetch(url, file))) return null
         val options = BitmapFactory.Options()
         // So liegt das Bild gleich dort, wo die Grafikkarte es liest.
         if (shape == null && Build.VERSION.SDK_INT >= 26) options.inPreferredConfig = Bitmap.Config.HARDWARE

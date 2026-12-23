@@ -1,11 +1,12 @@
-# Legt zu jeder neuen Version in manifest.json ein Release mit der fertigen ZIP an.
-# Gibt es das Release schon, wird nur sein Text angeglichen.
+# Legt zu jeder neuen Version in manifest.json ein Release mit der fertigen ZIP und der App für den Fernseher an.
+# Gibt es das Release schon, werden nur sein Text und die App angeglichen.
+# Die App heißt immer gleich, damit releases/latest/download/Skyfin-TV.apk zur neuesten führt.
 name: Release
 
 on:
   push:
     branches: [main]
-    paths: [manifest.json, .github/workflows/release.yml]
+    paths: [manifest.json, app/Skyfin-TV.apk, .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
@@ -43,7 +44,13 @@ jobs:
 
               https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/manifest.json
 
-          **Manually:** download \`Skyfin_${version}.zip\` and extract it into a new folder \`Skyfin_${version}\` in Jellyfin's plugin folder. Remove older \`Skyfin_…\` folders and restart Jellyfin. Keep the \`configurations\` folder, it contains your settings.
+          ## TV app
+
+          Android TV and Google TV: download \`Skyfin-TV.apk\` below and [install it on your TV](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/wiki/tv-app.md#install). It needs Skyfin 1.0.5 or later on the server.
+
+          ## Installing the plugin manually
+
+          Download \`Skyfin_${version}.zip\` and extract it into a new folder \`Skyfin_${version}\` in Jellyfin's plugin folder. Remove older \`Skyfin_…\` folders and restart Jellyfin. Keep the \`configurations\` folder, it contains your settings.
 
           Requires Jellyfin ${abi%.0.0} or later.
 
@@ -52,6 +59,7 @@ jobs:
 
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release edit "$tag" --notes-file "$RUNNER_TEMP/text.md"
+            gh release upload "$tag" app/Skyfin-TV.apk --clobber
           else
-            gh release create "$tag" "$zip" --target "$GITHUB_SHA" --title "Skyfin ${version%.0}" --notes-file "$RUNNER_TEMP/text.md"
+            gh release create "$tag" "$zip" app/Skyfin-TV.apk --target "$GITHUB_SHA" --title "Skyfin ${version%.0}" --notes-file "$RUNNER_TEMP/text.md"
           fi

@@ -13,9 +13,10 @@ class Tabs(private val tv: TvActivity, private val library: JSONObject, private 
     private val names = when (library.text("CollectionType")) {
         "movies" -> listOf("library" to tr("Bibliothek", "Library"), "collections" to tr("Sammlungen", "Collections"), "genres" to "Genres")
         "tvshows" -> listOf("library" to tr("Bibliothek", "Library"), "genres" to "Genres", "studios" to "Studios")
-        "music" -> (if (library.text("Id").isEmpty()) listOf("mine" to tr("Meine Musik", "My music")) else listOf("library" to tr("Alben", "Albums"), "artists" to tr("Interpreten", "Artists"), "playlists" to "Playlists", "genres" to "Genres")) +
-            // Im Bereich „Musik“ kommen Radio und später weitere Quellen dazu.
+        "music" -> (if (menu == "music" && !Config.flag("musicMine", true)) emptyList() else if (library.text("Id").isEmpty()) listOf("mine" to tr("Meine Musik", "My music")) else listOf("library" to tr("Alben", "Albums"), "artists" to tr("Interpreten", "Artists"), "playlists" to "Playlists", "genres" to "Genres")) +
+            // Im Bereich „Musik“ kommen Radio, Podcasts und Spotify dazu.
             (if (menu == "music" && Config.flag("radio")) listOf("radio" to "Radio") else emptyList()) +
+            (if (menu == "music" && Config.flag("podcasts")) listOf("podcasts" to "Podcasts") else emptyList()) +
             (if (menu == "music" && Spotify.available) listOf("spotify" to "Spotify") else emptyList())
         else -> emptyList()
     }
@@ -25,6 +26,12 @@ class Tabs(private val tv: TvActivity, private val library: JSONObject, private 
     }
 
     companion object {
+        /** Was der Administrator im Bereich „Musik“ eingeschaltet hat („musicParts“ in skyfin.js). */
+        val music get() = listOfNotNull(
+            "mine".takeIf { Config.flag("musicMine", true) }, "radio".takeIf { Config.flag("radio") },
+            "podcasts".takeIf { Config.flag("podcasts") }, "spotify".takeIf { Spotify.available },
+        )
+
         /** [menu]: Menüeintrag, zu dem die Seite gehört, wenn es nicht die Bibliothek selbst ist (Bereich „Musik“). */
         fun page(tv: TvActivity, library: JSONObject, tab: String = "library", menu: String? = null): Page {
             val id = library.text("Id")
@@ -36,6 +43,7 @@ class Tabs(private val tv: TvActivity, private val library: JSONObject, private 
             return when {
                 type == "livetv" -> LivePage(tv, name, menu)
                 tab == "radio" -> RadioPage(tv, name, tabs)
+                tab == "podcasts" -> PodcastPage(tv, name, tabs)
                 tab == "spotify" -> SpotifyPage(tv, name, tabs)
                 tab == "mine" -> MusicEmptyPage(tv, tabs)
                 tab == "collections" -> LibraryPage(tv, name, menu, "IncludeItemTypes" to "BoxSet", tabs = tabs, memory = "sammlungen")

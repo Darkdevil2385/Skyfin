@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.0.4.25",
+    [string]$Version = "1.0.5.0",
     [string]$TargetAbi = "12.1.0.0",
     # Auf Englisch: Der Text erscheint im Plugin-Katalog und im Release auf GitHub.
     [string]$Changelog = "Skyfin $Version",

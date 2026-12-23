@@ -278,6 +278,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Bereich „Musik“ im Menü von Web und App: die Musikbibliothek, ohne sie ein Hinweis, wie man eine anlegt.</summary>
     public bool Music { get; set; } = true;
 
+    /// <summary>Reiter „Meine Musik“ im Bereich „Musik“: die Alben der Musikbibliothek. Aus: Der Bereich zeigt nur Radio, Podcasts und Spotify.</summary>
+    public bool MusicMine { get; set; } = true;
+
     /// <summary>Radio im Bereich „Musik“: Sender aus dem freien Verzeichnis radio-browser.info, Lieblingssender je Nutzer.</summary>
     public bool Radio { get; set; } = true;
 
@@ -286,6 +289,24 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Vorausgewähltes Land der Sender (zwei Buchstaben, z. B. DE). Leer: weltweit.</summary>
     public string RadioCountry { get; set; } = "DE";
+
+    /// <summary>Podcasts im Bereich „Musik“: Verzeichnis von Apple, Folgen aus dem Feed des Podcasts, Abos und Hörstellen je Nutzer.</summary>
+    public bool Podcasts { get; set; } = true;
+
+    /// <summary>Menüpunkt „Mediatheken“: ARD, ZDF, ARTE und andere über das freie Verzeichnis MediathekViewWeb.</summary>
+    public bool Mediathek { get; set; } = true;
+
+    /// <summary>„Läuft auch bei …“ auf der Seite von Filmen und Serien, laut TMDb (Daten von JustWatch). Braucht den TMDb-Schlüssel.</summary>
+    public bool StreamingHint { get; set; } = true;
+
+    /// <summary>Wo „Läuft auch bei …“ steht: Header (Kopfbereich), Details (unter „Informationen“) oder Off. Vorgabe, jeder Nutzer kann es für sich ändern.</summary>
+    public string StreamsPlace { get; set; } = "Header";
+
+    /// <summary>Wie die Dienste erscheinen: Full (Logo und Name) oder Logo. Vorgabe, jeder Nutzer kann es für sich ändern.</summary>
+    public string StreamsLook { get; set; } = "Full";
+
+    /// <summary>Spotify im Bereich „Musik“. Aus: Zugänge und verbundene Konten bleiben gespeichert.</summary>
+    public bool SpotifyEnabled { get; set; } = true;
 
     /// <summary>Eigene App im Spotify-Entwicklerportal; ohne sie gibt es den Reiter „Spotify“ nicht.</summary>
     public string SpotifyClientId { get; set; } = string.Empty;
@@ -303,7 +324,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     [System.Xml.Serialization.XmlIgnore]
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool SpotifyReady => Music && !string.IsNullOrWhiteSpace(SpotifyRedirect) && Spotify.SpotifyKey.All(this).Count > 0;
+    public bool SpotifyReady => Music && SpotifyEnabled && !string.IsNullOrWhiteSpace(SpotifyRedirect) && Spotify.SpotifyKey.All(this).Count > 0;
 
     /// <summary>Filmwünsche: Nutzer schlagen Filme und Serien vor, Administratoren entscheiden. Braucht den TMDb-Schlüssel.</summary>
     public bool Wishes { get; set; }

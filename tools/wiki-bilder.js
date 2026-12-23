@@ -1,7 +1,8 @@
 // Macht die Bilder für docs/wiki: Testserver mit erfundenen Titeln auf Englisch, aufgenommen mit Microsoft Edge ohne Fenster.
 //
 // Aufruf:  node tools/wiki-bilder.js [Name ...]
-// Für die Bilder room-* muss „dotnet run --project test/raum“ laufen und das Testvideo vorhanden sein (test/raum/testvideo.html).
+// Schneller geht es mit mehreren Aufrufen nebeneinander, jeder mit eigener Nummer: TEIL=1 node tools/wiki-bilder.js home-classic …
+// Für die Bilder room-* und who-* muss „dotnet run --project test/raum“ laufen und das Testvideo vorhanden sein (test/raum/testvideo.html).
 const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -10,9 +11,12 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "docs", "wiki", "images");
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const PORT = 8098;
+const PART = Number(process.env.TEIL || 0);
+const PORT = 8110 + PART * 2;
 const BASE = `http://localhost:${PORT}`;
 const PAGE = `${BASE}/web/index.html`;
+// Zweiter Testserver mit Profilen und Anmeldung, für „who“.
+const WHO = `http://localhost:${PORT + 1}`;
 const HOME = "#/home";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -33,7 +37,7 @@ const inPage = (config) => {
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
     const q = url.searchParams;
-    if (url.pathname === "/Skyfin/config") return answer({ ...(await (await real(input, init)).json()), heroTrailer: false, homeLayout: "Classic", homeClickToPlay: false, tmdbTrailers: true, externalRatings: true, cinemaRow: "Off", upcomingEpisodesRow: "Off", nightMode: "Off", ...config });
+    if (url.pathname === "/Skyfin/config") return answer({ ...(await (await real(input, init)).json()), heroTrailer: false, homeLayout: "Classic", homeClickToPlay: false, tmdbTrailers: true, externalRatings: true, cinemaRow: "Off", upcomingEpisodesRow: "Off", nightMode: "Off", topRow: "Off", streamingHint: false, ...config });
     if (url.pathname === "/Skyfin/status") return answer({ ...(await (await real(input, init)).json()), lastMiddlewareInjection: "just now", filePatch: "nicht nötig" });
     if (/^\/Items\/[ms]\d+$/.test(url.pathname)) return answer({ ...(await (await real(input, init)).json()), ProviderIds: { Imdb: "tt0000011", Tmdb: "11" } });
     // Kopfbereich: immer dieselben Titel zuerst; „Amber“ hat im gezeichneten Logo zu enge Buchstaben.
@@ -44,6 +48,11 @@ const inPage = (config) => {
       const rank = (item) => (first.includes(item.Id) ? first.indexOf(item.Id) : 99);
       data.Items = data.Items.filter((item) => item.Id !== "m30").sort((a, b) => rank(a) - rank(b));
       return answer(data);
+    }
+    if (url.pathname === "/Skyfin/wishes") {
+      const wish = (id, title, year, poster, status, names) => ({ id, media: "movie", title, year, poster: `/Items/m${poster}/Images/Primary`, status, names, mine: false, news: false });
+      const wishes = [wish(1, "The Silent Guest", "2025", 23, "open", ["Sophie", "Max"]), wish(2, "Cloud Factory", "2024", 26, "open", ["Lena"]), wish(3, "Moon Landing 9", "2025", 29, "coming", ["Max"]), wish(4, "Twelve Islands", "2023", 25, "there", ["Sophie"])];
+      return answer({ admin: true, open: 2, news: 0, wishes });
     }
     if (url.pathname === "/Skyfin/cinema") return answer(cinema);
     if (url.pathname === "/Skyfin/upcoming-episodes") return answer((q.get("ids") || "").split(",").slice(0, 6).map((id, i) => ({ id: Number(id), date: day([0, 1, 4, 9, 16, 30][i]), season: 2 + (i % 2), episode: [5, 1, 8, 1, 3, 10][i], finale: i === 5 })));
@@ -74,6 +83,7 @@ const row = (title) => `${byText(".skyfin-row", title)}.scrollIntoView({block:"c
 const key = (name) => `document.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(name)}, bubbles: true }))`;
 const mouse = (selector, n = 0) => `(() => { const r = document.querySelectorAll(${JSON.stringify(selector)})[${n}].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`;
 const tab = (name) => `document.querySelector('.sfc-tab[data-tab="${name}"]').click()`;
+const sub = (name) => `document.querySelector('.sfc-subtabs button[data-sub="${name}"]').click()`;
 const settings = (name, more = {}) => ({ prefs: {}, url: `${BASE}/mock/config?lang=en`, run: [tab(name)], ...more });
 const TMDB = { movieCollections: true, cinemaRow: "Top", upcomingEpisodesRow: "Top" };
 
@@ -106,22 +116,32 @@ const SHOTS = {
   "customize": { run: [menu("Customize Skyfin")] },
   "customize-colors": { run: [menu("Customize Skyfin"), `(() => { const s = [...document.querySelectorAll(".skyfin-prefs select")].find((e) => [...e.options].some((o) => o.value === "Custom" && /Custom colors/.test(o.text))); s.value = "Custom"; s.dispatchEvent(new Event("change", { bubbles: true })); s.scrollIntoView({ block: "center" }); })()`] },
   "customize-rows": { prefs: prefs({}, { rows: { mode: "Custom", list: [{ type: "ContinueWatchingCombined" }, { type: "MyList" }, { type: "Filter" }] } }), run: [menu("Customize Skyfin"), `${byText(".skyfin-prefs-section", "Home screen rows")}.scrollIntoView()`] },
-  "customize-menu": { run: [menu("Customize Skyfin"), `[...document.querySelectorAll(".skyfin-prefs-section")].at(-1).scrollIntoView({ block: "end" })`] },
+  "customize-menu": { run: [menu("Customize Skyfin"), `${byText(".skyfin-prefs-section", "Position")}.scrollIntoView()`] },
   "avatars": { run: [menu("Choose avatar")] },
   "theme-light": { prefs: prefs({ themeColors: "Light" }) },
   "theme-oled": { prefs: prefs({ themeColors: "OledBlack" }) },
   "theme-green": { prefs: prefs({ themeColors: "Green" }) },
   "theme-ocean": { prefs: prefs({ themeColors: "Custom", customAccentColor: "#1fb6c9", customBackgroundColor: "#0c1a24", customTextColor: "#dff1f5", cardRadius: 12 }) },
+  "top10": { config: { topRow: "Top" }, run: [row("Top 10")] },
+  "music": { run: [music("My music")] },
+  "radio": { run: [music("Radio"), `${byText(".skyfin-radio-card", "Jazz Lounge")}.click()`], pause: 3000 },
+  "podcasts": { run: [music("Podcasts")], pause: 3000 },
+  "podcast": { run: [music("Podcasts"), `new Promise((r) => setTimeout(r, 1500))`, `${byText(".skyfin-music-card", "Morning Coffee")}.click()`], pause: 3000 },
+  "requests": { run: [entry("Requests")] },
+  "mediathek": { run: [entry("Media libraries")], pause: 3500 },
+  "who": { who: true },
   "phone-home": { size: [390, 844] },
   "phone-movie": { size: [390, 844], config: TMDB, url: `${PAGE}#/details?id=m11&serverId=srv` },
   "settings": settings("design"),
   "settings-fonts": settings("fonts"),
   "settings-login": settings("login"),
   "settings-rows": settings("rows"),
+  "settings-music": settings("music"),
+  "settings-profiles": settings("profiles", { run: [tab("profiles"), `(() => { const s = document.querySelector("#Profiles"); s.value = "All"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`] }),
   "settings-services": settings("services"),
-  "settings-extras": settings("extras"),
-  "settings-check": settings("check", { run: [tab("system"), `${byText("button", "Start check")}.click()`], pause: 4000 }),
-  "settings-status": settings("system"),
+  "settings-check": settings("system", { run: [tab("system"), sub("check"), `${byText("button", "Start check")}.click()`], pause: 4000 }),
+  "settings-status": settings("system", { run: [tab("system"), sub("status")] }),
+  "settings-party": settings("party"),
   "report": { run: [menu("Customize Skyfin"), `${byText(".skyfin-prefs button", "Report a problem")}.click()`] },
   "room-button": { url: `${PAGE}#/details?id=m11&serverId=srv`, run: [`document.querySelector('[title="Watch together"]').focus()`], hover: `(() => { const r = document.querySelector('[title="Watch together"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()` },
   "room-join": { room: "door" },
@@ -130,6 +150,13 @@ const SHOTS = {
   "room-settings": { room: "host", run: [click("#open-settings")] },
   "room-phone": { room: "guest", size: [390, 844] },
 };
+/** Punkt im Menü, danach im Bereich „Musik“ der Reiter. */
+function entry(text) {
+  return `${byText(".skyfin-nav a, .skyfin-nav button", text)}.click()`;
+}
+function music(name) {
+  return `(async () => { ${entry("Music")}; await new Promise((r) => setTimeout(r, 1200)); const t = [...document.querySelectorAll(".skyfin-music [role=tab], .skyfin-music button")].find((e) => e.textContent.includes(${JSON.stringify(name)})); if (t) t.click(); })()`;
+}
 function menuless(name) {
   return key(name);
 }
@@ -162,13 +189,14 @@ const SCENE = `(() => { const v = document.querySelector("#video"); v.style.opac
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const server = spawn("node", [path.join(ROOT, "test", "mock-server.js")], { env: { ...process.env, PORT: String(PORT), MOCK_SHOTS: "1", MOCK_LANG: "en" }, stdio: "ignore" });
+  const second = spawn("node", [path.join(ROOT, "test", "mock-server.js"), "profile"], { env: { ...process.env, PORT: String(PORT + 1), MOCK_SHOTS: "1", MOCK_LANG: "en" }, stdio: "ignore" });
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-"));
-  const edge = spawn(EDGE, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--lang=en-US", "--accept-lang=en-US", "--remote-debugging-port=9342", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+  const edge = spawn(EDGE, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--lang=en-US", "--accept-lang=en-US", `--remote-debugging-port=${9342 + PART}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
   try {
     let version;
     for (let i = 0; i < 50 && !version; i++) {
       await wait(200);
-      version = await fetch("http://127.0.0.1:9342/json/version").then((r) => r.json(), () => null);
+      version = await fetch(`http://127.0.0.1:${9342 + PART}/json/version`).then((r) => r.json(), () => null);
     }
     const ws = new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve) => (ws.onopen = resolve));
@@ -202,6 +230,14 @@ const SCENE = `(() => { const v = document.querySelector("#video"); v.style.opac
         if (phone) await send("Emulation.setTouchEmulationEnabled", { enabled: true });
         await send("Emulation.setEmulatedMedia", { features: phone ? [] : [{ name: "hover", value: "hover" }, { name: "pointer", value: "fine" }] });
         await send("Page.enable");
+        if (shot.who) {
+          const add = (name, more) => fetch(`${WHO}/Skyfin/profiles`, { method: "POST", headers: { Authorization: 'MediaBrowser Token="admin"', "Content-Type": "application/json" }, body: JSON.stringify({ name, ...more }) }).then((r) => r.text());
+          if ((await (await fetch(`${WHO}/Skyfin/profiles`, { headers: { Authorization: 'MediaBrowser Token="admin"' } })).json()).profiles.length < 2) {
+            await add("Sophie", { avatar: "Film/Nachtkurierin" });
+            await add("Max", { avatar: "Games/Bergungsroboter", age: 12 });
+            await add("Lena", { avatar: "Games/Kristallluchs", age: 6, screenMinutes: 60 });
+          }
+        }
         if (!shot.room) await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${inPage})(${JSON.stringify(shot.config || {})})` });
         if (shot.room) {
           const room = await openRoom();
@@ -225,8 +261,9 @@ const SCENE = `(() => { const v = document.querySelector("#video"); v.style.opac
             await run(SCENE);
           }
         } else {
-          await send("Page.navigate", { url: shot.url || PAGE + HOME });
-          await wait(4500);
+          await send("Page.navigate", { url: shot.who ? `${WHO}/web/index.html${HOME}` : shot.url || PAGE + HOME });
+          for (let i = 0; i < 60 && !(await run(`Boolean(document.querySelector(".skyfin-nav a, .sfc-tab, .skyfin-who-tile"))`).catch(() => false)); i++) await wait(250);
+          await wait(4000);
           if (shot.again) {
             await send("Page.reload");
             await wait(4500);
@@ -255,6 +292,7 @@ const SCENE = `(() => { const v = document.querySelector("#video"); v.style.opac
     await raw("Browser.close", {}).catch(() => {});
   } finally {
     server.kill();
+    second.kill();
     edge.kill();
     setTimeout(() => process.exit(), 300);
   }

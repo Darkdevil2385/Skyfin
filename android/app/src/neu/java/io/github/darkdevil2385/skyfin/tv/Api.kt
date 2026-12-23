@@ -178,6 +178,7 @@ class Item(val json: JSONObject) {
     fun poster(width: Int, height: Int): String? = when {
         type == "Avatar" -> json.text("skyfinPicture")
         type == Music.RADIO -> json.text("favicon").ifEmpty { null }
+        type == Music.PODCAST -> json.text("skyfinPicture").ifEmpty { null }
         json.has("skyfinPoster") -> Cinema.image(json.text("skyfinPoster"), "w342")
         type == "Audio" && !tags.has("Primary") && json.text("AlbumPrimaryImageTag").isNotEmpty() -> image(json.text("AlbumId"), "Primary", json.text("AlbumPrimaryImageTag"), width, height)
         type == "Program" && !tags.has("Primary") && json.text("ChannelPrimaryImageTag").isNotEmpty() -> image(json.text("ChannelId"), "Primary", json.text("ChannelPrimaryImageTag"), width, null)
@@ -412,6 +413,7 @@ object Config {
             next.put("homeRows", (rows.optJSONArray("list") ?: JSONArray()).toString())
         }
         saved.optJSONArray("nav")?.let { next.put("navItems", it) }
+        listOf("streamsPlace", "streamsLook").forEach { name -> saved.text(name).takeIf { it.isNotEmpty() }?.let { next.put(name, it) } }
         saved.text("language").takeIf { it.isNotEmpty() }?.let { next.put("uiLanguage", it) }
         // Sagen nichts über die Oberfläche, ändern sich aber.
         next.remove("cacheKey")

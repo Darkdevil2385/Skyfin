@@ -9,7 +9,7 @@
   "use strict";
 
   if (window.__skyfin) return;
-  window.__skyfin = { version: "1.0.4.25" };
+  window.__skyfin = { version: "1.0.5.0" };
 
   const SCRIPT_BASE = (() => {
     const src = (document.currentScript && document.currentScript.src) || "";
@@ -4019,15 +4019,28 @@
     books: "menu_book",
   };
 
-  /** Bibliothek im Bereich „Musik“: die erste Musikbibliothek, wenn der Bereich an ist. Weitere bleiben eigene Menüpunkte. */
-  const musicLibrary = (views) => (CONFIG.music === true ? views.find((view) => view.CollectionType === "music") || null : null);
+  /** Reiter im Bereich „Musik“, so wie der Administrator sie eingeschaltet hat. */
+  const musicParts = () => [
+    ...(CONFIG.musicMine !== false ? [["mine", T("Meine Musik")]] : []),
+    ...(CONFIG.radio === true ? [["radio", "Radio"]] : []),
+    ...(CONFIG.podcasts === true ? [["podcasts", "Podcasts"]] : []),
+    ...(SpotifyTab.available() ? [["spotify", "Spotify"]] : []),
+  ];
 
-  /** Menüpunkt „Musik“: führt in die Musikbibliothek, ohne sie zu einem Hinweis. */
+  /** Gibt es im Bereich nur „Meine Musik“, ist „Musik“ die Bibliothek selbst. Sonst steht sie als eigener Punkt im Menü. */
+  const musicIsLibrary = () => CONFIG.music === true && musicParts().every(([key]) => key === "mine") && CONFIG.musicMine !== false;
+
+  /** Die Musikbibliothek hieße meist genauso wie der Bereich. */
+  const libraryName = (view) => {
+    const name = view.Name || "";
+    return view.CollectionType === "music" && CONFIG.music === true && musicParts().length && name.trim().toLowerCase() === T("Musik").toLowerCase() ? T("Musikbibliothek") : name;
+  };
+
+  /** Menüpunkt „Musik“: der eigene Bereich mit seinen Reitern. Ist dort alles aus, gibt es ihn nicht. */
   const musicEntry = (views) => {
-    if (CONFIG.music !== true) return null;
-    const library = musicLibrary(views);
-    // Mit Radio führt „Musik“ in den eigenen Bereich, sonst gleich in die Bibliothek.
-    if (CONFIG.radio === true || SpotifyTab.available()) return { key: "music", iconName: "library_music", label: T("Musik"), run: () => MusicHub.open(library) };
+    if (CONFIG.music !== true || !musicParts().length) return null;
+    const library = views.find((view) => view.CollectionType === "music") || null;
+    if (!musicIsLibrary()) return { key: "music", iconName: "headphones", label: T("Musik"), run: () => MusicHub.open(library) };
     return library
       ? { key: "music", href: libraryHref(library), iconName: "library_music", label: T("Musik") }
       : { key: "music", iconName: "library_music", label: T("Musik"), run: () => MusicHub.open(null) };
@@ -4252,12 +4265,13 @@
         { key: "search", href: "#/search", iconName: "search", label: T("Suche") },
         { key: "home", href: "#/home", iconName: "home", label: T("Startseite") },
         musicEntry(views),
-        ...views.filter((view) => view !== musicLibrary(views)).map((view) => ({
+        ...views.filter((view) => !musicIsLibrary() || view !== views.find((one) => one.CollectionType === "music")).map((view) => ({
           key: normId(view.Id),
           href: libraryHref(view),
           iconName: LIBRARY_ICON[view.CollectionType] || "folder",
-          label: view.Name || "",
+          label: libraryName(view),
         })),
+        Mediathek.enabled() && { key: "mediathek", iconName: "ondemand_video", label: T("Mediatheken"), run: () => Mediathek.open() },
         { key: "favorites", href: "#/home?tab=1", iconName: "favorite", label: T("Favoriten") },
         CONFIG.randomPicker && { key: "random", iconName: "casino", label: T("Was schau ich heute?"), run: () => Picker.open() },
         CONFIG.yearReview !== false && { key: "year", iconName: "insights", label: T("Dein Jahr"), run: () => YearReview.open() },
@@ -5340,6 +5354,10 @@
           dl.appendChild(fact);
         });
         card.appendChild(dl);
+        if (CONFIG.streamsPlace === "Details")
+          StreamingHint.load(item)
+            .then((list) => list.length && dl.appendChild(StreamingHint.fact(list)))
+            .catch(() => {});
       }
       if (links.length) {
         const row = el("div", "skyfin-info-links");
@@ -8096,10 +8114,12 @@
     tab: "",
     run: 0,
 
-    GENRES: [
+    get GENRES() {
+      return [
       ["Pop", "pop"], ["Rock", "rock"], [T("Nachrichten"), "news"], ["Jazz", "jazz"], [T("Klassik"), "classical"], ["Schlager", "schlager"],
       ["Dance", "dance"], ["Hip-Hop", "hip-hop"], [T("80er"), "80s"], ["Chillout", "chillout"], ["Oldies", "oldies"], [T("Kinder"), "kids"],
-    ],
+      ];
+    },
 
     close() {
       if (!this.node) return;
@@ -8114,6 +8134,7 @@
       const shown = this.node ? this.tab : "";
       if (RadioPlayer.bar) RadioPlayer.bar.hidden = shown === "radio";
       if (SpotifyHere.bar) SpotifyHere.bar.hidden = shown === "spotify";
+      if (PodcastPlayer.bar) PodcastPlayer.bar.hidden = shown === "podcasts";
     },
 
     async call(method, path, body) {
@@ -8141,14 +8162,15 @@
       const box = el("div", "skyfin-pick skyfin-music", { role: "dialog", "aria-modal": "true", "aria-label": T("Musik") });
       const head = el("div", "skyfin-pick-head");
       const title = el("div", "skyfin-pick-title");
-      title.append(icon("library_music"), el("h2", "", { text: T("Musik") }));
+      title.append(icon("headphones"), el("h2", "", { text: T("Musik") }));
       const close = el("button", "skyfin-pick-close", { type: "button", title: TEXT.close, "aria-label": TEXT.close });
       close.appendChild(icon("close"));
       close.addEventListener("click", () => this.close());
       head.append(title, close);
       this.tabs = el("div", "skyfin-year-tabs", { role: "tablist" });
       this.body = el("div", "skyfin-music-body");
-      const parts = [["mine", T("Meine Musik")], ...(CONFIG.radio === true ? [["radio", "Radio"]] : []), ...(SpotifyTab.available() ? [["spotify", "Spotify"]] : [])];
+      const parts = musicParts();
+      if (!parts.length) return;
       parts.forEach(([key, label]) => {
         const tab = el("button", "skyfin-row-tab", { type: "button", role: "tab", text: label });
         tab.dataset.tab = key;
@@ -8167,7 +8189,8 @@
       document.addEventListener("keydown", this.onKey, true);
       uiHost().appendChild(backdrop);
       this.node = backdrop;
-      this.show(wanted || (library || CONFIG.radio !== true ? "mine" : "radio"));
+      const first = library ? parts[0] : parts.find(([key]) => key !== "mine") || parts[0];
+      this.show(parts.some(([key]) => key === wanted) ? wanted : first[0]);
     },
 
     show(key) {
@@ -8181,6 +8204,7 @@
       this.bars();
       if (key === "mine") this.mine();
       else if (key === "spotify") SpotifyTab.show(this.body);
+      else if (key === "podcasts") PodcastTab.show(this.body);
       else this.radio();
     },
 
@@ -8520,7 +8544,10 @@
       const song = state.track_window && state.track_window.current_track;
       const began = song && !state.paused && this.paused;
       this.paused = !song || state.paused === true;
-      if (began) RadioPlayer.stop();
+      if (began) {
+        RadioPlayer.stop();
+        PodcastPlayer.stop();
+      }
       // Nach dem Schließen meldet sich die Pause noch einmal; die Leiste kommt erst mit dem nächsten Lied zurück.
       if (!song || (!this.bar && this.paused)) return;
       if (!this.bar) {
@@ -8900,6 +8927,7 @@
           return new Promise((next) => setTimeout(next, 1500)).then(start);
         });
         RadioPlayer.pause();
+        PodcastPlayer.pause();
         this.soon();
       } catch (error) {
         if (error.reason === "device") this.device = "";
@@ -9069,6 +9097,888 @@
     },
   };
 
+  /** Reiter „Podcasts“ im Bereich „Musik“: suchen, abonnieren, weiterhören. Gespielt wird direkt vom Anbieter. */
+  const PodcastTab = {
+    run: 0,
+    mine: { shows: [], resume: [] },
+
+    get GENRES() {
+      return [
+        [T("Nachrichten"), "1489"], ["Comedy", "1303"], ["True Crime", "1488"], [T("Gesellschaft"), "1324"], [T("Wissenschaft"), "1533"], [T("Geschichte"), "1487"],
+        [T("Hörspiele"), "1483"], [T("Sport"), "1545"], [T("Wirtschaft"), "1321"], [T("Technik"), "1318"], [T("Gesundheit"), "1512"], [T("Film und Fernsehen"), "1309"], [T("Kinder"), "1305"],
+      ];
+    },
+
+    async call(method, path, body) {
+      const s = session();
+      if (!s) throw new Error("not logged in");
+      const response = await fetch(`${s.server}/Skyfin/podcasts/${path}${Kids.active() ? (path.includes("?") ? "&" : "?") + "kids=1" : ""}`, {
+        method,
+        cache: "no-store",
+        keepalive: Boolean(body),
+        headers: { Authorization: authHeader(s), Accept: "application/json", ...(body && { "Content-Type": "application/json" }) },
+        body: body && JSON.stringify(body),
+      });
+      if (!response.ok) throw Object.assign(new Error(`podcasts: ${response.status}`), { status: response.status });
+      return response.status === 204 ? null : response.json();
+    },
+
+    async show(root) {
+      this.root = root;
+      this.hero = el("section", "skyfin-hub skyfin-podcast-player", { "aria-label": "Podcast" });
+      const field = el("input", "skyfin-music-search", { type: "search", placeholder: T("Podcasts suchen"), "aria-label": T("Podcasts suchen") });
+      const bar = el("div", "skyfin-music-bar");
+      bar.appendChild(field);
+      this.chips = el("div", "skyfin-music-chips");
+      this.content = el("div", "skyfin-spotify-content");
+      root.append(this.hero, bar, this.chips, this.content);
+      this.paint();
+      const parts = [["mine", T("Meine Podcasts"), "favorite"], ["new", T("Neue Folgen"), "fiber_new"], ["top", T("Beliebt"), "star"], ...(Kids.active() ? [] : this.GENRES.map(([name, id]) => [id, name, ""]))];
+      parts.forEach(([key, name, symbol]) => {
+        const chip = el("button", "skyfin-row-tab", { type: "button" });
+        chip.dataset.key = key;
+        if (symbol) chip.appendChild(icon(symbol));
+        chip.appendChild(el("span", "", { text: name }));
+        chip.addEventListener("click", () => ((field.value = ""), this.pick(key)));
+        this.chips.appendChild(chip);
+      });
+      let wait = 0;
+      field.addEventListener("input", () => {
+        clearTimeout(wait);
+        wait = setTimeout(() => {
+          const text = field.value.trim();
+          if (text.length > 1) this.pick("search", text);
+        }, 450);
+      });
+      const mine = ++this.run;
+      try {
+        this.mine = await this.call("GET", "mine");
+      } catch {}
+      if (mine === this.run && root.isConnected) this.pick(this.mine.shows.length || this.mine.resume.length ? "mine" : "top");
+    },
+
+    async pick(key, text) {
+      const mine = ++this.run;
+      const box = this.content;
+      this.back = () => this.pick(key, text);
+      this.chips.querySelectorAll("button").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.key === key));
+      box.replaceChildren(el("div", "skyfin-spinner"));
+      try {
+        if (key === "mine") {
+          this.mine = await this.call("GET", "mine");
+          if (mine !== this.run) return;
+          box.replaceChildren();
+          if (this.mine.resume.length) box.append(el("h3", "skyfin-music-heading", { text: T("Weiterhören") }), this.rows(this.mine.resume, true));
+          if (this.mine.shows.length) box.append(el("h3", "skyfin-music-heading", { text: T("Abonniert") }), this.grid(this.mine.shows));
+          if (!box.childElementCount) box.appendChild(el("p", "skyfin-music-hint", { text: T("Noch nichts abonniert. Such oben nach einem Podcast oder stöbere unter „Beliebt“.") }));
+          return;
+        }
+        const list = await this.call("GET", key === "new" ? "new" : "shows" + buildQuery(key === "search" ? { q: text } : { genre: key === "top" ? "" : key }));
+        if (mine !== this.run) return;
+        box.replaceChildren();
+        if (!list.length) box.appendChild(el("p", "skyfin-music-hint", { text: key === "new" ? T("Hier stehen die neuesten Folgen deiner abonnierten Podcasts.") : T("Keine Podcasts gefunden.") }));
+        else box.appendChild(key === "new" ? this.rows(list, true) : this.grid(list));
+      } catch {
+        if (mine === this.run) box.replaceChildren(el("p", "skyfin-music-hint", { text: T("Das Podcast-Verzeichnis antwortet gerade nicht.") }));
+      }
+    },
+
+    grid(shows) {
+      const grid = el("div", "skyfin-music-grid");
+      shows.forEach((show) => {
+        const card = el("div", "skyfin-music-card", { role: "button", tabindex: "0", title: show.name });
+        const art = el("div", "skyfin-music-art");
+        art.appendChild(this.image(show.image));
+        card.append(art, el("span", "skyfin-music-name", { text: show.name }), el("span", "skyfin-music-sub", { text: show.author }));
+        card.addEventListener("click", () => this.detail(show));
+        card.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), this.detail(show)));
+        grid.appendChild(card);
+      });
+      return grid;
+    },
+
+    image(address) {
+      if (!address) return icon("podcasts");
+      const image = el("img", "", { src: address, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+      image.addEventListener("error", () => image.replaceWith(icon("podcasts")));
+      return image;
+    },
+
+    async detail(show) {
+      const mine = ++this.run;
+      const box = this.content;
+      this.chips.querySelectorAll("button").forEach((chip) => chip.classList.remove("is-active"));
+      const back = el("button", "skyfin-btn", { type: "button" });
+      back.append(icon("arrow_back"), el("span", "", { text: T("Zurück") }));
+      const leave = this.back;
+      back.addEventListener("click", () => (leave ? leave() : this.pick("mine")));
+      const head = el("div", "skyfin-spotify-head");
+      const words = el("div", "skyfin-spotify-headwords");
+      const buttons = el("div", "skyfin-spotify-buttons");
+      buttons.appendChild(back);
+      const text = el("p", "skyfin-podcast-text", { tabindex: "0", title: T("Klicken für den ganzen Text") });
+      text.addEventListener("click", () => text.classList.toggle("is-expanded"));
+      words.append(el("h3", "", { text: show.name }), el("p", "skyfin-music-sub", { text: show.author }), text, buttons);
+      const art = el("div", "skyfin-podcast-cover");
+      art.appendChild(this.image(show.image));
+      head.append(art, words);
+      const rest = el("div", "skyfin-spotify-content");
+      rest.appendChild(el("div", "skyfin-spinner"));
+      box.replaceChildren(head, rest);
+      let data;
+      try {
+        data = await this.call("GET", `shows/${show.id}`);
+      } catch (error) {
+        if (mine === this.run) rest.replaceChildren(el("p", "skyfin-music-hint", { text: error.status === 403 ? T("Dieser Podcast ist nichts für die Kinderansicht.") : T("Dieser Podcast antwortet gerade nicht.") }));
+        return;
+      }
+      if (mine !== this.run) return;
+      text.textContent = data.text;
+      let on = data.subscribed;
+      const follow = el("button", "skyfin-btn skyfin-btn-primary", { type: "button" });
+      const paint = () => {
+        follow.replaceChildren(icon(on ? "check" : "add"), el("span", "", { text: on ? T("Abonniert") : T("Abonnieren") }));
+        follow.classList.toggle("skyfin-btn-primary", !on);
+      };
+      paint();
+      follow.addEventListener("click", async () => {
+        follow.disabled = true;
+        try {
+          this.mine = on ? await this.call("DELETE", `mine/${show.id}`) : await this.call("POST", "mine", data.show);
+          on = !on;
+          paint();
+        } catch {
+          Toast.show(T("Das hat nicht geklappt."), "error");
+        }
+        follow.disabled = false;
+      });
+      buttons.prepend(follow);
+      rest.replaceChildren(data.episodes.length ? this.rows(data.episodes, false) : el("p", "skyfin-music-hint", { text: T("Keine Folgen gefunden.") }));
+    },
+
+    /** Folgen untereinander, je 40 auf einmal. [named]: aus verschiedenen Podcasts, mit Bild und Name. */
+    rows(list, named) {
+      const box = el("div", "skyfin-spotify-tracks");
+      const more = el("button", "skyfin-btn", { type: "button", text: T("Mehr anzeigen") });
+      let count = 0;
+      const add = () => {
+        list.slice(count, count + 40).forEach((entry) => box.insertBefore(this.row(entry, named), more));
+        count += 40;
+        more.hidden = count >= list.length;
+      };
+      more.addEventListener("click", add);
+      box.appendChild(more);
+      add();
+      return box;
+    },
+
+    row(entry, named) {
+      const { show, episode } = entry;
+      const row = el("div", "skyfin-spotify-track skyfin-podcast-row", { role: "button", tabindex: "0", title: episode.title });
+      row.dataset.id = episode.id;
+      const lead = el("span", "skyfin-podcast-lead");
+      if (named) lead.appendChild(this.image(episode.image || show.image));
+      lead.appendChild(icon("play_arrow"));
+      const words = el("span", "skyfin-spotify-words");
+      const facts = el("span", "skyfin-podcast-facts");
+      const line = el("span", "skyfin-podcast-line");
+      line.appendChild(el("i"));
+      words.append(el("strong", "", { text: episode.title }), facts, line);
+      if (episode.text && !named) words.appendChild(el("span", "skyfin-podcast-about", { text: episode.text }));
+      const done = el("button", "skyfin-podcast-done", { type: "button" });
+      row.append(lead, words, done);
+      const paint = () => {
+        const left = episode.length - entry.position;
+        facts.textContent = [named && show.name, PodcastPlayer.date(episode.date), entry.done ? T("Gehört") : entry.position > 0 && episode.length ? T("noch {0}", PodcastPlayer.span(left)) : PodcastPlayer.span(episode.length)].filter(Boolean).join(" · ");
+        line.hidden = !entry.position || !episode.length;
+        line.firstChild.style.width = `${episode.length ? Math.min(100, (entry.position / episode.length) * 100) : 0}%`;
+        row.classList.toggle("is-done", entry.done);
+        done.replaceChildren(icon(entry.done ? "check_circle" : "check_circle_outline"));
+        done.title = entry.done ? T("Als ungehört markieren") : T("Als gehört markieren");
+        done.setAttribute("aria-label", done.title);
+      };
+      row.paint = paint;
+      row.entry = entry;
+      paint();
+      done.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const next = !entry.done;
+        try {
+          await this.call("POST", "progress", { show, episode, position: 0, done: next });
+          Object.assign(entry, { done: next, position: 0 });
+          paint();
+        } catch {
+          Toast.show(T("Das hat nicht geklappt."), "error");
+        }
+      });
+      const play = () => {
+        const now = PodcastPlayer.entry;
+        if (now && now.episode.id === episode.id) PodcastPlayer.toggle();
+        else PodcastPlayer.play(entry);
+        const shell = MusicHub.node && MusicHub.node.querySelector(".skyfin-music");
+        if (shell) shell.scrollTo({ top: 0, behavior: CONFIG.reduceMotion ? "auto" : "smooth" });
+      };
+      row.addEventListener("click", play);
+      row.addEventListener("keydown", (e) => e.target === row && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), play()));
+      return row;
+    },
+
+    paint() {
+      if (!MusicHub.node || MusicHub.tab !== "podcasts" || !this.hero || !this.hero.isConnected) return;
+      MusicHub.bars();
+      const player = PodcastPlayer;
+      const entry = player.entry;
+      const on = player.playing;
+      this.root.querySelectorAll(".skyfin-podcast-row").forEach((row) => {
+        const same = Boolean(entry && row.dataset.id === entry.episode.id);
+        if (same && row.entry !== entry) Object.assign(row.entry, { position: entry.position, done: entry.done });
+        if (same) row.paint();
+        row.classList.toggle("is-current", same);
+        row.querySelector(".skyfin-podcast-lead > .material-icons").textContent = same && on ? "pause" : "play_arrow";
+      });
+      this.hero.hidden = !entry;
+      if (!entry) return;
+      const { show, episode } = entry;
+      const art = el("div", "skyfin-podcast-art");
+      art.appendChild(this.image(episode.image || show.image));
+      const time = el("div", "skyfin-hub-time");
+      const range = el("input", "", { type: "range", min: "0", max: String(Math.max(1, Math.round(player.length))), step: "1", "aria-label": T("Stelle in der Folge") });
+      range.value = String(Math.round(player.position));
+      const label = el("span", "", { text: player.clock(player.position) });
+      range.addEventListener("input", () => ((player.dragging = true), (label.textContent = player.clock(Number(range.value)))));
+      range.addEventListener("change", () => ((player.dragging = false), player.seek(Number(range.value))));
+      time.append(range, label, el("span", "", { text: player.clock(player.length) }));
+      const speed = el("select", "skyfin-music-search skyfin-music-land", { "aria-label": T("Tempo"), title: T("Tempo") });
+      [0.8, 1, 1.25, 1.5, 1.75, 2].forEach((value) => speed.appendChild(el("option", "", { value: String(value), text: `${value.toLocaleString(Lang.locale())}×` })));
+      speed.value = String(player.speed);
+      speed.addEventListener("change", () => (player.speed = Number(speed.value)));
+      const B = MusicLook;
+      B.hero(this.hero, {
+        neon: true,
+        art,
+        tag: on ? T("Läuft") : T("Pausiert"),
+        on,
+        title: episode.title,
+        sub: show.name,
+        line: player.state || PodcastPlayer.date(episode.date),
+        middle: time,
+        controls: [
+          B.button("replay_10", T("10 Sekunden zurück"), () => player.skip(-10)),
+          B.button(on ? "pause" : "play_arrow", on ? T("Pause") : T("Abspielen"), () => player.toggle(), "main"),
+          B.button("forward_30", T("30 Sekunden vor"), () => player.skip(30)),
+          B.button("queue_music", T("Zum Podcast"), () => this.detail(show)),
+          B.volume(B.level, (value) => {
+            B.level = value;
+            if (player.audio) player.audio.volume = value / 100;
+          }),
+          speed,
+        ],
+      });
+    },
+
+    /** Nur die Zeit, viermal je Sekunde; alles andere bleibt stehen. */
+    move() {
+      if (!this.hero || !this.hero.isConnected || PodcastPlayer.dragging) return;
+      const time = this.hero.querySelector(".skyfin-hub-time");
+      if (!time) return;
+      const [range, now, all] = time.children;
+      range.max = String(Math.max(1, Math.round(PodcastPlayer.length)));
+      range.value = String(Math.round(PodcastPlayer.position));
+      now.textContent = PodcastPlayer.clock(PodcastPlayer.position);
+      all.textContent = PodcastPlayer.clock(PodcastPlayer.length);
+    },
+  };
+
+  /** Spielt Podcasts, läuft beim Blättern weiter und merkt sich die Stelle auf dem Server. */
+  const PodcastPlayer = {
+    audio: null,
+    bar: null,
+    entry: null,
+    state: "",
+    told: 0,
+
+    get playing() {
+      return Boolean(this.audio && this.entry && !this.audio.paused);
+    },
+    /** Bis die Datei da ist, gilt die gemerkte Stelle. */
+    get position() {
+      return !this.entry ? 0 : this.start > 0 ? this.start : (this.audio && this.audio.currentTime) || 0;
+    },
+    get length() {
+      const own = this.audio && this.audio.duration;
+      return own && isFinite(own) ? own : (this.entry && this.entry.episode.length) || 0;
+    },
+    get speed() {
+      const saved = Number(localStorage.getItem("skyfin-podcast-speed") || 1);
+      return saved >= 0.5 && saved <= 3 ? saved : 1;
+    },
+    set speed(value) {
+      try {
+        localStorage.setItem("skyfin-podcast-speed", String(value));
+      } catch {}
+      if (this.audio) this.audio.playbackRate = value;
+    },
+
+    clock(seconds) {
+      const all = Math.max(0, Math.floor(seconds || 0));
+      const h = Math.floor(all / 3600);
+      const m = Math.floor(all / 60) % 60;
+      return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(all % 60).padStart(2, "0")}`;
+    },
+
+    span(seconds) {
+      return seconds > 0 ? ScreenLock.duration(Math.max(60, seconds)) : "";
+    },
+
+    date(text) {
+      const date = new Date(text);
+      return text && !isNaN(date) ? date.toLocaleDateString(Lang.locale(), { day: "numeric", month: "short", year: "numeric" }) : "";
+    },
+
+    play(entry) {
+      if (!this.audio) {
+        const audio = (this.audio = new Audio());
+        audio.preload = "auto";
+        audio.volume = MusicLook.level / 100;
+        audio.addEventListener("loadedmetadata", () => {
+          if (this.start > 0 && this.start < audio.duration - 5) audio.currentTime = this.start;
+          this.start = 0;
+          audio.playbackRate = this.speed;
+          this.paint();
+        });
+        ["play", "playing", "waiting", "error"].forEach((name) => audio.addEventListener(name, () => this.paint(name)));
+        audio.addEventListener("pause", () => (this.tell(), this.paint()));
+        audio.addEventListener("ended", () => (this.tell(true), this.paint()));
+        audio.addEventListener("timeupdate", () => {
+          if (!this.entry) return;
+          if (!this.start) this.entry.position = Math.floor(audio.currentTime);
+          PodcastTab.move();
+          if (!audio.paused && Date.now() - this.told > 15000) this.tell();
+        });
+        // Beginnt ein Video oder Lied, hört der Podcast auf; stumme Vorschauen stören nicht.
+        document.addEventListener("play", (e) => e.target && !e.target.muted && this.pause(), true);
+        window.addEventListener("pagehide", () => this.playing && this.tell());
+      }
+      this.tell();
+      RadioPlayer.stop();
+      SpotifyHere.hide();
+      if (entry.done) Object.assign(entry, { done: false, position: 0 });
+      this.entry = entry;
+      this.start = entry.position || 0;
+      this.told = Date.now();
+      this.audio.src = entry.episode.url;
+      this.audio.play().catch((error) => error.name !== "AbortError" && this.paint("error"));
+      this.paint();
+    },
+
+    toggle() {
+      if (!this.entry) return;
+      if (this.playing) return this.audio.pause();
+      if (this.audio.error || !this.audio.src) return this.play(this.entry);
+      RadioPlayer.stop();
+      SpotifyHere.hide();
+      this.audio.play().catch(() => this.paint("error"));
+    },
+
+    pause() {
+      if (this.playing) this.audio.pause();
+    },
+
+    seek(to) {
+      if (!this.entry) return;
+      this.audio.currentTime = Math.max(0, Math.min(to, this.length - 1));
+      this.entry.position = Math.floor(this.audio.currentTime);
+      PodcastTab.move();
+    },
+
+    skip(by) {
+      this.seek(this.position + by);
+    },
+
+    /** Stelle auf dem Server merken, damit es auf jedem Gerät dort weitergeht. */
+    tell(done) {
+      const entry = this.entry;
+      if (!entry || this.start > 0 || !this.audio || !this.audio.duration) return;
+      this.told = Date.now();
+      if (done) Object.assign(entry, { done: true, position: 0 });
+      const length = Math.round(this.length) || entry.episode.length;
+      entry.episode.length = length;
+      PodcastTab.call("POST", "progress", { show: entry.show, episode: entry.episode, position: done ? 0 : Math.floor(this.audio.currentTime), done: done === true }).catch(() => {});
+    },
+
+    stop() {
+      if (this.entry) {
+        // Die Meldung „pause“ kommt erst, wenn die Folge schon weg ist; darum die Stelle gleich merken.
+        if (this.playing) this.tell();
+        this.pause();
+        this.audio.removeAttribute("src");
+        this.audio.load();
+      }
+      this.entry = null;
+      this.state = "";
+      if (this.bar) this.bar.remove();
+      this.bar = null;
+      PodcastTab.paint();
+    },
+
+    paint(event) {
+      const entry = this.entry;
+      if (!entry) return PodcastTab.paint();
+      this.state = event === "error" ? T("Diese Folge lässt sich gerade nicht abspielen.") : event === "waiting" ? T("Verbinde …") : "";
+      PodcastTab.paint();
+      if (!this.bar) {
+        this.bar = el("div", "skyfin-radio-bar skyfin-spotify-here", { role: "region", "aria-label": "Podcast" });
+        uiHost().appendChild(this.bar);
+      }
+      const art = el("div", "skyfin-radio-bar-art");
+      art.appendChild(PodcastTab.image(entry.episode.image || entry.show.image));
+      const words = el("div", "skyfin-radio-bar-words");
+      words.append(el("strong", "", { text: entry.episode.title }), el("span", "", { text: this.state || entry.show.name }));
+      const button = (symbol, label, run) => {
+        const b = el("button", `skyfin-radio-bar-button${/^(play_arrow|pause)$/.test(symbol) ? " is-main" : ""}`, { type: "button", title: label, "aria-label": label });
+        b.appendChild(icon(symbol));
+        b.addEventListener("click", run);
+        return b;
+      };
+      const on = this.playing;
+      this.bar.replaceChildren(
+        art,
+        words,
+        button("replay_10", T("10 Sekunden zurück"), () => this.skip(-10)),
+        button(on ? "pause" : "play_arrow", on ? T("Pause") : T("Abspielen"), () => this.toggle()),
+        button("forward_30", T("30 Sekunden vor"), () => this.skip(30)),
+        button("close", T("Podcast beenden"), () => this.stop()),
+      );
+      this.bar.classList.toggle("is-on", on);
+      SpotifyHere.reopen(this.bar, "podcasts");
+      MusicHub.bars();
+    },
+  };
+
+  /** Menüpunkt „Mediatheken“: Sendungen der öffentlich-rechtlichen Sender, gespielt direkt vom Sender. */
+  const Mediathek = {
+    node: null,
+    run: 0,
+    COLORS: { ARD: "#0a4a9c", ZDF: "#e8641b", ZDFneo: "#1b9e9b", ZDFinfo: "#b3202c", "ZDF-tivi": "#3f9b1f", "ARTE.DE": "#e8451a", "3Sat": "#b01f2e", KiKA: "#1c8fd6", ONE: "#7a2f9a", PHOENIX: "#3c5a78", ORF: "#c2202f", SRF: "#a81220", tagesschau24: "#0b3f86", "Funk.net": "#3a3a3a" },
+    NAMES: { "ARTE.DE": "ARTE", "ZDF-tivi": "ZDFtivi", "3Sat": "3sat", PHOENIX: "phoenix", "Funk.net": "funk" },
+
+    enabled: () => CONFIG.mediathek === true,
+    channel(name) {
+      return this.NAMES[name] || name;
+    },
+
+    async call(method, path, body) {
+      const s = session();
+      if (!s) throw new Error("not logged in");
+      const response = await fetch(`${s.server}/Skyfin/mediathek/${path}${Kids.active() ? (path.includes("?") ? "&" : "?") + "kids=1" : ""}`, {
+        method,
+        cache: "no-store",
+        keepalive: Boolean(body),
+        headers: { Authorization: authHeader(s), Accept: "application/json", ...(body && { "Content-Type": "application/json" }) },
+        body: body && JSON.stringify(body),
+      });
+      if (!response.ok) throw Object.assign(new Error(`mediathek: ${response.status}`), { status: response.status });
+      return response.json();
+    },
+
+    close() {
+      if (!this.node) return;
+      this.run++;
+      this.watcher?.disconnect();
+      this.node.remove();
+      this.node = null;
+      document.removeEventListener("keydown", this.onKey, true);
+    },
+
+    open() {
+      this.close();
+      HeroTrailer.stop();
+      Preview.hide();
+      const backdrop = el("div", "skyfin-pick-backdrop");
+      const box = el("div", "skyfin-pick skyfin-music skyfin-mediathek", { role: "dialog", "aria-modal": "true", "aria-label": T("Mediatheken") });
+      const head = el("div", "skyfin-pick-head");
+      const title = el("div", "skyfin-pick-title");
+      title.append(icon("ondemand_video"), el("h2", "", { text: T("Mediatheken") }));
+      const close = el("button", "skyfin-pick-close", { type: "button", title: TEXT.close, "aria-label": TEXT.close });
+      close.appendChild(icon("close"));
+      close.addEventListener("click", () => this.close());
+      head.append(title, close);
+      const field = el("input", "skyfin-music-search", { type: "search", placeholder: T("Sendung suchen"), "aria-label": T("Sendung suchen") });
+      const station = el("select", "skyfin-music-search skyfin-music-land", { "aria-label": T("TV-Sender"), title: T("TV-Sender") });
+      station.appendChild(el("option", "", { value: "", text: T("Alle Sender") }));
+      const bar = el("div", "skyfin-music-bar");
+      bar.append(field, station);
+      const chips = el("div", "skyfin-music-chips");
+      this.content = el("div", "skyfin-spotify-content");
+      const body = el("div", "skyfin-music-body");
+      body.append(bar, chips, this.content);
+      box.append(head, body);
+      backdrop.appendChild(box);
+      backdrop.addEventListener("mousedown", (e) => e.target === backdrop && this.close());
+      this.onKey = (e) => {
+        if (e.key !== "Escape" || MediathekPlayer.node) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.close();
+      };
+      document.addEventListener("keydown", this.onKey, true);
+      uiHost().appendChild(backdrop);
+      this.node = backdrop;
+      const kids = Kids.active();
+      const parts = [["mine", T("Meine Sendungen"), "favorite"], ["new", T("Neu"), "fiber_new"], ...(kids ? [] : [["movies", T("Filme"), ""], ["crime", T("Krimis"), ""], ["docs", T("Dokus"), ""], ["news", T("Nachrichten"), ""], ["culture", T("Kultur"), ""], ["kids", T("Kinder"), ""]])];
+      let now = "new";
+      const pick = (key, text) => {
+        now = key;
+        chips.querySelectorAll("button").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.key === key));
+        if (key !== "search") field.value = "";
+        this.load(key, text || "", station.value);
+      };
+      parts.forEach(([key, name, symbol]) => {
+        const chip = el("button", "skyfin-row-tab", { type: "button" });
+        chip.dataset.key = key;
+        if (symbol) chip.appendChild(icon(symbol));
+        chip.appendChild(el("span", "", { text: name }));
+        chip.addEventListener("click", () => pick(key));
+        chips.appendChild(chip);
+      });
+      let wait = 0;
+      field.addEventListener("input", () => {
+        clearTimeout(wait);
+        wait = setTimeout(() => {
+          const text = field.value.trim();
+          if (text.length > 1) pick("search", text);
+        }, 450);
+      });
+      // Die Merkliste gilt für alle Sender; wer einen wählt, will dessen Sendungen sehen.
+      station.addEventListener("change", () => pick(now === "mine" ? "new" : now, field.value.trim()));
+      this.call("GET", "channels")
+        .then((list) => list.forEach((name) => station.appendChild(el("option", "", { value: name, text: this.channel(name) }))))
+        .catch(() => {});
+      close.focus();
+      this.refresh = () => now === "mine" && pick("mine");
+      const mine = ++this.run;
+      this.call("GET", "mine")
+        .then((own) => mine === this.run && pick(own.resume.length || own.saved.length ? "mine" : "new"))
+        .catch(() => mine === this.run && pick("new"));
+    },
+
+    async load(key, text, channel) {
+      const mine = ++this.run;
+      const box = this.content;
+      box.replaceChildren(el("div", "skyfin-spinner"));
+      const hint = (words) => box.replaceChildren(el("p", "skyfin-music-hint", { text: words }));
+      try {
+        if (key === "mine") {
+          const own = await this.call("GET", "mine");
+          if (mine !== this.run) return;
+          box.replaceChildren();
+          [[T("Weiterschauen"), own.resume], [T("Gemerkt"), own.saved]].forEach(([name, list]) => {
+            if (!list.length) return;
+            const grid = el("div", "skyfin-media-grid");
+            grid.append(...list.map((entry) => this.card(entry)));
+            box.append(el("h3", "skyfin-music-heading", { text: name }), grid);
+          });
+          if (!box.childElementCount) hint(T("Noch nichts gemerkt. Merke dir Sendungen mit dem Herz."));
+          return;
+        }
+        const grid = el("div", "skyfin-media-grid");
+        const known = new Set();
+        const add = async (offset) => {
+          const data = await this.call("GET", "items" + buildQuery({ q: text, kind: key === "search" ? "" : key, channel, offset }));
+          if (mine !== this.run) return;
+          if (!offset) box.replaceChildren(grid);
+          data.items.filter((entry) => !known.has(entry.item.id) && known.add(entry.item.id)).forEach((entry) => grid.appendChild(this.card(entry)));
+          if (!known.size && !data.next) return hint(T("Keine Sendungen gefunden."));
+          if (!data.next) return;
+          const more = el("button", "skyfin-btn", { type: "button", text: T("Mehr anzeigen") });
+          more.addEventListener("click", async () => {
+            more.disabled = true;
+            try {
+              await add(data.next);
+              more.remove();
+            } catch {
+              more.disabled = false;
+              Toast.show(T("Das Verzeichnis der Mediatheken antwortet gerade nicht."), "error");
+            }
+          });
+          box.appendChild(more);
+        };
+        await add(0);
+      } catch {
+        if (mine === this.run) hint(T("Das Verzeichnis der Mediatheken antwortet gerade nicht."));
+      }
+    },
+
+    date(item) {
+      return item.date ? new Date(item.date * 1000).toLocaleDateString(Lang.locale(), { day: "numeric", month: "short", year: "numeric" }) : "";
+    },
+
+    /** Titelbild von der Seite des Senders, erst wenn die Karte zu sehen ist. Gibt es keines, bleibt die Farbkarte. */
+    images: new Map(),
+    watcher: null,
+    picture(art, page) {
+      if (!page || typeof IntersectionObserver !== "function") return;
+      this.watcher ||= new IntersectionObserver((seen) =>
+        seen.forEach(async ({ target, isIntersecting }) => {
+          if (!isIntersecting) return;
+          this.watcher.unobserve(target);
+          const from = target.dataset.page;
+          if (!this.images.has(from)) this.images.set(from, this.call("GET", "image" + buildQuery({ page: from })).then((data) => data.image || "", () => (this.images.delete(from), "")));
+          const url = await this.images.get(from);
+          if (!url || !target.isConnected) return;
+          const img = el("img", "skyfin-media-image", { src: url, alt: "", referrerPolicy: "no-referrer" });
+          img.addEventListener("load", () => target.classList.add("has-image"));
+          img.addEventListener("error", () => img.remove());
+          target.prepend(img);
+        }),
+      );
+      art.dataset.page = page;
+      this.watcher.observe(art);
+    },
+
+    /** Farbe des Senders, darauf der Name der Sendung; darüber legt sich das Titelbild, sobald es da ist. */
+    card(entry) {
+      const { item } = entry;
+      const card = el("div", "skyfin-music-card skyfin-media-card", { role: "button", tabindex: "0", title: item.text ? `${item.title}\n\n${item.text}` : item.title });
+      const art = el("div", "skyfin-music-art skyfin-media-art");
+      let hue = 0;
+      for (const sign of item.channel) hue = (hue * 31 + sign.charCodeAt(0)) % 360;
+      art.style.setProperty("--tone", this.COLORS[item.channel] || `hsl(${hue} 55% 36%)`);
+      art.append(el("span", "skyfin-media-channel", { text: this.channel(item.channel) }), el("span", "skyfin-media-topic", { text: item.topic || item.title }));
+      this.picture(art, item.page);
+      if (item.length) art.appendChild(el("span", "skyfin-media-length", { text: ScreenLock.duration(item.length) }));
+      const line = el("span", "skyfin-podcast-line");
+      line.appendChild(el("i"));
+      art.appendChild(line);
+      const heart = el("button", "skyfin-radio-heart", { type: "button" });
+      card.paint = () => {
+        line.hidden = !entry.position || !item.length;
+        line.firstChild.style.width = `${item.length ? Math.min(100, (entry.position / item.length) * 100) : 0}%`;
+        heart.replaceChildren(icon(entry.saved ? "favorite" : "favorite_border"));
+        heart.title = entry.saved ? T("Nicht mehr merken") : T("Merken");
+        heart.setAttribute("aria-label", heart.title);
+        heart.classList.toggle("is-on", entry.saved);
+      };
+      card.paint();
+      heart.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        try {
+          await this.call("POST", entry.saved ? "forget" : "mine", item);
+          entry.saved = !entry.saved;
+          card.paint();
+        } catch {
+          Toast.show(T("Das hat nicht geklappt."), "error");
+        }
+      });
+      art.appendChild(heart);
+      card.append(art, el("span", "skyfin-music-name", { text: item.title }), el("span", "skyfin-music-sub", { text: [item.topic, this.date(item)].filter(Boolean).join(" · ") }));
+      const play = () => MediathekPlayer.open(entry, () => (card.paint(), this.refresh && this.refresh()));
+      card.addEventListener("click", play);
+      card.addEventListener("keydown", (e) => e.target === card && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), play()));
+      return card;
+    },
+  };
+
+  /** Video einer Sendung im ganzen Fenster, mit gemerkter Stelle. */
+  const MediathekPlayer = {
+    node: null,
+
+    async script() {
+      if (window.Hls) return;
+      await new Promise((done, fail) => {
+        const node = el("script", "", { src: `${SCRIPT_BASE}rooms/assets/hls.js` });
+        node.addEventListener("load", done);
+        node.addEventListener("error", fail);
+        document.head.appendChild(node);
+      });
+    },
+
+    open(entry, closed) {
+      this.close();
+      const { item } = entry;
+      PodcastPlayer.pause();
+      RadioPlayer.pause();
+      SpotifyHere.pause();
+      const node = el("div", "skyfin-media-player", { role: "dialog", "aria-modal": "true", "aria-label": item.title });
+      const video = el("video", "", { playsinline: "" });
+      video.controls = true;
+      const head = el("div", "skyfin-media-head");
+      const back = el("button", "skyfin-pick-close", { type: "button", title: TEXT.close, "aria-label": TEXT.close });
+      back.appendChild(icon("arrow_back"));
+      back.addEventListener("click", () => this.close());
+      const words = el("div", "skyfin-media-words");
+      words.append(el("strong", "", { text: item.title }), el("span", "", { text: [Mediathek.channel(item.channel), item.topic, Mediathek.date(item)].filter(Boolean).join(" · ") }));
+      head.append(back, words);
+      const note = el("div", "skyfin-media-note");
+      note.hidden = true;
+      node.append(video, head, note);
+      this.node = node;
+      this.video = video;
+      this.closed = closed;
+      let hls = null;
+      let small = false;
+      let start = entry.position || 0;
+      const alive = () => this.node === node;
+      const fail = () => {
+        if (!alive()) return;
+        // Erst die kleinere Fassung versuchen, dann aufgeben.
+        if (!small && item.small) {
+          small = true;
+          start = video.currentTime || start;
+          return load(item.small);
+        }
+        const link = el("a", "skyfin-btn skyfin-btn-primary", { href: item.page || "#", target: "_blank", rel: "noopener noreferrer" });
+        link.append(icon("open_in_new"), el("span", "", { text: T("Beim Sender öffnen") }));
+        note.replaceChildren(el("p", "", { text: T("Diese Sendung lässt sich hier nicht abspielen. Vielleicht ist sie abgelaufen, oder es gibt sie nur in einem anderen Land.") }), ...(item.page ? [link] : []));
+        note.hidden = false;
+      };
+      const load = async (address) => {
+        if (hls) hls.destroy();
+        hls = null;
+        // Manche Browser behaupten nur, HLS selbst zu können. Darum zuerst hls.js, der eingebaute Weg bleibt für iPhones.
+        const stream = /\.m3u8(\?|$)/i.test(address);
+        if (stream) await this.script().catch(() => {});
+        if (!alive()) return;
+        if (stream && window.Hls && window.Hls.isSupported()) {
+          hls = new window.Hls();
+          hls.on(window.Hls.Events.ERROR, (_, data) => data.fatal && fail());
+          hls.loadSource(address);
+          hls.attachMedia(video);
+        } else video.src = address;
+        video.play().catch(() => {});
+      };
+      let told = 0;
+      let excerpt = false;
+      this.tell = (playing) => {
+        told = Date.now();
+        if (!start && !excerpt) entry.position = Math.floor(video.currentTime);
+        Mediathek.call("POST", "progress", { item, position: entry.position || 0, playing })
+          .then((answer) => {
+            if (!answer.blocked || !alive()) return;
+            this.close();
+            ScreenLock.check(false);
+          })
+          .catch(() => {});
+      };
+      video.addEventListener("loadedmetadata", () => {
+        if (start > 0 && start < video.duration - 10) video.currentTime = start;
+        start = 0;
+        // Manche Einträge führen nur zu einem Ausschnitt; das ist dann keine gesehene Sendung.
+        excerpt = item.length >= 300 && video.duration < item.length / 2;
+        if (excerpt) {
+          note.replaceChildren(el("p", "", { text: T("Der Sender liefert hier nur einen kurzen Ausschnitt.") }));
+          note.hidden = false;
+          setTimeout(() => alive() && (note.hidden = true), 7000);
+        }
+      });
+      video.addEventListener("playing", () => (excerpt || (note.hidden = true), this.tell(true)));
+      video.addEventListener("pause", () => alive() && this.tell(false));
+      video.addEventListener("timeupdate", () => !video.paused && Date.now() - told > 10000 && this.tell(true));
+      video.addEventListener("ended", () => this.close());
+      video.addEventListener("error", () => !hls && video.getAttribute("src") && fail());
+      this.stop = () => hls && hls.destroy();
+      let hide = 0;
+      const wake = () => {
+        node.classList.remove("is-idle");
+        clearTimeout(hide);
+        hide = setTimeout(() => !video.paused && node.classList.add("is-idle"), 3000);
+      };
+      node.addEventListener("mousemove", wake);
+      node.addEventListener("focusin", wake);
+      this.onKey = (e) => {
+        if (e.key === "Escape") {
+          if (document.fullscreenElement) return;
+          e.preventDefault();
+          e.stopPropagation();
+          return this.close();
+        }
+        // Skyfins und Jellyfins Tastenkürzel gelten hier nicht.
+        if (e.ctrlKey || e.metaKey || e.altKey || e.key === "Tab") return;
+        if (e.target !== video && node.contains(e.target)) return;
+        const run = { " ": () => (video.paused ? video.play() : video.pause()), ArrowLeft: () => (video.currentTime -= 10), ArrowRight: () => (video.currentTime += 30), f: () => video.requestFullscreen() }[e.key];
+        e.stopPropagation();
+        if (!run) return;
+        e.preventDefault();
+        run();
+        wake();
+      };
+      window.addEventListener("keydown", this.onKey, true);
+      this.leaving = () => this.tell(false);
+      window.addEventListener("pagehide", this.leaving);
+      uiHost().appendChild(node);
+      video.focus();
+      wake();
+      load(item.video);
+    },
+
+    close() {
+      const node = this.node;
+      if (!node) return;
+      this.tell(false);
+      this.node = null;
+      window.removeEventListener("keydown", this.onKey, true);
+      window.removeEventListener("pagehide", this.leaving);
+      this.stop();
+      this.video.pause();
+      this.video.removeAttribute("src");
+      this.video.load();
+      node.remove();
+      if (this.closed) setTimeout(this.closed, 300);
+    },
+  };
+
+  /** „Läuft auch bei …“: Streaming-Dienste, bei denen ein Film oder eine Serie im Abo oder kostenlos zu sehen ist. */
+  const StreamingHint = {
+    known: new Map(),
+
+    async load(item) {
+      const number = item && item.ProviderIds && item.ProviderIds.Tmdb;
+      if (CONFIG.streamingHint !== true || CONFIG.streamsPlace === "Off" || !number || !["Movie", "Series"].includes(item.Type)) return [];
+      const type = item.Type === "Series" ? "tv" : "movie";
+      const key = `${type}/${number}`;
+      if (!this.known.has(key)) {
+        const list = await getJson("Skyfin/providers", { tmdbId: number, type });
+        this.known.set(key, Array.isArray(list) ? list : []);
+      }
+      return this.known.get(key);
+    },
+
+    PLACES: L([["Header", "Im Kopfbereich"], ["Details", "Unter „Informationen“"], ["Off", "Nicht anzeigen"]]),
+    LOOKS: L([["Full", "Logo und Name"], ["Logo", "Nur Logo"]]),
+
+    /** Die Dienste nebeneinander, je nach Einstellung mit Namen oder nur als Logo. Ohne Logo steht immer der Name da. */
+    chips(list) {
+      return list.map((one) => {
+        const name = one.free ? T("{0} (kostenlos)", one.name) : one.name;
+        const bare = CONFIG.streamsLook === "Logo" && one.logo;
+        const chip = el("span", bare ? "skyfin-provider-bare" : "skyfin-dv-chip skyfin-provider-chip", { title: name });
+        if (one.logo) {
+          const img = el("img", "", { src: Cinema.img(one.logo, "w92"), alt: bare ? name : "" });
+          if (bare) img.addEventListener("error", () => chip.replaceChildren(document.createTextNode(name)));
+          chip.appendChild(img);
+        }
+        if (!bare) chip.appendChild(document.createTextNode(name));
+        return chip;
+      });
+    },
+
+    /** Zeile im Kopfbereich. */
+    node(list) {
+      const line = el("div", "skyfin-dv-streams", { title: T("Quelle: JustWatch") });
+      line.append(el("span", "", { text: T("Läuft auch bei") }), ...this.chips(list), el("small", "", { text: "JustWatch" }));
+      return line;
+    },
+
+    /** Eintrag in der Karte „Details“ unter „Informationen“. */
+    fact(list) {
+      const fact = el("div", "skyfin-info-fact skyfin-info-streams");
+      const value = el("dd", "skyfin-dv-streams", { title: T("Quelle: JustWatch") });
+      value.append(...this.chips(list), el("small", "", { text: "JustWatch" }));
+      fact.append(el("dt", "", { text: T("Läuft auch bei") }), value);
+      return fact;
+    },
+  };
+
   /** Kleiner Radio-Player unten links: läuft weiter, während man blättert, und schweigt, sobald ein Film beginnt. */
   const RadioPlayer = {
     audio: null,
@@ -9121,6 +10031,7 @@
       }
       this.station = station;
       SpotifyHere.hide();
+      PodcastPlayer.stop();
       this.audio.src = this.source(station);
       this.audio.play().catch(() => this.paint("error"));
       MusicHub.call("POST", `/click/${station.id}`).catch(() => {});
@@ -10401,6 +11312,10 @@
           chips.after(line);
         })
         .catch(() => {});
+      if (!opts.preview && CONFIG.streamsPlace !== "Details")
+        StreamingHint.load(item)
+          .then((list) => list.length && chips.after(StreamingHint.node(list)))
+          .catch(() => {});
       if (!opts.genres && item.Genres && item.Genres.length) main.appendChild(el("div", "skyfin-dv-genres", { text: item.Genres.slice(0, 5).join(", ") }));
       if (item.Taglines && item.Taglines[0]) main.appendChild(el("div", "skyfin-dtagline", { text: item.Taglines[0] }));
       if (item.Overview) {
@@ -12691,6 +13606,8 @@
           .map((row) => ({ key: row.key, on: row.on !== false }));
       }
       if (data && ["Side", "Top", "Bottom"].includes(data.navStyle)) out.navStyle = data.navStyle;
+      if (data && StreamingHint.PLACES.some(([value]) => value === data.streamsPlace)) out.streamsPlace = data.streamsPlace;
+      if (data && StreamingHint.LOOKS.some(([value]) => value === data.streamsLook)) out.streamsLook = data.streamsLook;
       if (data && typeof data.language === "string" && Lang.available().includes(data.language)) out.language = data.language;
       return out;
     },
@@ -12706,6 +13623,8 @@
       }
       if (data.nav) next.navItems = data.nav;
       if (data.navStyle) next.navStyle = data.navStyle;
+      if (data.streamsPlace) next.streamsPlace = data.streamsPlace;
+      if (data.streamsLook) next.streamsLook = data.streamsLook;
       if (data.language) next.uiLanguage = data.language === "en" ? "en-us" : data.language;
       CONFIG = next;
     },
@@ -12717,7 +13636,9 @@
       const qualityBefore = CONFIG.imageQuality;
       const genresBefore = CONFIG.genreCards;
       const navBefore = JSON.stringify(CONFIG.navItems || null);
+      const streamsBefore = `${CONFIG.streamsPlace}|${CONFIG.streamsLook}`;
       this.compose(data);
+      if (streamsBefore !== `${CONFIG.streamsPlace}|${CONFIG.streamsLook}` && Home.root && !Home.active && /^\/details/i.test(routePath())) Pages.reload();
       if (navBefore !== JSON.stringify(CONFIG.navItems || null)) Nav.renderList();
       CustomTheme.apply();
       Design.apply(Home.root);
@@ -13039,12 +13960,61 @@
       return answer;
     },
 
+    /** Schon gewählt: in diesem Fenster oder in der Fernseher-App, die diese Seite geöffnet hat. */
+    chosen(userId) {
+      if (sessionStorage.getItem(this.CHOSEN) === userId) return true;
+      try {
+        if (!window.SkyfinApp || typeof window.SkyfinApp.profile !== "function" || window.SkyfinApp.profile() !== userId) return false;
+      } catch {
+        return false;
+      }
+      sessionStorage.setItem(this.CHOSEN, userId);
+      return true;
+    },
+
+    /** Fenster desselben Browsers sagen einander, wer gewählt ist. */
+    channel: null,
+    listen() {
+      if (this.channel || typeof BroadcastChannel !== "function") return;
+      this.channel = new BroadcastChannel("skyfin-profile");
+      this.channel.addEventListener("message", (event) => {
+        const { ask, chosen } = event.data || {};
+        if (ask && sessionStorage.getItem(this.CHOSEN) === ask) this.channel.postMessage({ chosen: ask });
+        if (chosen && this.hoping === chosen) this.found();
+      });
+    },
+
+    /** Ein neues Fenster übernimmt die Wahl aus einem offenen, statt noch einmal zu fragen. */
+    inherit(userId) {
+      this.listen();
+      if (!this.channel || this.fresh) return Promise.resolve(false);
+      return new Promise((done) => {
+        const end = (yes) => {
+          this.hoping = "";
+          done(yes);
+        };
+        this.hoping = userId;
+        this.found = () => end(true);
+        setTimeout(() => end(false), 250);
+        this.channel.postMessage({ ask: userId });
+      });
+    },
+
+    /** In der Verwaltung schaut niemand: Dort wird nur gefragt, wenn das eigene Profil eine PIN hat. */
+    needless(data) {
+      if (!/^\/(dashboard|metadata|configurationpage|plugins)/i.test(routePath())) return false;
+      const own = data.profiles.find((profile) => profile.id === data.current);
+      return Boolean(own && !own.pin);
+    },
+
     /** Noch bevor Jellyfin bereit ist: Wer mehrere Profile hat, soll nicht erst die Startseite des letzten sehen. */
     early(userId) {
+      if (CONFIG.profiles) this.listen();
       if (!CONFIG.profiles || !userId || this.fresh || /^\/(video|login)/i.test(routePath())) return;
-      if (localStorage.getItem(this.HINT) !== userId || sessionStorage.getItem(this.CHOSEN) === userId) return;
+      if (localStorage.getItem(this.HINT) !== userId || this.chosen(userId)) return;
       this.mount(true);
       this.wait();
+      this.inherit(userId).then((yes) => yes && this.root && this.forced && this.enter(userId));
       setTimeout(() => this.root && !this.data && this.close(), 12000);
       this.lookAhead(userId);
     },
@@ -13062,7 +14032,8 @@
         if (!data || data.current !== userId || !(data.profiles.length > 1) || !this.root || this.data || session()) return;
         this.ahead = userId;
         this.data = data;
-        this.choose();
+        if (this.needless(data)) this.close();
+        else this.choose();
       } catch {}
     },
 
@@ -13128,7 +14099,12 @@
         return;
       }
       localStorage.setItem(this.HINT, userId);
-      if (sessionStorage.getItem(this.CHOSEN) === userId || /^\/video/i.test(routePath())) return;
+      if (this.chosen(userId) || /^\/video/i.test(routePath())) return;
+      if (this.needless(this.data)) {
+        if (this.forced) this.close();
+        return;
+      }
+      if (!this.root && (await this.inherit(userId))) return void sessionStorage.setItem(this.CHOSEN, userId);
       this.mount(true);
       this.choose();
     },
@@ -13804,6 +14780,8 @@
         };
         window.addEventListener("keydown", this.onKey, true);
         HeroTrailer.stop();
+        MediathekPlayer.close();
+        Mediathek.close();
       }
       if (!Profiles.root) root.querySelector("button").focus({ preventScroll: true });
       veil();
@@ -14262,6 +15240,30 @@
       };
       navBox.append(el("h3", "", { text: T("Menü") }), navBody);
 
+      /* ---- Filme & Serien ---- */
+      const titleBox = el("section", "skyfin-prefs-section");
+      const titleBody = el("div", "skyfin-prefs-body");
+      const renderTitles = () => {
+        const choice = (key, label, list) => {
+          const select = el("select", "skyfin-prefs-input");
+          select.appendChild(option("", T("Vorgabe des Servers")));
+          list.forEach(([value, text]) => select.appendChild(option(value, text)));
+          select.value = draft[key] || "";
+          select.addEventListener("change", () => {
+            if (select.value) draft[key] = select.value;
+            else delete draft[key];
+            preview();
+            renderTitles();
+          });
+          return field(label, select);
+        };
+        const parts = [choice("streamsPlace", T("„Läuft auch bei“ zeigen"), StreamingHint.PLACES)];
+        if ((draft.streamsPlace || SERVER_CONFIG.streamsPlace) !== "Off") parts.push(choice("streamsLook", T("Streaming-Dienste als"), StreamingHint.LOOKS));
+        titleBody.replaceChildren(...parts);
+      };
+      titleBox.append(el("h3", "", { text: T("Filme & Serien") }), titleBody);
+      titleBox.hidden = SERVER_CONFIG.streamingHint !== true;
+
       /* ---- Fuß ---- */
       const foot = el("div", "skyfin-prefs-foot");
       const status = el("span", "skyfin-prefs-status");
@@ -14271,12 +15273,15 @@
         delete draft.rows;
         delete draft.nav;
         delete draft.navStyle;
+        delete draft.streamsPlace;
+        delete draft.streamsLook;
         delete draft.language;
         language.value = "";
         preview();
         renderDesign();
         renderRows();
         renderNav();
+        renderTitles();
       });
       const cancel = el("button", "skyfin-prefs-ghost", { type: "button", text: T("Abbrechen") });
       cancel.addEventListener("click", () => this.close(true));
@@ -14304,11 +15309,12 @@
       renderDesign();
       renderRows();
       renderNav();
+      renderTitles();
       // Die Genre-Liste kommt nach: offene Filter-Reihen dann neu zeichnen.
       genresLoaded.then(() => {
         if (this.node === backdrop && genres.length && draft.rows && draft.rows.list.some((row) => row.type === "Filter")) renderRows();
       });
-      box.append(head, languageBox, designBox, rowsBox, navBox, foot);
+      box.append(head, languageBox, designBox, rowsBox, navBox, titleBox, foot);
       backdrop.appendChild(box);
       backdrop.addEventListener("mousedown", (e) => e.target === backdrop && this.close(true));
       this.onKey = (e) => {

@@ -10,19 +10,30 @@
 
 ![Skyfin home screen](docs/bilder/en/startseite.png)
 
-Skyfin is a plugin for the Jellyfin server. Install it once, and all users see the new interface in their browser. Everyone can adjust it for themselves.
+Skyfin is a plugin for the Jellyfin server. Install it once, and all users see the new interface in their browser. Everyone can adjust it for themselves. For TVs there is a matching [app for Android TV and Google TV](docs/wiki/tv-app.md).
 
 ## What Skyfin can do
 
 - **[Home screen](docs/wiki/home-screen.md)** with a large header, four layouts and your own rows
 - **[Movie and series pages](docs/wiki/movies-and-shows.md)** with ratings, trailers and the next episodes in the player
 - **[Your own look](docs/wiki/customize.md)**: colors, fonts, cards and three menu positions
-- **[Watch together](docs/wiki/watch-together.md)** with friends, using a link and PIN (new, still being tested)
-- **[Extras](docs/wiki/extras.md)**: kids view, avatars, random pick, your year in review
+- **[TV app](docs/wiki/tv-app.md)** for Android TV and Google TV, made for the remote control (new)
+- **[Music, radio, podcasts and media libraries](docs/wiki/music-and-media.md)**, Spotify with your own Premium account (new)
+- **[Profiles](docs/wiki/profiles.md)**: "Who's watching?" with PIN, screen time, kids view and requests (new)
+- **[Watch together](docs/wiki/watch-together.md)** with friends, using a link and PIN
+- **[Extras](docs/wiki/extras.md)**: avatars, random pick, your year in review, sleep timer
 
 | Movie | Menu as a bar at the top |
 | --- | --- |
 | ![Movie page](docs/bilder/en/film.png) | ![Menu as a bar at the top](docs/bilder/en/menue-oben.png) |
+
+| TV app | Radio |
+| --- | --- |
+| ![Home screen of the TV app](docs/wiki/images/app-home.webp) | ![Radio player](docs/wiki/images/radio.webp) |
+
+| Who's watching? | Media libraries |
+| --- | --- |
+| ![Choosing a profile](docs/wiki/images/who.webp) | ![Programmes of public broadcasters](docs/wiki/images/mediathek.webp) |
 
 **📖 [See all features with pictures in the Skyfin guide](docs/wiki/README.md)**
 
@@ -39,6 +50,10 @@ You need Jellyfin server 12.1 or later and an up-to-date browser.
 
 New versions then show up in the dashboard on their own. You can also [install Skyfin manually](docs/wiki/installation.md#installing-manually) or [remove it again](docs/wiki/installation.md#removing-skyfin).
 
+### TV app
+
+**[Download Skyfin-TV.apk](https://github.com/Darkdevil2385/Skyfin/releases/latest/download/Skyfin-TV.apk)** for Android TV and Google TV (Android 6 or later, needs Skyfin 1.0.5 on the server). [How to install it](docs/wiki/tv-app.md#install)
+
 ## Where do I find what?
 
 | I want to … | Where |
@@ -49,8 +64,10 @@ New versions then show up in the dashboard on their own. You can also [install S
 | change my password, audio or subtitles | Profile menu → **Settings** |
 | turn on the kids view | Profile menu → **Customize Skyfin** → Design |
 | set the defaults for everyone | Dashboard → **Plugins → Skyfin** |
-| turn on "Watch together" | Dashboard → Plugins → Skyfin → **Extras & kids** |
-| enter a TMDb or OMDb key | Dashboard → Plugins → Skyfin → **Online services** |
+| turn on "Watch together" | Dashboard → Plugins → Skyfin → **Watch Party** |
+| turn on profiles | Dashboard → Plugins → Skyfin → **Profiles & kids** |
+| turn radio, podcasts or media libraries on or off | Dashboard → Plugins → Skyfin → **Music & media libraries** |
+| enter a TMDb, OMDb or Spotify key | Dashboard → Plugins → Skyfin → **Online services** |
 
 You open the profile menu by clicking your name in the menu. **[More questions and answers](docs/wiki/faq.md)**
 
@@ -78,4 +95,6 @@ The theme for the remaining Jellyfin pages (`skyfin-theme.css`) is a modified ve
 
 The group room uses [hls.js](https://github.com/video-dev/hls.js), licensed under the [Apache License, version 2.0](LICENSES/hls.js.txt).
 
-Skyfin is an independent project and is not affiliated with Jellyfin.
+The TV app contains AndroidX, Media3, Kotlin, Guava, ZXing and Material Icons, all under the Apache License, version 2.0 ([details](LICENSES/android.txt)).
+
+Skyfin is an independent project and is not affiliated with Jellyfin, Spotify or any broadcaster. All names and trademarks belong to their owners.

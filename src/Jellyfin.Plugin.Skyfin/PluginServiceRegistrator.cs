@@ -24,5 +24,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Wishes.IWishWorld, Wishes.JellyfinWishes>();
         serviceCollection.AddSingleton(_ => new Radio.RadioStore(Path.Combine(Plugin.Instance!.DataPath, "radio.json")));
         serviceCollection.AddSingleton(_ => new Spotify.SpotifyStore(Path.Combine(Plugin.Instance!.DataPath, "spotify.json")));
+        serviceCollection.AddSingleton(_ => new Online.PodcastStore(Path.Combine(Plugin.Instance!.DataPath, "podcasts.json")));
+        serviceCollection.AddSingleton(_ => new Online.MediathekStore(Path.Combine(Plugin.Instance!.DataPath, "mediathek.json")));
     }
 }

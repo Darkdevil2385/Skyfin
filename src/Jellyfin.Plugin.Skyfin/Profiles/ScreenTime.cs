@@ -181,6 +181,8 @@ public sealed class ScreenWatcher : IHostedService, IDisposable
         }
 
         var playing = _sessions.Playing().ToList();
+        // Ohne Kennung: Diese Player fragen selbst nach und hören dann auf.
+        playing.AddRange(ScreenOutside.Watching().Select(user => new ScreenSession(string.Empty, user, false)));
         var actions = new List<Func<Task>>();
         await _store.Gate.WaitAsync().ConfigureAwait(false);
         try
@@ -210,7 +212,7 @@ public sealed class ScreenWatcher : IHostedService, IDisposable
                 var status = ScreenTime.Status(profile, now);
                 if (status.Blocked)
                 {
-                    foreach (var session in mine)
+                    foreach (var session in mine.Where(s => s.Id.Length > 0))
                     {
                         actions.Add(() => _sessions.StopAsync(session.Id));
                         if (!_told.TryGetValue(session.Id, out var told) || now - told > TimeSpan.FromMinutes(1))
@@ -227,7 +229,7 @@ public sealed class ScreenWatcher : IHostedService, IDisposable
                     profile.Warned = profile.UsedDay;
                     changed = true;
                     var minutes = Math.Max(1, (int)Math.Ceiling(status.Left.Value / 60.0));
-                    foreach (var session in mine)
+                    foreach (var session in mine.Where(s => s.Id.Length > 0))
                     {
                         actions.Add(() => _sessions.TellAsync(session.Id, $"Noch {minutes} Minuten, dann ist Schluss für heute.", $"{minutes} more minutes, then it is time to stop."));
                     }

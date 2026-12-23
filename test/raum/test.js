@@ -164,6 +164,9 @@ async function browser(port, size) {
     if (open.has(m.id)) open.get(m.id)(m.result || m);
   };
   const send = (method, params = {}) => new Promise((r) => (open.set(++n, r), ws.send(JSON.stringify({ id: n, method, params }))));
+  // Edge ohne Fenster hält sich nicht immer an --window-size.
+  const [width, height] = size.split(",").map(Number);
+  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   return {
     send,
     go: async (url) => (await send("Page.navigate", { url }), await wait(2000)),

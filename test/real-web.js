@@ -66,7 +66,7 @@ const pass = (req, res, host, port, change) => {
   else req.pipe(up);
 };
 
-const servers = { Servers: [{ Id: "srv", Name: "Skyfin", ManualAddress: `http://localhost:${PORT}`, LastConnectionMode: 2, DateLastAccessed: 1, AccessToken: "nur-test", UserId: "u1" }] };
+const servers = { Servers: [{ Id: "srv", Name: "Skyfin", ManualAddress: `http://localhost:${PORT}`, LastConnectionMode: 2, DateLastAccessed: 1, AccessToken: USER === "u1" ? "nur-test" : "admin", UserId: USER }] };
 const head = `<script>if(!sessionStorage.getItem("skyfin-app"))localStorage.setItem("jellyfin_credentials",${JSON.stringify(JSON.stringify(servers))});localStorage.setItem("enableAutoLogin","true");</script>
 <link rel="stylesheet" id="skyfin-theme" href="/Skyfin/theme.css"><link rel="stylesheet" id="skyfin-style" href="/Skyfin/skyfin.css"><script defer src="/Skyfin/skyfin.js"></script></head>`;
 
@@ -81,7 +81,7 @@ http
     if (p === "/mock/401") return send(res, (denied = !denied));
     // /mock/abgemeldet schaltet um: Die Oberfläche beginnt mit Jellyfins Anmeldeseite, jedes Passwort stimmt.
     if (p === "/mock/abgemeldet") return send(res, (signedOut = !signedOut));
-    if (p === "/users/authenticatebyname") return send(res, { User: user, SessionInfo: { Id: "sess1", UserId: "u1" }, AccessToken: "nur-test", ServerId: "srv" });
+    if (p === "/users/authenticatebyname") return send(res, { User: user, SessionInfo: { Id: "sess1", UserId: USER }, AccessToken: USER === "u1" ? "nur-test" : "admin", ServerId: "srv" });
     if (denied && (p === "/plugins" || p === "/packages")) return send(res, {}, 401);
     // Einstellungsseite des Plugins in der echten Oberfläche: /web/#/configurationpage?name=Skyfin
     if (p === "/web/configurationpage") {

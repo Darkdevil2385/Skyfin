@@ -22,6 +22,10 @@ The show page starts with the next episode you have not seen. Below it are the s
 
 ![Show page](images/show.webp)
 
+## Also on
+
+If a movie or show is also included in a streaming service, or free to watch there, Skyfin can name the service. It needs a [TMDb key](admin-settings.md#online-services), the data comes from JustWatch. You choose the place and look under **Customize Skyfin**, or hide it.
+
 ## Trailers
 
 Trailers open in a window on top of the page and come from YouTube. Without a TMDb key, Skyfin uses the trailer links Jellyfin has stored. With a key, it finds trailers for more titles.
